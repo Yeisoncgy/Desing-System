@@ -7,32 +7,32 @@
  *
  * Genera utilidades que leen los tokens en tiempo de ejecución (cambian con data-theme):
  * bg-sup-1, text-texto-2, border-linea, rounded-tarjeta, shadow-flotante, text-cifra, ease-salida…
- * Equivalente al bloque @theme de IBC CORE 2.0 (src/client/styles/tokens.css).
+ * `node tokens/generar.mjs` copia este bloque al final de react/src/estilos/tokens.css.
  */
 @theme {
   /* Sin la paleta por defecto de Tailwind: solo existen los colores de Obsidiana. */
   --color-*: initial;
 
-  --text-titulo: 22px;
-  --text-titulo--line-height: 28px;
-  --text-titulo--letter-spacing: -0.018em;
-  --text-titulo--font-weight: 600;
+  --text-titulo: 24px;
+  --text-titulo--line-height: 32px;
+  --text-titulo--letter-spacing: -0.024em;
+  --text-titulo--font-weight: 640;
   --text-titulo-ventana: 17px;
   --text-titulo-ventana--line-height: 24px;
-  --text-titulo-ventana--letter-spacing: -0.012em;
-  --text-titulo-ventana--font-weight: 600;
+  --text-titulo-ventana--letter-spacing: -0.014em;
+  --text-titulo-ventana--font-weight: 620;
   --text-titulo-tarjeta: 14px;
   --text-titulo-tarjeta--line-height: 20px;
-  --text-titulo-tarjeta--letter-spacing: -0.006em;
+  --text-titulo-tarjeta--letter-spacing: -0.008em;
   --text-titulo-tarjeta--font-weight: 600;
-  --text-cifra: 34px;
-  --text-cifra--line-height: 38px;
-  --text-cifra--letter-spacing: -0.028em;
-  --text-cifra--font-weight: 550;
+  --text-cifra: 36px;
+  --text-cifra--line-height: 40px;
+  --text-cifra--letter-spacing: -0.034em;
+  --text-cifra--font-weight: 560;
   --text-cifra-2: 20px;
   --text-cifra-2--line-height: 26px;
-  --text-cifra-2--letter-spacing: -0.02em;
-  --text-cifra-2--font-weight: 600;
+  --text-cifra-2--letter-spacing: -0.022em;
+  --text-cifra-2--font-weight: 560;
   --text-cuerpo: 13px;
   --text-cuerpo--line-height: 20px;
   --text-cuerpo--letter-spacing: 0em;
@@ -51,24 +51,35 @@
   --text-mini--letter-spacing: 0.01em;
   --text-micro: 10px;
   --text-micro--line-height: 12px;
-  --text-micro--letter-spacing: 0.01em;
+  --text-micro--letter-spacing: 0.015em;
 }
 
 @theme inline {
+  --color-marco: var(--marco);
   --color-lienzo: var(--lienzo);
   --color-sup-1: var(--sup-1);
   --color-sup-2: var(--sup-2);
   --color-sup-3: var(--sup-3);
   --color-campo: var(--campo);
   --color-campo-hover: var(--campo-hover);
+  --color-campo-borde: var(--campo-borde);
+  --color-campo-borde-hover: var(--campo-borde-hover);
   --color-pulgar: var(--pulgar);
   --color-boton-2: var(--boton-2);
   --color-boton-2-hover: var(--boton-2-hover);
+  --color-boton-2-pulsado: var(--boton-2-pulsado);
+  --color-acento-relleno-pulsado: var(--acento-relleno-pulsado);
+  --color-rojo-relleno-pulsado: var(--rojo-relleno-pulsado);
+  --color-interruptor-carril: var(--interruptor-carril);
+  --color-contador-sobre-acento: var(--contador-sobre-acento);
   --color-carril: var(--carril);
   --color-carril-indicador: var(--carril-indicador);
   --color-interruptor-pulgar: var(--interruptor-pulgar);
   --color-interruptor-borde: var(--interruptor-borde);
   --color-lateral: var(--lateral);
+  --color-hoja-linea: var(--hoja-linea);
+  --color-tabla-cabecera: var(--tabla-cabecera);
+  --color-tira-activa: var(--tira-activa);
   --color-linea: var(--linea);
   --color-linea-fuerte: var(--linea-fuerte);
   --color-linea-hover: var(--linea-hover);
@@ -79,6 +90,7 @@
   --color-texto-4: var(--texto-4);
   --color-acento: var(--acento);
   --color-acento-fuerte: var(--acento-fuerte);
+  --color-acento-2: var(--acento-2);
   --color-acento-suave: var(--acento-suave);
   --color-acento-tenue: var(--acento-tenue);
   --color-acento-relleno: var(--acento-relleno);
@@ -102,6 +114,18 @@
   --color-lavado-3: var(--lavado-3);
   --color-esqueleto: var(--esqueleto);
   --color-oscurecer: var(--oscurecer);
+  --color-fondo-acento: var(--fondo-acento);
+  --color-fondo-vivo: var(--fondo-vivo);
+  --color-fondo-ambar: var(--fondo-ambar);
+  --color-fondo-rojo: var(--fondo-rojo);
+  --color-fondo-verde: var(--fondo-verde);
+  --color-fondo-gris: var(--fondo-gris);
+  --color-contorno-acento: var(--contorno-acento);
+  --color-contorno-vivo: var(--contorno-vivo);
+  --color-contorno-ambar: var(--contorno-ambar);
+  --color-contorno-rojo: var(--contorno-rojo);
+  --color-contorno-verde: var(--contorno-verde);
+  --color-contorno-gris: var(--contorno-gris);
   --color-lateral-texto-1: var(--lateral-texto-1);
   --color-lateral-texto-2: var(--lateral-texto-2);
   --color-lateral-texto-3: var(--lateral-texto-3);
@@ -110,6 +134,22 @@
   --color-lateral-activo: var(--lateral-activo);
   --color-lateral-acento: var(--lateral-acento);
   --color-lateral-contador: var(--lateral-contador);
+  --color-lateral-tarjeta: var(--lateral-tarjeta);
+  --color-grafica-1: var(--grafica-1);
+  --color-grafica-2: var(--grafica-2);
+  --color-grafica-3: var(--grafica-3);
+  --color-grafica-4: var(--grafica-4);
+  --color-grafica-5: var(--grafica-5);
+  --color-grafica-neutra: var(--grafica-neutra);
+  --color-grafica-barra: var(--grafica-barra);
+  --color-grafica-barra-tenue: var(--grafica-barra-tenue);
+  --color-grafica-rejilla: var(--grafica-rejilla);
+  --color-grafica-base: var(--grafica-base);
+  --color-grafica-eje: var(--grafica-eje);
+  --color-grafica-guia: var(--grafica-guia);
+  --color-grafica-columna: var(--grafica-columna);
+  --color-grafica-carril: var(--grafica-carril);
+  --color-ruta-pendiente: var(--ruta-pendiente);
 
   --radius-mini: var(--r-mini);
   --radius-elemento: var(--r-elemento);
@@ -117,6 +157,7 @@
   --radius-interno: var(--r-interno);
   --radius-tarjeta: var(--r-tarjeta);
   --radius-ventana: var(--r-ventana);
+  --radius-hoja: var(--r-hoja);
   --radius-pildora: var(--r-pildora);
 
   --shadow-tarjeta: var(--sombra-tarjeta);
@@ -124,12 +165,28 @@
   --shadow-control: var(--sombra-control);
   --shadow-carril-indicador: var(--sombra-carril-indicador);
   --shadow-boton-acento: var(--sombra-boton-acento);
+  --shadow-boton-primario: var(--sombra-boton-primario);
+  --shadow-campo: var(--sombra-campo);
+  --shadow-campo-reposo: var(--sombra-campo-reposo);
+  --shadow-campo-foco: var(--sombra-campo-foco);
+  --shadow-campo-error: var(--sombra-campo-error);
+  --shadow-boton-2: var(--sombra-boton-2);
+  --shadow-boton-2-pulsado: var(--sombra-boton-2-pulsado);
+  --shadow-boton-acento-pulsado: var(--sombra-boton-acento-pulsado);
+  --shadow-carril: var(--sombra-carril);
+  --shadow-pulgar: var(--sombra-pulgar);
+  --shadow-ventana: var(--sombra-ventana);
+  --shadow-hoja: var(--sombra-hoja);
+  --shadow-lateral-activo: var(--sombra-lateral-activo);
+  --shadow-lateral-tarjeta: var(--sombra-lateral-tarjeta);
+  --shadow-tira-activa: var(--sombra-tira-activa);
 
   --font-sans: var(--fuente-texto);
   --font-mono: var(--fuente-codigo);
 
   --ease-salida: var(--curva);
   --ease-media: var(--curva-media);
+  --ease-suave: var(--curva-suave);
   --ease-resorte: var(--curva-resorte);
 
   --spacing-control: var(--alto-control);
