@@ -50,7 +50,7 @@
   background-color: var(--sup-3);
   background-image: var(--sup-degradado);
   border: 1px solid var(--linea-fuerte);
-  box-shadow: var(--sombra-flotante);
+  box-shadow: var(--sombra-ventana);
   color: var(--texto-1);
   outline: none;
   translate: -50% -50%;
@@ -197,7 +197,7 @@
   left: 0;
   width: 2px;
   border-radius: var(--r-pildora);
-  background: var(--acento);
+  background: var(--filo-llama);
 }
 .ob-ventana__resumen {
   display: flex;
@@ -347,7 +347,7 @@
   background-color: var(--sup-3);
   background-image: var(--sup-degradado);
   border: 1px solid var(--linea-fuerte);
-  box-shadow: var(--sombra-flotante);
+  box-shadow: var(--sombra-ventana);
   color: var(--texto-1);
   outline: none;
 }

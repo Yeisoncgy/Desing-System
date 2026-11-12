@@ -83,7 +83,7 @@
   transition: opacity var(--t-hover) ease;
 }
 .ob-grafica__barra--tenue {
-  fill: var(--lavado-3);
+  fill: var(--grafica-barra-tenue);
 }
 .ob-grafica[data-activa] .ob-grafica__barra:not([data-activa]) {
   opacity: 0.45;

@@ -317,7 +317,35 @@
   }
   var cifraAlterna = false;
   var REPETIR = {
-    vista: function () { O.reanimar($('[data-cat-escena="vista"]')); },
+    // Cambio de vista en pequeño: la que está sale (70 ms) y después entra la otra (150 ms).
+    vista: function () {
+      var c = $('[data-cat-escena="vista"]');
+      if (!c || c.__catOcupada) return;
+      var vs = $$("[data-cat-vista]", c);
+      var actual = vs.filter(function (v) { return !v.hidden; })[0];
+      var otra = vs.filter(function (v) { return v !== actual; })[0];
+      var entrar = function () {
+        actual.hidden = true; actual.removeAttribute("data-ob-vista");
+        otra.hidden = false; otra.setAttribute("data-ob-vista", "entra");
+        c.__catOcupada = false;
+      };
+      if (O.movimiento.reducido()) { entrar(); return; }
+      c.__catOcupada = true;
+      actual.setAttribute("data-ob-vista", "sale");
+      setTimeout(entrar, O.movimiento.tiempo("--t-vista-salida", 70));
+    },
+    // El anillo de foco se posa (la misma animación que :focus-visible, repetible sin teclado).
+    foco: function () {
+      $$('[data-cat-escena="foco"] > *').forEach(function (el) {
+        el.classList.remove("cat-foco-vivo"); void el.offsetWidth; el.classList.add("cat-foco-vivo");
+      });
+    },
+    // Los cuatro puntos recorren su pista, cada uno con su curva y su duración.
+    curvas: function () {
+      $$("[data-cat-curva]").forEach(function (c) {
+        if (c.hasAttribute("data-ida")) c.removeAttribute("data-ida"); else c.setAttribute("data-ida", "");
+      });
+    },
     indicador: function () {
       var g = $('[data-cat-escena="indicador"]');
       var ops = $$(".ob-segmentado__opcion", g);
@@ -350,6 +378,11 @@
       if (red) document.documentElement.setAttribute("data-movimiento", "reducido"); else document.documentElement.removeAttribute("data-movimiento");
       bMov.setAttribute("aria-pressed", red ? "true" : "false");
       bMov.querySelector(".ob-lateral__accion-texto").textContent = red ? "Movimiento reducido" : "Reducir movimiento";
+      // El botón de la página Movimiento refleja el mismo interruptor
+      $$("[data-cat-reducir]").forEach(function (b) {
+        b.setAttribute("aria-pressed", red ? "true" : "false");
+        if (b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = red ? "Movimiento reducido: activo" : "Reducir movimiento";
+      });
     };
     aplicarMov(reducidoGuardado);
     bMov.addEventListener("click", function () {
@@ -357,7 +390,63 @@
       aplicarMov(red);
       O.utilidades.almacen.guardar("obsidiana:catalogo-movimiento", red ? "reducido" : "normal");
     });
+    document.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-cat-reducir]")) bMov.click();
+    });
   }
+
+  /* ---------- Tipografía: la especificación de cada rol se lee de los tokens ---------- */
+  var estiloRaiz = getComputedStyle(document.documentElement);
+  var leerToken = function (nombre) { return estiloRaiz.getPropertyValue(nombre).trim(); };
+  var enEspanol = function (v) { return String(v).replace("-", "−").replace(".", ","); };
+  $$("[data-cat-spec]").forEach(function (el) {
+    var t = el.getAttribute("data-cat-spec");
+    var muestra = el.previousElementSibling;
+    var cs = muestra ? getComputedStyle(muestra) : null;
+    var tam = parseFloat(leerToken(t));
+    var alto = parseFloat(leerToken(t + "-alto"));
+    var peso = el.getAttribute("data-cat-spec-peso") || leerToken(t + "-peso") || (cs ? cs.fontWeight : "400");
+    var espacio = leerToken(t + "-espacio") || "0";
+    var partes = [enEspanol(tam) + " / " + enEspanol(alto), peso, espacio === "0" ? "0" : enEspanol(espacio)];
+    el.textContent = partes.join(" · ");
+    var nombre = document.createElement("span");
+    nombre.textContent = t;
+    el.appendChild(nombre);
+  });
+
+  /* ---------- Movimiento: cada curva se dibuja con el valor de su token ---------- */
+  var puntosDeCurva = function (valor) {
+    var puntos = [];
+    var i;
+    if (/^cubic-bezier/.test(valor)) {
+      var n = valor.slice(valor.indexOf("(") + 1, -1).split(",").map(Number);
+      for (i = 0; i <= 48; i++) {
+        var u = i / 48;
+        var a = 3 * (1 - u) * (1 - u) * u, b = 3 * (1 - u) * u * u, c = u * u * u;
+        puntos.push([a * n[0] + b * n[2] + c, a * n[1] + b * n[3] + c]);
+      }
+    } else if (/^linear/.test(valor)) {
+      var ys = valor.slice(valor.indexOf("(") + 1, -1).split(",").map(Number);
+      for (i = 0; i < ys.length; i++) puntos.push([i / (ys.length - 1), ys[i]]);
+    }
+    return puntos;
+  };
+  $$("[data-cat-curva]").forEach(function (caja) {
+    var token = caja.getAttribute("data-cat-curva");
+    var puntos = puntosDeCurva(leerToken(token));
+    var grafica = caja.querySelector(".cat-curva__grafica");
+    if (!grafica || !puntos.length) return;
+    var W = 200, H = 96, M = 6;
+    var d = puntos.map(function (p, i) { return (i ? "L" : "M") + (M + p[0] * (W - 2 * M)).toFixed(1) + " " + (H - M - p[1] * (H - 2 * M)).toFixed(1); }).join(" ");
+    grafica.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" fill="none">' +
+      '<path d="M' + M + " " + (H - M) + "H" + (W - M) + "M" + M + " " + M + "H" + (W - M) + '" stroke="var(--linea)" stroke-dasharray="2 4"/>' +
+      '<path d="M' + M + " " + (H - M) + "L" + (W - M) + " " + M + '" stroke="var(--linea-fuerte)"/>' +
+      '<path d="' + d + '" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    caja.style.setProperty("--cat-curva", "var(" + token + ")");
+    caja.style.setProperty("--cat-duracion", "var(" + caja.getAttribute("data-cat-duracion") + ")");
+    var codigo = caja.querySelector(".cat-curva__texto code");
+    if (codigo) codigo.textContent = token + " · " + Math.round(O.movimiento.tiempo(caja.getAttribute("data-cat-duracion"), 0)) + " ms";
+  });
 
   /* ---------- Paleta: componentes, tokens e iconos ---------- */
   O.paleta.registrar(function () {

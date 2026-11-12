@@ -13,9 +13,25 @@
  *   </section>
  *
  * Filo de luz: data-filo="encendido" (seleccionada, activa) o al recibir foco visible.
- * Interactiva: --interactiva (borde más visible al pasar; si es un enlace o botón, se eleva 1 px).
+ * Interactiva: --interactiva. Al pasar el cursor el borde gana presencia y un filo de luz sigue al
+ *   cursor por el canto de 1 px (el JS escribe --ob-luz-x / --ob-luz-y solo en esa tarjeta; con
+ *   puntero fino y sin movimiento reducido). Si es un enlace o un botón, cede un poco al pulsar.
  * Elemento interno elevado: .ob-tarjeta-interna (sup-2, radio 12).
  */
+
+/* Posición de la luz del cursor: registradas para que no se hereden (mover el cursor no recalcula
+   el estilo de lo que hay dentro de la tarjeta). */
+@property --ob-luz-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ob-luz-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .ob-tarjeta {
   position: relative;
   min-width: 0;
@@ -35,7 +51,7 @@
   padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(135deg, var(--acento) 0%, var(--acento-suave) 30%, transparent 60%);
+  background: var(--filo-luz);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -53,13 +69,54 @@
 :is(.ob-tarjeta, .ob-tarjeta-interna):focus-visible {
   outline: none;
 }
+
+/* --- Interactiva --- */
 .ob-tarjeta--interactiva {
   transition:
-    border-color var(--t-estado) var(--curva),
-    transform var(--t-estado) var(--curva);
+    border-color var(--t-hover) var(--curva-suave),
+    scale var(--t-pulsar) var(--curva);
 }
-.ob-tarjeta--interactiva:hover {
-  border-color: var(--linea-fuerte);
+/* Luz que sigue al cursor: un degradado radial recortado al canto de 1 px */
+.ob-tarjeta--interactiva::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle var(--luz-cursor-radio) at var(--ob-luz-x) var(--ob-luz-y),
+    var(--luz-cursor),
+    transparent
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+@media (hover: hover) {
+  .ob-tarjeta--interactiva:hover {
+    border-color: var(--linea-fuerte);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ob-tarjeta--interactiva[data-luz]::after {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-tarjeta--interactiva::after {
+    display: none;
+  }
+}
+[data-movimiento="reducido"] .ob-tarjeta--interactiva::after {
+  display: none;
 }
 :is(a, button).ob-tarjeta--interactiva {
   display: block;
@@ -67,9 +124,10 @@
   text-align: left;
 }
 :is(a, button).ob-tarjeta--interactiva:active {
-  transform: scale(0.995);
+  scale: var(--escala-pulsar-tarjeta);
 }
 
+/* --- Partes --- */
 .ob-tarjeta__encabezado {
   display: flex;
   flex: none;
@@ -84,6 +142,7 @@
 }
 .ob-tarjeta__icono {
   display: flex;
+  flex: none;
   color: var(--texto-3);
 }
 .ob-tarjeta__titulo {
@@ -102,15 +161,22 @@
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
 }
+/* El dato de la derecha cede antes que el título, y nunca empuja las acciones fuera */
 .ob-tarjeta__meta {
+  flex: 0 2 auto;
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
   white-space: nowrap;
+  font-feature-settings: var(--rasgos-cifras);
 }
 .ob-tarjeta__acciones {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--esp-2);
   margin-left: auto;
@@ -133,10 +199,12 @@
   color: var(--texto-3);
 }
 
+/* Elemento elevado dentro de una tarjeta: un escalón más de superficie, con su canto de luz */
 .ob-tarjeta-interna {
   position: relative;
   min-width: 0;
   background-color: var(--sup-2);
   border: 1px solid var(--linea);
   border-radius: var(--r-interno);
+  box-shadow: inset 0 1px 0 var(--realce);
 }

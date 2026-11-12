@@ -60,7 +60,7 @@
   left: 0;
   height: 2px;
   border-radius: var(--r-pildora);
-  background: var(--acento);
+  background: var(--filo-llama-h);
   pointer-events: none;
   transform-origin: 0 0;
 }
@@ -83,9 +83,9 @@
   gap: 2px;
   height: var(--alto-control);
   padding: 2px;
-  border: 1px solid var(--linea-fuerte);
+  border: 1px solid var(--linea);
   border-radius: var(--r-control);
-  background: var(--campo);
+  background: var(--carril);
 }
 .ob-pestanas--pildora .ob-pestana {
   padding: 0 var(--esp-3);
@@ -95,16 +95,13 @@
   top: 0;
   bottom: auto;
   height: auto;
-  border: 1px solid var(--linea-fuerte);
   border-radius: var(--r-elemento);
-  background: var(--pulgar);
-  box-shadow: var(--sombra-control);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-carril-indicador);
 }
 .ob-pestanas--pildora:not([data-ob-listo]) .ob-pestana[aria-selected="true"] {
-  background: var(--pulgar);
-  box-shadow:
-    inset 0 0 0 1px var(--linea-fuerte),
-    var(--sombra-control);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-carril-indicador);
 }
 .ob-pestanas--pildora:not([data-ob-listo]) .ob-pestana[aria-selected="true"]::after {
   content: none;

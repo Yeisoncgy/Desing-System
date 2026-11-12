@@ -3,11 +3,14 @@
  *
  *   <div class="ob-app" data-ob-app>
  *     <aside class="ob-lateral">…</aside>
- *     <div class="ob-app__principal ob-lienzo">
+ *     <div class="ob-app__principal">
  *       <header class="ob-superior">…</header>
  *       <main class="ob-app__contenido" id="contenido">…</main>
  *     </div>
  *   </div>
+ *
+ * Tres planos: el marco (barra lateral y barra superior, --marco), la hoja de trabajo (el <main>,
+ * --lienzo, con la esquina superior izquierda redondeada y la luz ambiental) y las tarjetas.
  *
  * Plegar la barra: data-lateral="plegada" en .ob-app (el JS lo alterna con [data-ob-plegar] y
  * Ctrl B, y lo recuerda en localStorage).
@@ -22,7 +25,7 @@
   height: 100dvh;
   min-width: var(--ancho-trabajo-min);
   overflow: hidden;
-  background: var(--lienzo);
+  background: var(--marco);
 }
 .ob-app__principal {
   position: relative;
@@ -30,18 +33,43 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
+  background: var(--marco);
 }
+/* La hoja: plano de trabajo elevado sobre el marco. La luz y el grano no se desplazan con el
+   contenido (son fondos del propio contenedor). */
 .ob-app__contenido {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   scroll-padding-top: var(--esp-6);
+  background-color: var(--lienzo);
+  background-image: var(--grano), var(--lienzo-luz);
+  /* El grano se repite; las capas de luz (hasta cuatro) no. */
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size:
+    180px 180px,
+    auto,
+    auto,
+    auto,
+    auto;
+  border-top: 1px solid var(--hoja-linea);
+  border-left: 1px solid var(--hoja-linea);
+  border-top-left-radius: var(--r-hoja);
+  box-shadow: var(--sombra-hoja);
+}
+/* Compatibilidad: armazón anterior, con el lienzo en el contenedor principal */
+.ob-app__principal.ob-lienzo {
+  background: var(--marco);
+}
+.ob-app__principal.ob-lienzo::before,
+.ob-app__principal.ob-lienzo::after {
+  content: none;
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Barra lateral (232 px, plegable a 64)                                                        */
-/* Siempre más oscura que el contenido; lee solo tokens --lateral-*.                            */
+/* Mismo plano que la barra superior (el marco); lee solo tokens --lateral-*.                   */
 /* ------------------------------------------------------------------------------------------ */
 .ob-lateral {
   /* Dentro de la barra el foco y el acento usan los tonos de la barra */
@@ -55,8 +83,10 @@
   height: 100%;
   min-height: 0;
   padding: 0 var(--esp-3);
-  background: var(--lateral);
-  border-right: 1px solid var(--lateral-linea);
+  background-color: var(--lateral);
+  /* Luz que cae desde la esquina de la marca: la barra no es un plano liso */
+  background-image: var(--lateral-luz);
+  background-repeat: no-repeat;
   color: var(--lateral-texto-2);
 }
 .ob-app[data-lateral="plegada"] .ob-lateral,
@@ -166,6 +196,7 @@
 }
 .ob-lateral__enlace[aria-current="page"] {
   color: var(--lateral-texto-1);
+  font-weight: 600;
 }
 .ob-lateral__enlace[aria-current="page"]:hover {
   background: transparent;
@@ -215,7 +246,7 @@
   z-index: 0;
   border-radius: var(--r-control);
   background: var(--lateral-activo);
-  box-shadow: inset 0 1px 0 var(--lateral-realce);
+  box-shadow: var(--sombra-lateral-activo);
   pointer-events: none;
   transform-origin: 0 0;
 }
@@ -227,12 +258,12 @@
   left: -1px;
   width: 2px;
   border-radius: var(--r-pildora);
-  background: var(--lateral-acento);
+  background: var(--filo-llama);
   box-shadow: var(--resplandor-acento);
 }
 .ob-lateral__nav:not([data-ob-listo]) .ob-lateral__enlace[aria-current="page"] {
   background: var(--lateral-activo);
-  box-shadow: inset 0 1px 0 var(--lateral-realce);
+  box-shadow: var(--sombra-lateral-activo);
 }
 .ob-lateral__nav:not([data-ob-listo]) .ob-lateral__enlace[aria-current="page"]::after {
   content: "";
@@ -242,7 +273,7 @@
   left: -1px;
   width: 2px;
   border-radius: var(--r-pildora);
-  background: var(--lateral-acento);
+  background: var(--filo-llama);
   box-shadow: var(--resplandor-acento);
 }
 
@@ -259,7 +290,11 @@
   display: flex;
   align-items: flex-start;
   gap: var(--esp-2-5);
-  padding: 0 var(--esp-2-5) 6px;
+  margin-bottom: var(--esp-1);
+  padding: var(--esp-2) var(--esp-2-5);
+  border-radius: var(--r-control);
+  background: var(--lateral-tarjeta);
+  box-shadow: var(--sombra-lateral-tarjeta);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
 }
@@ -354,6 +389,8 @@
 :is(.ob-app[data-lateral="plegada"] .ob-lateral, .ob-lateral[data-plegada]) .ob-lateral__nota {
   justify-content: center;
   padding: 0;
+  background: none;
+  box-shadow: none;
   width: 36px;
   height: 36px;
   margin: 0 auto;
@@ -385,7 +422,6 @@
   gap: var(--esp-6);
   height: var(--alto-superior);
   padding: 0 20px 0 var(--relleno-pagina);
-  border-bottom: 1px solid var(--linea);
 }
 .ob-superior__acciones {
   display: flex;
@@ -408,18 +444,19 @@
   width: var(--ancho-buscador);
   height: var(--alto-control);
   padding: 0 6px 0 var(--esp-2-5);
-  border: 1px solid var(--linea);
+  border: 1px solid var(--linea-fuerte);
   border-radius: var(--r-control);
-  background: var(--lavado);
+  background: var(--campo);
   color: var(--texto-3);
+  box-shadow: var(--sombra-campo);
   transition:
     background-color var(--t-hover) ease,
     border-color var(--t-hover) ease,
     color var(--t-hover) ease;
 }
 .ob-buscador:hover {
-  border-color: var(--linea-fuerte);
-  background: var(--lavado-2);
+  border-color: var(--linea-hover);
+  background: var(--campo-hover);
   color: var(--texto-2);
 }
 .ob-buscador__texto {

@@ -38,6 +38,7 @@
     color var(--t-hover) var(--curva),
     box-shadow var(--t-hover) var(--curva),
     opacity var(--t-hover) var(--curva),
+    filter var(--t-hover) var(--curva),
     transform var(--t-pulsar) var(--curva);
 }
 .ob-boton:hover:not(:disabled, [aria-disabled="true"]) {
@@ -66,12 +67,13 @@
 .ob-boton--primario {
   border-color: transparent;
   background-color: var(--acento-relleno);
+  background-image: var(--boton-primario-fondo);
   color: var(--sobre-acento);
-  box-shadow: var(--sombra-boton-acento);
+  box-shadow: var(--sombra-boton-primario);
 }
 .ob-boton--primario:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: transparent;
-  background-color: var(--acento-relleno-hover);
+  filter: brightness(var(--boton-hover-brillo));
 }
 
 .ob-boton--secundario {
@@ -95,6 +97,7 @@
 .ob-boton--destructivo {
   border-color: transparent;
   background-color: var(--rojo-relleno);
+  background-image: var(--boton-brillo);
   color: var(--sobre-acento);
   box-shadow: var(--sombra-boton-acento);
 }

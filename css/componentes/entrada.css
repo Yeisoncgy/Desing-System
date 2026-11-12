@@ -31,7 +31,7 @@ select.ob-selector {
   color: var(--texto-1);
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  box-shadow: var(--sombra-control);
+  box-shadow: var(--sombra-campo);
   transition:
     border-color var(--t-hover) var(--curva),
     box-shadow var(--t-hover) var(--curva),
@@ -52,7 +52,7 @@ select.ob-selector:focus-visible {
   outline: none;
   border-color: var(--acento);
   box-shadow:
-    var(--sombra-control),
+    var(--sombra-campo),
     0 0 0 3px var(--acento-suave);
 }
 .ob-entrada[aria-invalid="true"],
@@ -65,7 +65,7 @@ select.ob-selector[aria-invalid="true"] {
 .ob-area[aria-invalid="true"]:focus,
 .ob-selector__disparador[aria-invalid="true"]:focus-visible {
   box-shadow:
-    var(--sombra-control),
+    var(--sombra-campo),
     0 0 0 3px var(--anillo-error);
 }
 .ob-entrada:disabled,

@@ -62,7 +62,7 @@
 }
 .ob-lista__elemento:is([aria-current="true"], [aria-selected="true"])::before {
   opacity: 1;
-  background: linear-gradient(180deg, var(--acento), var(--acento-suave));
+  background: var(--filo-llama);
   box-shadow: var(--resplandor-acento);
 }
 .ob-lista__elemento:focus-visible {

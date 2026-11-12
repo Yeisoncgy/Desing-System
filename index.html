@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-theme="oscuro">
+<html lang="es" data-theme="oscuro" data-marca="promigas">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,7 +63,14 @@
       .cat-escala__barra { height: 8px; border-radius: 2px; background: var(--acento-suave); box-shadow: inset 0 0 0 1px var(--borde-acento); }
       .cat-tipo { display: grid; grid-template-columns: 180px minmax(0, 1fr) 220px; align-items: baseline; gap: var(--esp-6); padding: var(--esp-4) var(--esp-4-5); border-bottom: 1px solid var(--linea); }
       .cat-tipo:last-child { border-bottom: 0; }
-      .cat-tipo__spec { font-family: var(--fuente-codigo); font-size: 11.5px; line-height: 16px; color: var(--texto-3); }
+      .cat-tipo__spec { display: flex; flex-direction: column; font-family: var(--fuente-codigo); font-size: var(--txt-columna); line-height: var(--txt-columna-alto); color: var(--texto-2); white-space: nowrap; }
+      .cat-tipo__spec > span { color: var(--texto-3); }
+      .cat-unidad { margin-right: var(--esp-1-5); font-size: var(--txt-cuerpo); font-weight: 500; letter-spacing: 0; color: var(--texto-3); }
+      .cat-unidad--fin { margin: 0 0 0 var(--esp-1); }
+      .cat-mono-grande { font-size: var(--txt-cifra); line-height: var(--txt-cifra-alto); }
+      .cat-par { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+      .cat-estrecho { max-width: 320px; }
+      .cat-seleccion { background: var(--seleccion-texto); }
       .cat-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--esp-2); }
       .cat-icono { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-2-5); height: 96px; padding: var(--esp-2); border: 1px solid var(--linea); border-radius: var(--r-interno); background: var(--sup-2); color: var(--texto-2); transition: border-color var(--t-hover) ease, color var(--t-hover) ease, background-color var(--t-hover) ease, transform var(--t-pulsar) var(--curva); }
       .cat-icono:hover { border-color: var(--linea-fuerte); color: var(--texto-1); background: var(--sup-3); }
@@ -72,6 +79,33 @@
       .cat-mov { display: flex; flex-direction: column; min-height: 100%; }
       .cat-mov__escena { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 168px; padding: var(--esp-5); }
       .cat-especificacion { font-size: var(--txt-etiqueta); line-height: var(--txt-etiqueta-alto); color: var(--texto-3); }
+      .cat-seccion--siguiente { margin-top: var(--esp-10); }
+      .cat-mov__titulos { display: flex; flex-direction: column; min-width: 0; }
+      .cat-mov__titulos > .cat-especificacion { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cat-mov__repetir { margin-left: auto; }
+      .cat-mov__escena--col { flex-direction: column; gap: var(--esp-3); }
+      .cat-mov__escena--extremos { justify-content: space-between; }
+      .cat-mov__vista { padding: var(--esp-4); }
+      .cat-mov__vista > p + p { margin-top: var(--esp-1); }
+      .cat-mov__grafica { height: 120px; }
+      .cat-mov__icono { width: 64px; height: 64px; }
+      .cat-mov__foco { padding: var(--esp-2); }
+      .cat-mov__foco .cat-foco-vivo { outline: var(--foco-grosor) solid var(--acento); outline-offset: var(--foco-separacion); animation: ob-foco-posar var(--t-foco) var(--curva); }
+      .cat-mov__pulso { position: relative; display: grid; width: 24px; height: 24px; place-items: center; }
+      .cat-mov__pulso > :first-child { position: absolute; inset: 0; border-radius: var(--r-pildora); background: var(--fondo-vivo); }
+      .cat-mov__pulso > :last-child { width: 8px; height: 8px; border-radius: var(--r-pildora); background: var(--vivo); }
+      .cat-mov__lista { display: flex; flex-direction: column; gap: var(--esp-1-5); width: 100%; color: var(--texto-2); }
+      .cat-mov__lista > li { display: flex; align-items: baseline; gap: var(--esp-2); }
+      .cat-mov__lista > li::before { content: ""; flex: none; width: 8px; height: 1px; translate: 0 -4px; background: var(--texto-4); }
+      .cat-curva { display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-4-5); }
+      .cat-curva__grafica { color: var(--acento); }
+      .cat-curva__grafica svg { width: 100%; height: auto; overflow: visible; }
+      .cat-curva__texto { display: flex; flex-direction: column; gap: var(--esp-0-5); min-height: 92px; }
+      .cat-curva__texto code { color: var(--texto-3); }
+      .cat-curva__pista { height: 10px; border-radius: var(--r-pildora); background: var(--carril); }
+      .cat-curva__carro { display: block; width: 100%; transition: transform var(--cat-duracion, var(--t-vista)) var(--cat-curva, var(--curva)); }
+      .cat-curva[data-ida] .cat-curva__carro { transform: translateX(calc(100% - 10px)); }
+      .cat-curva__punto { display: block; width: 10px; height: 10px; border-radius: var(--r-pildora); background: var(--acento); box-shadow: var(--resplandor-acento); }
       .cat-pantalla { overflow: hidden; border: 1px solid var(--linea); border-radius: var(--r-tarjeta); }
       .cat-pantalla__interior { padding: var(--esp-7) var(--esp-6) var(--esp-6); }
       .cat-columnas { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--esp-4); }
@@ -84,6 +118,13 @@
       .cat-foco-campo { border-color: var(--acento) !important; box-shadow: var(--sombra-control), 0 0 0 3px var(--acento-suave) !important; }
       .cat-matriz .ob-boton { pointer-events: none; }
       .cat-marca-simbolo path { vector-effect: non-scaling-stroke; }
+      .cat-logo { display: flex; line-height: 0; }
+      .cat-logo img { height: 30px; width: auto; }
+      .cat-logo__oscuro, [data-theme="oscuro"] .cat-logo__claro, [data-lateral="oscura"] .cat-logo__claro { display: none; }
+      [data-theme="oscuro"] .cat-logo__oscuro, [data-lateral="oscura"] .cat-logo__oscuro { display: block; }
+      .cat-logo-simbolo { display: none; width: auto; height: auto; }
+      .cat-logo-simbolo img { width: 40px; height: auto; }
+      .ob-app[data-lateral="plegada"] .cat-logo-simbolo { display: grid; }
       @media (max-width: 1320px) { .cat-tipo { grid-template-columns: 150px minmax(0, 1fr); } .cat-tipo__spec { grid-column: 2; } }
     </style>
   </head>
@@ -94,15 +135,13 @@
       <!-- Barra lateral -->
       <aside class="ob-lateral" aria-label="Navegación principal">
         <div class="ob-lateral__marca">
-          <a class="ob-lateral__logo" href="#inicio" aria-label="Obsidiana, ir al inicio">
-            <span class="ob-lateral__simbolo">
-              <svg class="cat-marca-simbolo" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-                <path d="M13 2.6 22.4 9.2 18.9 22.2H7.1L3.6 9.2Z" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/>
-                <path d="M13 2.6 10.2 12.6 7.1 22.2M10.2 12.6 18.9 22.2M10.2 12.6 3.6 9.2" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-linejoin="round"/>
-                <path d="M13 2.6 22.4 9.2" stroke="var(--lateral-acento)" stroke-width="1.5" stroke-linecap="round"/>
-              </svg>
+          <a class="ob-lateral__logo" href="#inicio" aria-label="Promigas, ir al inicio">
+            <!-- Logo del cliente (marcas/promigas). Plegada: solo el símbolo. Las letras cambian con el tema. -->
+            <span class="ob-lateral__simbolo cat-logo-simbolo"><img src="marcas/promigas/promigas-simbolo.svg" alt=""></span>
+            <span class="ob-lateral__logo-texto cat-logo">
+              <img class="cat-logo__claro" src="marcas/promigas/promigas-horizontal.svg" alt="Promigas">
+              <img class="cat-logo__oscuro" src="marcas/promigas/promigas-horizontal-fondo-oscuro.svg" alt="Promigas">
             </span>
-            <span class="ob-lateral__logo-texto">Obsidiana</span>
           </a>
           <button type="button" class="ob-lateral__plegar" data-ob-plegar data-solo="desplegada" aria-label="Plegar barra lateral" data-ob-pista="Plegar barra lateral" data-pista-atajo="Ctrl B" data-pista-lado="right">
             <span data-icono="lateral" data-tamano="16"></span>
@@ -169,7 +208,7 @@
       </aside>
 
       <!-- Contenido -->
-      <div class="ob-app__principal ob-lienzo">
+      <div class="ob-app__principal">
         <header class="ob-superior">
           <nav class="ob-miga" aria-label="Ubicación">
             <ol>
@@ -390,53 +429,86 @@
               <header class="ob-pagina__encabezado">
                 <div class="ob-pagina__titulos">
                   <h1 class="ob-pagina__titulo">Tipografía</h1>
-                  <p class="ob-pagina__contexto">Inter Variable con eje óptico para todo · Geist Mono para códigos y referencias</p>
+                  <p class="ob-pagina__contexto">Inter Variable con eje óptico para todo · Geist Mono para códigos y referencias · el interletraje cambia con el tamaño</p>
                 </div>
               </header>
               <div class="ob-pila">
-                <section class="ob-tarjeta">
-                  <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Escala</h2><span class="ob-tarjeta__meta">Tamaño / interlínea · peso · interletraje</span></header>
+                <section class="ob-tarjeta" data-cat-titulo="Escala tipográfica">
+                  <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Escala</h2><span class="ob-tarjeta__meta">Tamaño / interlínea · peso · interletraje, leídos de los tokens</span></header>
                   <div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Título de página</span><span class="ob-t-titulo">Pedidos de noviembre</span><span class="cat-tipo__spec">22/28 · 600 · −0,018em · --txt-titulo</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Título de ventana</span><span class="ob-t-titulo-ventana">Altamira · pedido PE-26014</span><span class="cat-tipo__spec">17/24 · 600 · −0,012em · --txt-titulo-ventana</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Cifra principal</span><span class="ob-t-cifra ob-cifras" style="font-weight: 500"><span class="ob-t-cuerpo ob-texto-3" style="letter-spacing: 0; font-weight: 500">USD</span> 3.284.120</span><span class="cat-tipo__spec">34/38 · 550 · −0,028em · --txt-cifra</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Cifra secundaria</span><span class="ob-t-cifra-2 ob-cifras" style="font-weight: 500">1.560,5 <span class="ob-t-etiqueta ob-texto-3" style="letter-spacing: 0">t</span></span><span class="cat-tipo__spec">20/26 · 600 · −0,02em · --txt-cifra-2</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Título de tarjeta</span><span class="ob-t-titulo-tarjeta">Requiere tu atención</span><span class="cat-tipo__spec">14/20 · 600 · −0,006em · --txt-titulo-tarjeta</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Texto</span><span class="ob-t-cuerpo">Los pedidos llegan desde el formulario y se confirman en un día hábil.</span><span class="cat-tipo__spec">13/20 · 400 · 0 · --txt-cuerpo</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Texto destacado</span><span class="ob-t-destacado">Nordika confirmó la entrega</span><span class="cat-tipo__spec">13/20 · 500 · 0</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Etiqueta</span><span class="ob-t-etiqueta ob-texto-2" style="font-weight: 500">Fecha de entrega</span><span class="cat-tipo__spec">12/16 · 500 · 0,002em · --txt-etiqueta</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Etiqueta de columna</span><span class="ob-t-columna">Valor del pedido</span><span class="cat-tipo__spec">11,5/16 · 500 · 0,01em · texto-3 · --txt-columna</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Código</span><span class="ob-codigo">PE-26014 · REF-A7-0042</span><span class="cat-tipo__spec">12,5/18 · 450 · Geist Mono · --txt-codigo</span></div>
-                    <div class="cat-tipo"><span class="cat-etiqueta">Mini y micro</span><span><span class="ob-t-mini ob-texto-3">Hace 3 minutos</span> · <span class="ob-t-micro ob-texto-3">128</span></span><span class="cat-tipo__spec">11/14 y 10/12 · --txt-mini · --txt-micro</span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Título de página</span><span class="ob-t-titulo">Pedidos de noviembre</span><span class="cat-tipo__spec" data-cat-spec="--txt-titulo"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Título de ventana</span><span class="ob-t-titulo-ventana">Altamira · pedido PE-26014</span><span class="cat-tipo__spec" data-cat-spec="--txt-titulo-ventana"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Título de tarjeta</span><span class="ob-t-titulo-tarjeta">Requiere tu atención</span><span class="cat-tipo__spec" data-cat-spec="--txt-titulo-tarjeta"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Cifra principal</span><span class="ob-t-cifra ob-cifras"><span class="cat-unidad">USD</span>3.284.120</span><span class="cat-tipo__spec" data-cat-spec="--txt-cifra"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Cifra secundaria</span><span class="ob-t-cifra-2 ob-cifras">1.560,5<span class="cat-unidad cat-unidad--fin">t</span></span><span class="cat-tipo__spec" data-cat-spec="--txt-cifra-2"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Texto</span><span class="ob-t-cuerpo">Los pedidos llegan desde el formulario y se confirman en un día hábil.</span><span class="cat-tipo__spec" data-cat-spec="--txt-cuerpo"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Texto destacado</span><span class="ob-t-destacado">Nordika confirmó la entrega</span><span class="cat-tipo__spec" data-cat-spec="--txt-cuerpo" data-cat-spec-peso="500"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Etiqueta</span><span class="ob-t-etiqueta ob-texto-2" style="font-weight: 500">Fecha de entrega</span><span class="cat-tipo__spec" data-cat-spec="--txt-etiqueta"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Etiqueta de columna</span><span class="ob-t-columna">Valor del pedido</span><span class="cat-tipo__spec" data-cat-spec="--txt-columna"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Mini</span><span class="ob-t-mini ob-texto-3">Hace 3 minutos · actualizado por Marta</span><span class="cat-tipo__spec" data-cat-spec="--txt-mini"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Micro</span><span class="ob-t-micro ob-texto-3 ob-cifras">128</span><span class="cat-tipo__spec" data-cat-spec="--txt-micro"></span></div>
+                    <div class="cat-tipo"><span class="cat-etiqueta">Código</span><span class="ob-codigo">PE-26014 · REF-A7-0042</span><span class="cat-tipo__spec" data-cat-spec="--txt-codigo"></span></div>
                   </div>
                 </section>
 
                 <div class="ob-rejilla" style="--columnas: 3">
-                  <section class="ob-tarjeta">
-                    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Inter Variable</h2><span class="ob-tarjeta__meta">100–900 · opsz</span></header>
+                  <section class="ob-tarjeta" data-cat-titulo="Inter Variable">
+                    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Inter Variable</h2><span class="ob-tarjeta__meta">100–900 · eje óptico</span></header>
                     <div class="ob-tarjeta__cuerpo cat-bloque">
-                      <span style="font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.03em">Aa Ñn 0123</span>
+                      <span class="ob-t-cifra">Aa Ññ 0123</span>
                       <span class="ob-texto-2">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ<br>abcdefghijklmnñopqrstuvwxyz áéíóú ü ¿?¡!</span>
-                      <span class="cat-especificacion">Rasgos cv11 y ss03 (a de un piso, 1 sin base) y eje óptico automático.</span>
+                      <span class="cat-especificacion">Rasgos <code class="ob-codigo">cv11</code> (a de un piso) y <code class="ob-codigo">ss03</code> (comillas y comas redondas). Las alternativas contextuales siguen activas: <code class="ob-codigo">3x4</code> se compone 3×4 y <code class="ob-codigo">-&gt;</code> se vuelve →.</span>
                     </div>
                   </section>
-                  <section class="ob-tarjeta">
+                  <section class="ob-tarjeta" data-cat-titulo="Geist Mono Variable">
                     <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Geist Mono Variable</h2><span class="ob-tarjeta__meta">100–900</span></header>
                     <div class="ob-tarjeta__cuerpo cat-bloque">
-                      <span style="font-family: var(--fuente-codigo); font-size: 34px; line-height: 44px; font-weight: 450">PE-26014</span>
+                      <span class="ob-codigo cat-mono-grande">PE-26014</span>
                       <span class="ob-codigo ob-texto-2">REF-A7-0042 · 2026-11-14 · #4C8DFF<br>const tema = "oscuro";</span>
-                      <span class="cat-especificacion">Solo para referencias, códigos y valores técnicos. Nunca para texto corrido.</span>
+                      <span class="cat-especificacion">Solo para referencias, códigos y valores técnicos. Nunca para texto corrido. Sin ligaduras ni rasgos de Inter.</span>
                     </div>
                   </section>
-                  <section class="ob-tarjeta">
+                  <section class="ob-tarjeta" data-cat-titulo="Cifras tabulares">
                     <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Cifras</h2><span class="ob-tarjeta__meta">.ob-cifras</span></header>
                     <div class="ob-tarjeta__cuerpo cat-bloque">
                       <div class="ob-descripcion ob-descripcion--filas" style="--columnas: 1">
-                        <div class="ob-descripcion__par"><dt>Proporcionales</dt><dd style="font-feature-settings: var(--rasgos-texto)">1.111.111 · 8.888.888</dd></div>
-                        <div class="ob-descripcion__par"><dt>Tabulares</dt><dd class="ob-cifras">1.111.111 · 8.888.888</dd></div>
+                        <div class="ob-descripcion__par"><dt>Proporcionales</dt><dd>1.111.111<br>8.888.888</dd></div>
+                        <div class="ob-descripcion__par"><dt>Tabulares</dt><dd class="ob-cifras">1.111.111<br>8.888.888</dd></div>
                         <div class="ob-descripcion__par"><dt>Con unidad</dt><dd class="ob-cifras">USD 1.090.148 · 176.351 t</dd></div>
                       </div>
-                      <span class="cat-especificacion">Las cifras de dinero se escriben completas, con separadores; nunca abreviadas con «$» y «M».</span>
+                      <span class="cat-especificacion">Tabulares donde se comparan números (columnas, cifras que cambian); proporcionales dentro de una frase. Las cifras de dinero se escriben completas, nunca con «$» y «M».</span>
+                    </div>
+                  </section>
+                </div>
+
+                <div class="ob-rejilla" style="--columnas: 3">
+                  <section class="ob-tarjeta" data-cat-titulo="Eje óptico">
+                    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Eje óptico</h2><span class="ob-tarjeta__meta">font-optical-sizing: auto</span></header>
+                    <div class="ob-tarjeta__cuerpo cat-bloque">
+                      <div class="cat-par"><span class="cat-etiqueta">Con eje óptico</span><span class="ob-t-cifra">Entregas 0689</span></div>
+                      <div class="cat-par"><span class="cat-etiqueta">Sin él</span><span class="ob-t-cifra" style="font-optical-sizing: none">Entregas 0689</span></div>
+                      <span class="cat-especificacion">A 13 px Inter usa su corte de texto (formas abiertas, más aire). En títulos y cifras pasa al de exhibición: trazos más finos y letras más juntas, sin tocar nada a mano.</span>
+                    </div>
+                  </section>
+                  <section class="ob-tarjeta" data-cat-titulo="Ajuste de líneas">
+                    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Ajuste de líneas</h2><span class="ob-tarjeta__meta">text-wrap</span></header>
+                    <div class="ob-tarjeta__cuerpo cat-bloque">
+                      <div class="cat-par"><span class="cat-etiqueta">Título equilibrado</span><h3 class="ob-t-titulo-ventana cat-estrecho">Pedidos pendientes de confirmar esta semana</h3></div>
+                      <div class="cat-par"><span class="cat-etiqueta">Sin equilibrar</span><h3 class="ob-t-titulo-ventana cat-estrecho" style="text-wrap: wrap">Pedidos pendientes de confirmar esta semana</h3></div>
+                      <span class="cat-especificacion">Los títulos reparten sus líneas (<code class="ob-codigo">balance</code>); los párrafos evitan dejar una palabra suelta al final (<code class="ob-codigo">pretty</code>).</span>
+                    </div>
+                  </section>
+                  <section class="ob-tarjeta" data-cat-titulo="Detalles del navegador">
+                    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Detalles del navegador</h2><span class="ob-tarjeta__meta">Todos con tokens</span></header>
+                    <div class="ob-tarjeta__cuerpo cat-bloque">
+                      <div class="ob-descripcion ob-descripcion--filas" style="--columnas: 1">
+                        <div class="ob-descripcion__par"><dt>Selección</dt><dd>Entrega <span class="cat-seleccion">prevista el 14 de noviembre</span></dd></div>
+                        <div class="ob-descripcion__par"><dt>Enlace</dt><dd><a class="ob-enlace" href="#tipografia">Ver todos los pedidos</a></dd></div>
+                        <div class="ob-descripcion__par"><dt>En un párrafo</dt><dd><p>Revisa la <a class="ob-enlace" href="#tipografia">guía de envíos</a> antes de confirmar.</p></dd></div>
+                        <div class="ob-descripcion__par"><dt>Abreviatura</dt><dd><abbr title="Dólar estadounidense">USD</abbr> · comillas <q>de cita</q></dd></div>
+                        <div class="ob-descripcion__par"><dt>Campo</dt><dd><input class="ob-entrada ob-entrada--sm" placeholder="Marcador en texto-3" aria-label="Campo de muestra"></dd></div>
+                      </div>
+                      <span class="cat-especificacion">Selección, cursor de texto, subrayados, marcadores, autocompletado y barras de desplazamiento leen los tokens del tema.</span>
                     </div>
                   </section>
                 </div>
@@ -490,7 +562,7 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
               </header>
 
               <section class="cat-seccion">
-                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Botones</h2><p class="cat-seccion__texto">Altura 32 (compacto 28, grande 36). Al pulsar, escala 0,98. La secuencia guardar → progreso → confirmado no cambia el ancho del botón. Los estados de hover y foco se muestran forzados para compararlos.</p></div>
+                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Botones</h2><p class="cat-seccion__texto">Altura 32 (compacto 28, grande 36). Al pulsar, escala 0,97. La secuencia guardar → progreso → confirmado no cambia el ancho del botón. Los estados de hover y foco se muestran forzados para compararlos.</p></div>
 
                 <section class="ob-tarjeta cat-demo" data-cat-titulo="Estados de botón">
                   <header class="ob-tarjeta__encabezado"><h3 class="ob-tarjeta__titulo">Estados</h3><span class="ob-tarjeta__meta">data-estado="reposo | cargando | listo"</span></header>
@@ -830,7 +902,7 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
               </header>
 
               <section class="cat-seccion">
-                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Flotantes</h2><p class="cat-seccion__texto">Menús y popovers nacen de su disparador (escala 0,97 → 1 en 140 ms), se colocan solos y voltean al llegar a un borde. Escape los cierra y devuelve el foco.</p></div>
+                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Flotantes</h2><p class="cat-seccion__texto">Menús y popovers nacen de su disparador (escala 0,97 → 1 en 160 ms), se colocan solos y voltean al llegar a un borde. Escape los cierra y devuelve el foco.</p></div>
                 <div class="ob-rejilla" style="--columnas: 3">
                   <section class="ob-tarjeta cat-demo" data-cat-titulo="Menú desplegable">
                     <header class="ob-tarjeta__encabezado"><h3 class="ob-tarjeta__titulo">Menú desplegable</h3><span class="ob-tarjeta__meta">data-ob-menu</span></header>
@@ -1151,7 +1223,7 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
               </header>
 
               <section class="cat-seccion">
-                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Superficies y cifras</h2><p class="cat-seccion__texto">La cifra principal (34 px) es para el panel; en las pantallas de trabajo se usa la tira de cifras (20 px). Las unidades van pequeñas y atenuadas sobre la línea base. Los dígitos ruedan al entrar y al cambiar.</p></div>
+                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Superficies y cifras</h2><p class="cat-seccion__texto">La cifra principal (36 px) es para el panel; en las pantallas de trabajo se usa la tira de cifras (20 px). Las unidades van pequeñas y atenuadas sobre la línea base. Los dígitos ruedan al entrar y al cambiar.</p></div>
 
                 <section class="ob-tarjeta cat-demo" data-cat-titulo="Grupo de cifras">
                   <header class="ob-tarjeta__encabezado"><h3 class="ob-tarjeta__titulo">Cifra principal en grupo</h3><span class="ob-tarjeta__meta">.ob-grupo-cifras · data-ob-cifra</span></header>
@@ -1444,21 +1516,20 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
               <header class="ob-pagina__encabezado">
                 <div class="ob-pagina__titulos">
                   <h1 class="ob-pagina__titulo">Movimiento</h1>
-                  <p class="ob-pagina__contexto">Cada animación responde a una acción y muestra qué cambió · curva cubic-bezier(0.16, 1, 0.3, 1) · sin sobreimpulso</p>
+                  <p class="ob-pagina__contexto">Cada animación responde a una acción y dice qué cambió · las entradas frenan, las salidas son más rápidas · nada rebota</p>
                 </div>
                 <div class="ob-pagina__acciones">
                   <button type="button" class="ob-boton ob-boton--secundario" id="cat-repetir-todo"><span data-icono="actualizar" data-tamano="16"></span>Repetir todas</button>
                 </div>
               </header>
 
-              <div class="ob-rejilla" style="--columnas: 3" id="cat-movimiento">
+              <div class="ob-rejilla" style="--columnas: 3">
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Cambio de vista">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Cambio de vista</h2><span class="cat-especificacion">Fundido con 6 px · 180 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="vista"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
-                  <div class="cat-mov__escena"><div class="ob-tarjeta-interna ob-entrar cat-ancho" data-cat-escena="vista" style="padding: 16px"><p class="ob-t-titulo-tarjeta">Pedidos</p><p class="ob-t-etiqueta ob-texto-3" style="margin-top: 4px">48 pedidos · 6 en curso</p></div></div>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Cambio de vista</h2><span class="cat-especificacion">Sale en 70 ms · entra en 150 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="vista"><span data-icono="actualizar" data-tamano="14"></span>Cambiar</button></header>
+                  <div class="cat-mov__escena"><div class="cat-ancho" data-cat-escena="vista"><div class="ob-tarjeta-interna cat-mov__vista" data-cat-vista><p class="ob-t-titulo-tarjeta">Pedidos</p><p class="ob-t-etiqueta ob-texto-3">48 pedidos · 6 en curso</p></div><div class="ob-tarjeta-interna cat-mov__vista" data-cat-vista hidden><p class="ob-t-titulo-tarjeta">Clientes</p><p class="ob-t-etiqueta ob-texto-3">126 clientes · 8 con saldo pendiente</p></div></div></div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Indicador que se desliza">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Indicador que se desliza</h2><span class="cat-especificacion">Resorte 420 / 36 · 320 ms · FLIP</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="indicador"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Indicador que se desliza</h2><span class="cat-especificacion">Resorte sin rebote · 320 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="indicador"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
                   <div class="cat-mov__escena">
                     <div class="ob-segmentado" role="radiogroup" aria-label="Demostración" data-ob-segmentado data-cat-escena="indicador">
                       <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true">Activos</button>
@@ -1467,9 +1538,8 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
                     </div>
                   </div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Entrada escalonada de listas">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Entrada de listas</h2><span class="cat-especificacion">Escalonado de 24 ms · máximo 8</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="lista"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Entrada de listas</h2><span class="cat-especificacion">24 ms entre elementos · máximo 8</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="lista"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
                   <div class="cat-mov__escena">
                     <div class="ob-lista ob-lista--tarjetas cat-ancho" data-cat-escena="lista" data-ob-escalonar>
                       <div class="ob-lista__elemento"><span class="ob-codigo">PE-26014</span><span class="ob-lista__fin"><span class="ob-pildora" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></span></div>
@@ -1479,9 +1549,26 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
                     </div>
                   </div>
                 </section>
-
+                <section class="ob-tarjeta cat-mov" data-cat-titulo="Anillo de foco que se posa">
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Anillo de foco</h2><span class="cat-especificacion">Se posa desde 3 px · 160 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="foco"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <div class="cat-mov__escena cat-mov__escena--col"><div class="cat-fila cat-mov__foco" data-cat-escena="foco"><button type="button" class="ob-boton ob-boton--primario">Guardar</button><button type="button" class="ob-boton ob-boton--secundario">Exportar</button><button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Favorito"><span data-icono="estrella" data-tamano="16"></span></button></div><p class="cat-especificacion">Pulsa Tab para verlo en cualquier control</p></div>
+                </section>
+                <section class="ob-tarjeta cat-mov" data-cat-titulo="Ventana que nace de su origen">
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Ventana desde su origen</h2><span class="cat-especificacion">Escala 0,98 → 1 con fundido · 260 ms</span></div></header>
+                  <div class="cat-mov__escena cat-mov__escena--extremos">
+                    <button type="button" class="ob-boton ob-boton--secundario" data-ob-abrir="cat-dialogo-origen">Desde aquí</button>
+                    <button type="button" class="ob-boton ob-boton--secundario" data-ob-abrir="cat-dialogo-origen">O desde aquí</button>
+                  </div>
+                </section>
+                <section class="ob-tarjeta cat-mov" data-cat-titulo="Respuesta al pulsar">
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Respuesta al pulsar</h2><span class="cat-especificacion">Escala 0,97 · 100 ms</span></div></header>
+                  <div class="cat-mov__escena cat-fila">
+                    <button type="button" class="ob-boton ob-boton--primario ob-boton--lg">Mantén pulsado</button>
+                    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde ob-boton--lg" aria-label="Favorito"><span data-icono="estrella" data-tamano="16"></span></button>
+                  </div>
+                </section>
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Cifras que cuentan">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Cifras</h2><span class="cat-especificacion">Rodillo de dígitos · 600 ms al entrar y al cambiar</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="cifra"><span data-icono="actualizar" data-tamano="14"></span>Cambiar</button></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Cifras</h2><span class="cat-especificacion">Rodillo de dígitos · 600 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="cifra"><span data-icono="actualizar" data-tamano="14"></span>Cambiar</button></header>
                   <div class="cat-mov__escena">
                     <div class="ob-cifra">
                       <div class="ob-cifra__etiqueta">Por cobrar</div>
@@ -1490,63 +1577,49 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
                     </div>
                   </div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Trazos que se dibujan">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Trazos</h2><span class="cat-especificacion">De 0 a 1 en 900 ms, una vez · área con fundido</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="trazo"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
-                  <div class="cat-mov__escena"><div class="ob-grafica cat-ancho" data-cat-escena="trazo" data-ob-grafica="lineas" data-valores="12,18,15,24,22,31,29,36" data-etiquetas="1,2,3,4,5,6,7,8" data-unidad="u" style="height: 120px" aria-hidden="true"></div></div>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Trazos</h2><span class="cat-especificacion">De 0 a 1 en 900 ms, una vez</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="trazo"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <div class="cat-mov__escena"><div class="ob-grafica cat-ancho cat-mov__grafica" data-cat-escena="trazo" data-ob-grafica="lineas" data-valores="12,18,15,24,22,31,29,36" data-etiquetas="1,2,3,4,5,6,7,8" data-unidad="u" aria-hidden="true"></div></div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Guardar">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Guardar</h2><span class="cat-especificacion">Reposo → progreso → confirmado, mismo ancho</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="guardar"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Guardar</h2><span class="cat-especificacion">Reposo → progreso → confirmado</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="guardar"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
                   <div class="cat-mov__escena"><button type="button" class="ob-boton ob-boton--primario" data-cat-escena="guardar" data-texto-listo="Guardado">Guardar cambios</button></div>
                 </section>
-
-                <section class="ob-tarjeta cat-mov" data-cat-titulo="Ventana que nace de su origen">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Ventana desde su origen</h2><span class="cat-especificacion">Escala 0,98 → 1 + fundido · 220 ms · velo de 6 px</span></div></header>
-                  <div class="cat-mov__escena" style="justify-content: space-between">
-                    <button type="button" class="ob-boton ob-boton--secundario" data-ob-abrir="cat-dialogo-origen">Desde aquí</button>
-                    <button type="button" class="ob-boton ob-boton--secundario" data-ob-abrir="cat-dialogo-origen">O desde aquí</button>
-                  </div>
-                </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Filo de luz que aparece">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Filo de luz</h2><span class="cat-especificacion">Fundido de 240 ms al seleccionar o enfocar</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="filo"><span data-icono="actualizar" data-tamano="14"></span>Alternar</button></header>
-                  <div class="cat-mov__escena"><div class="ob-tarjeta-interna cat-ancho" tabindex="0" data-cat-escena="filo" data-filo="encendido" style="padding: 16px"><p class="ob-t-destacado">Proyecto Nordika</p><p class="ob-t-etiqueta ob-texto-3" style="margin-top: 2px">Pulsa Tab para enfocarla</p></div></div>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Filo de luz</h2><span class="cat-especificacion">Fundido de 240 ms</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="filo"><span data-icono="actualizar" data-tamano="14"></span>Alternar</button></header>
+                  <div class="cat-mov__escena"><div class="ob-tarjeta-interna cat-ancho cat-mov__vista" tabindex="0" data-cat-escena="filo" data-filo="encendido"><p class="ob-t-destacado">Proyecto Nordika</p><p class="ob-t-etiqueta ob-texto-3">Pulsa Tab para enfocarla</p></div></div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Iconos al pasar el cursor">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Iconos al pasar el cursor</h2><span class="cat-especificacion">Microanimación con sentido · una vez</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto" data-cat-repetir="iconos"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Iconos al pasar el cursor</h2><span class="cat-especificacion">Microanimación con sentido · una vez</span></div><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm cat-mov__repetir" data-cat-repetir="iconos"><span data-icono="actualizar" data-tamano="14"></span>Repetir</button></header>
                   <div class="cat-mov__escena">
                     <div class="cat-fila" data-cat-escena="iconos">
-                      <span class="ob-icono-vivo cat-icono" style="width: 64px; height: 64px"><span data-icono="descargar" data-tamano="20"></span></span>
-                      <span class="ob-icono-vivo cat-icono" style="width: 64px; height: 64px"><span data-icono="documento" data-tamano="20"></span></span>
-                      <span class="ob-icono-vivo cat-icono" style="width: 64px; height: 64px"><span data-icono="sol" data-tamano="20"></span></span>
-                      <span class="ob-icono-vivo cat-icono" style="width: 64px; height: 64px"><span data-icono="actualizar" data-tamano="20"></span></span>
+                      <span class="ob-icono-vivo cat-icono cat-mov__icono"><span data-icono="descargar" data-tamano="20"></span></span>
+                      <span class="ob-icono-vivo cat-icono cat-mov__icono"><span data-icono="documento" data-tamano="20"></span></span>
+                      <span class="ob-icono-vivo cat-icono cat-mov__icono"><span data-icono="sol" data-tamano="20"></span></span>
+                      <span class="ob-icono-vivo cat-icono cat-mov__icono"><span data-icono="actualizar" data-tamano="20"></span></span>
                     </div>
                   </div>
                 </section>
-
-                <section class="ob-tarjeta cat-mov" data-cat-titulo="Respuesta al pulsar">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Respuesta al pulsar</h2><span class="cat-especificacion">Escala 0,98 · 100 ms · los iconos 0,96</span></div></header>
-                  <div class="cat-mov__escena cat-fila" style="gap: 12px">
-                    <button type="button" class="ob-boton ob-boton--primario ob-boton--lg">Mantén pulsado</button>
-                    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde ob-boton--lg" aria-label="Favorito"><span data-icono="estrella" data-tamano="16"></span></button>
-                  </div>
-                </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Pulso de algo en curso">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">En curso</h2><span class="cat-especificacion">Único bucle permitido · 2,4 s · opacidad 0,5 → 1</span></div></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">En curso</h2><span class="cat-especificacion">Único bucle permitido · 2,4 s · opacidad 0,5 → 1</span></div></header>
                   <div class="cat-mov__escena">
                     <div class="cat-fila">
-                      <span style="position: relative; display: grid; width: 24px; height: 24px; place-items: center"><span class="ob-pulso" style="position: absolute; inset: 0; border-radius: 50%; background: var(--fondo-vivo)"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--vivo)"></span></span>
+                      <span class="cat-mov__pulso"><span class="ob-pulso"></span><span></span></span>
                       <span class="ob-texto-2">En camino a Lima · 62 % del recorrido</span>
                     </div>
                   </div>
                 </section>
-
                 <section class="ob-tarjeta cat-mov" data-cat-titulo="Transición de tema">
-                  <header class="ob-tarjeta__encabezado"><div class="cat-bloque" style="gap: 0"><h2 class="ob-tarjeta__titulo">Transición de tema</h2><span class="cat-especificacion">View Transitions · fundido cruzado de 260 ms</span></div></header>
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Transición de tema</h2><span class="cat-especificacion">Fundido cruzado de 260 ms</span></div></header>
                   <div class="cat-mov__escena"><button type="button" class="ob-boton ob-boton--secundario" data-cat-alternar-tema><span data-icono="sol" data-tamano="16"></span>Cambiar de tema</button></div>
+                </section>
+                <section class="ob-tarjeta cat-mov" data-cat-titulo="Movimiento reducido">
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Movimiento reducido</h2><span class="cat-especificacion">Sin recorridos ni bucles · fundidos de 120 ms</span></div></header>
+                  <div class="cat-mov__escena cat-mov__escena--col"><button type="button" class="ob-boton ob-boton--secundario" data-cat-reducir aria-pressed="false"><span data-icono="rayo" data-tamano="16"></span>Reducir movimiento</button><p class="cat-especificacion">Actívalo y repite las demás: todo llega a su sitio sin moverse</p></div>
+                </section>
+                <section class="ob-tarjeta cat-mov" data-cat-titulo="Sin animación">
+                  <header class="ob-tarjeta__encabezado"><div class="cat-mov__titulos"><h2 class="ob-tarjeta__titulo">Lo que no se anima</h2><span class="cat-especificacion">Lo que se usa cientos de veces al día</span></div></header>
+                  <div class="cat-mov__escena cat-mov__escena--col"><ul class="cat-mov__lista"><li>Abrir y cerrar la paleta de comandos</li><li>Hover y selección de filas de tabla</li><li>Escribir, ordenar, filtrar y paginar</li><li>La primera vista al cargar la página</li></ul></div>
                 </section>
               </div>
 
@@ -1556,25 +1629,56 @@ Obsidiana.icono("exportar", { tamano: 20 });</code></pre>
                 <button type="button" class="ob-boton ob-boton--icono ob-boton--sm ob-dialogo__cerrar" aria-label="Cerrar" data-ob-cerrar><span data-icono="cerrar" data-tamano="16"></span></button>
               </div>
 
-              <section class="cat-seccion" style="margin-top: 40px">
-                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Tabla de movimiento</h2><p class="cat-seccion__texto">Con movimiento reducido (sistema o el interruptor del pie de la barra lateral) se quitan desplazamientos, escalas, rodillos y bucles; se conservan fundidos breves.</p></div>
+              <section class="cat-seccion cat-seccion--siguiente">
+                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Curvas</h2><p class="cat-seccion__texto">Cuatro curvas, cada una con su trabajo. La gráfica se dibuja con el valor del token y el punto recorre la pista con esa curva y su duración habitual.</p></div>
+                <div class="ob-rejilla" style="--columnas: 4" data-cat-titulo="Curvas de movimiento">
+                  <section class="ob-tarjeta cat-curva" data-cat-curva="--curva" data-cat-duracion="--t-vista">
+                    <div class="cat-curva__grafica" aria-hidden="true"></div>
+                    <div class="cat-curva__texto"><code class="ob-codigo">--curva</code><span class="ob-t-destacado">Entradas y casi todo</span><span class="cat-especificacion">Arranca rápido y frena: la interfaz responde en el primer cuadro.</span></div>
+                    <div class="cat-curva__pista" aria-hidden="true"><span class="cat-curva__carro"><span class="cat-curva__punto"></span></span></div>
+                  </section>
+                  <section class="ob-tarjeta cat-curva" data-cat-curva="--curva-suave" data-cat-duracion="--t-salida">
+                    <div class="cat-curva__grafica" aria-hidden="true"></div>
+                    <div class="cat-curva__texto"><code class="ob-codigo">--curva-suave</code><span class="ob-t-destacado">Salidas, color y foco</span><span class="cat-especificacion">Sin arranque brusco; para lo que se va o solo cambia de tono.</span></div>
+                    <div class="cat-curva__pista" aria-hidden="true"><span class="cat-curva__carro"><span class="cat-curva__punto"></span></span></div>
+                  </section>
+                  <section class="ob-tarjeta cat-curva" data-cat-curva="--curva-media" data-cat-duracion="--t-estado">
+                    <div class="cat-curva__grafica" aria-hidden="true"></div>
+                    <div class="cat-curva__texto"><code class="ob-codigo">--curva-media</code><span class="ob-t-destacado">Lo que se mueve en pantalla</span><span class="cat-especificacion">Acelera y frena por igual: esqueletos, progreso, lo que no entra ni sale.</span></div>
+                    <div class="cat-curva__pista" aria-hidden="true"><span class="cat-curva__carro"><span class="cat-curva__punto"></span></span></div>
+                  </section>
+                  <section class="ob-tarjeta cat-curva" data-cat-curva="--curva-resorte" data-cat-duracion="--t-resorte">
+                    <div class="cat-curva__grafica" aria-hidden="true"></div>
+                    <div class="cat-curva__texto"><code class="ob-codigo">--curva-resorte</code><span class="ob-t-destacado">Indicadores que se deslizan</span><span class="cat-especificacion">Resorte con amortiguamiento crítico: llega a su sitio y no se pasa.</span></div>
+                    <div class="cat-curva__pista" aria-hidden="true"><span class="cat-curva__carro"><span class="cat-curva__punto"></span></span></div>
+                  </section>
+                </div>
+                <div><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-cat-repetir="curvas"><span data-icono="actualizar" data-tamano="14"></span>Mover los cuatro puntos</button></div>
+              </section>
+
+              <section class="cat-seccion cat-seccion--siguiente">
+                <div class="cat-seccion__cabeza"><h2 class="cat-seccion__titulo">Tabla de movimiento</h2><p class="cat-seccion__texto">Toda la interfaz queda por debajo de 300 ms. Con movimiento reducido (el del sistema o el interruptor del pie de la barra lateral) los recorridos, escalas y desenfoques valen cero: quedan fundidos breves y nada se desplaza.</p></div>
                 <section class="ob-tarjeta">
                   <div class="ob-tabla-marco">
                     <div class="ob-tabla-desplazable">
                       <table class="ob-tabla ob-tabla--auto" aria-label="Tabla de movimiento">
                         <thead><tr><th scope="col">Uso</th><th scope="col">Especificación</th><th scope="col">Token</th><th scope="col">Cuándo no</th></tr></thead>
                         <tbody>
-                          <tr><td>Cambio de vista</td><td data-tono="secundario">Fundido + 6 px, 180 ms</td><td data-codigo>--t-vista</td><td data-tono="tenue">Filtros y paginación</td></tr>
-                          <tr><td>Indicadores</td><td data-tono="secundario">Resorte 420/36 (linear()), 320 ms</td><td data-codigo>--curva-resorte</td><td data-tono="tenue">Al cambiar de tamaño</td></tr>
-                          <tr><td>Ventana y diálogo</td><td data-tono="secundario">Escala 0,98 → 1 + fundido, 220 ms; salida 140 ms</td><td data-codigo>--t-ventana</td><td data-tono="tenue">Paleta de comandos</td></tr>
-                          <tr><td>Menús y popovers</td><td data-tono="secundario">Escala 0,97 → 1 desde su origen, 140 ms</td><td data-codigo>--t-menu</td><td data-tono="tenue">Pistas seguidas (al instante)</td></tr>
+                          <tr><td>Cambio de vista</td><td data-tono="secundario">La saliente se funde en 70 ms; la entrante sube 8 px con fundido en 150 ms</td><td data-codigo>--t-vista</td><td data-tono="tenue">Filtros, paginación y la primera carga</td></tr>
+                          <tr><td>Bloque que aparece</td><td data-tono="secundario">Fundido + 8 px, 220 ms</td><td data-codigo>--t-vista</td><td data-tono="tenue">Contenido que ya estaba en pantalla</td></tr>
+                          <tr><td>Listas</td><td data-tono="secundario">4 px + fundido; 24 ms entre elementos, 8 pasos</td><td data-codigo>--escalonado</td><td data-tono="tenue">Al volver a la vista, filtrar o añadir filas</td></tr>
+                          <tr><td>Indicadores</td><td data-tono="secundario">Resorte sin rebote (560/48, linear()), 320 ms</td><td data-codigo>--curva-resorte</td><td data-tono="tenue">Al cambiar de tamaño la ventana</td></tr>
+                          <tr><td>Ventana y diálogo</td><td data-tono="secundario">Escala 0,98 → 1 + fundido, 260 ms; sale a 0,99 en 120 ms</td><td data-codigo>--t-ventana</td><td data-tono="tenue">Paleta de comandos</td></tr>
+                          <tr><td>Menús y popovers</td><td data-tono="secundario">Escala 0,97 → 1 desde su disparador, 160 ms; salen en 120 ms</td><td data-codigo>--t-menu</td><td data-tono="tenue">Pistas seguidas (al instante)</td></tr>
                           <tr><td>Panel lateral</td><td data-tono="secundario">Desde el borde derecho, 260 ms; sale por el mismo sitio</td><td data-codigo>--t-cajon</td><td data-tono="tenue">—</td></tr>
-                          <tr><td>Avisos</td><td data-tono="secundario">Transición de 8 px y escala 0,98, 240 ms; los demás se recolocan (FLIP)</td><td data-codigo>--t-aviso</td><td data-tono="tenue">—</td></tr>
-                          <tr><td>Listas</td><td data-tono="secundario">Escalonado de 24 ms, máximo 8</td><td data-codigo>--escalonado</td><td data-tono="tenue">Listas largas al filtrar</td></tr>
+                          <tr><td>Avisos</td><td data-tono="secundario">8 px y escala 0,98, 240 ms; los demás se recolocan (FLIP)</td><td data-codigo>--t-aviso</td><td data-tono="tenue">—</td></tr>
+                          <tr><td>Anillo de foco</td><td data-tono="secundario">Se posa desde 3 px más afuera, 160 ms</td><td data-codigo>--t-foco</td><td data-tono="tenue">Campos (borde + halo) y tarjetas (filo de luz)</td></tr>
                           <tr><td>Cifras</td><td data-tono="secundario">Rodillo de dígitos, 600 ms</td><td data-codigo>--t-cifra</td><td data-tono="tenue">Mientras se escribe en una búsqueda</td></tr>
-                          <tr><td>Hover</td><td data-tono="secundario">120 ms</td><td data-codigo>--t-hover</td><td data-tono="tenue">—</td></tr>
-                          <tr><td>Pulsar</td><td data-tono="secundario">Escala 0,98, 100 ms</td><td data-codigo>--escala-pulsar</td><td data-tono="tenue">—</td></tr>
-                          <tr><td>Tema</td><td data-tono="secundario">View Transitions, 260 ms; sin soporte, al instante</td><td data-codigo>--t-tema</td><td data-tono="tenue">Movimiento reducido</td></tr>
+                          <tr><td>Hover</td><td data-tono="secundario">Solo color o fondo, 120 ms</td><td data-codigo>--t-hover</td><td data-tono="tenue">Filas de tabla: al instante</td></tr>
+                          <tr><td>Pulsar</td><td data-tono="secundario">Escala 0,97, 100 ms</td><td data-codigo>--escala-pulsar</td><td data-tono="tenue">Controles deshabilitados</td></tr>
+                          <tr><td>Salidas</td><td data-tono="secundario">Siempre más rápidas y más pequeñas que la entrada, 120 ms</td><td data-codigo>--t-salida</td><td data-tono="tenue">—</td></tr>
+                          <tr><td>Tema</td><td data-tono="secundario">Fundido cruzado, 260 ms; sin soporte, al instante</td><td data-codigo>--t-tema</td><td data-tono="tenue">Movimiento reducido</td></tr>
+                          <tr><td>Movimiento reducido</td><td data-tono="secundario">Sin recorridos, escalas ni bucles; fundidos de 120 ms</td><td data-codigo>--t-reducido</td><td data-tono="tenue">—</td></tr>
                         </tbody>
                       </table>
                     </div>

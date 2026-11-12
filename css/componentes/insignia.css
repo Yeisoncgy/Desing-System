@@ -26,36 +26,43 @@
 /* ------------------------------------------------------------------------------------------ */
 :is(.ob-insignia, .ob-pildora) {
   --ob-fondo: var(--lavado-2);
+  --ob-contorno: var(--linea);
   --ob-texto: var(--texto-2);
   --ob-glifo: var(--texto-3);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="acento"] {
   --ob-fondo: var(--fondo-acento);
+  --ob-contorno: var(--contorno-acento);
   --ob-texto: var(--acento-texto);
   --ob-glifo: var(--acento);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="vivo"] {
   --ob-fondo: var(--fondo-vivo);
+  --ob-contorno: var(--contorno-vivo);
   --ob-texto: var(--vivo-texto);
   --ob-glifo: var(--vivo);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="ambar"] {
   --ob-fondo: var(--fondo-ambar);
+  --ob-contorno: var(--contorno-ambar);
   --ob-texto: var(--ambar-texto);
   --ob-glifo: var(--ambar);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="rojo"] {
   --ob-fondo: var(--fondo-rojo);
+  --ob-contorno: var(--contorno-rojo);
   --ob-texto: var(--rojo-texto);
   --ob-glifo: var(--rojo);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="verde"] {
   --ob-fondo: var(--fondo-verde);
+  --ob-contorno: var(--contorno-verde);
   --ob-texto: var(--verde-texto);
   --ob-glifo: var(--verde);
 }
 :is(.ob-insignia, .ob-pildora)[data-tono="gris"] {
   --ob-fondo: var(--fondo-gris);
+  --ob-contorno: var(--contorno-gris);
   --ob-texto: var(--gris-texto);
   --ob-glifo: var(--gris-estado);
 }
@@ -72,6 +79,7 @@
   padding: 0 var(--esp-2);
   border-radius: var(--r-pildora);
   background: var(--ob-fondo);
+  box-shadow: inset 0 0 0 1px var(--ob-contorno);
   color: var(--ob-texto);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
@@ -172,6 +180,7 @@
   padding: 0 var(--esp-2-5) 0 var(--esp-2);
   border-radius: var(--r-pildora);
   background: var(--ob-fondo);
+  box-shadow: inset 0 0 0 1px var(--ob-contorno);
   color: var(--ob-texto);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
@@ -180,31 +189,37 @@
 }
 .ob-pildora[data-estado="pendiente"] {
   --ob-fondo: var(--fondo-ambar);
+  --ob-contorno: var(--contorno-ambar);
   --ob-texto: var(--ambar-texto);
   --ob-glifo: var(--ambar);
 }
 .ob-pildora[data-estado="en-proceso"] {
   --ob-fondo: var(--fondo-acento);
+  --ob-contorno: var(--contorno-acento);
   --ob-texto: var(--acento-texto);
   --ob-glifo: var(--acento);
 }
 .ob-pildora[data-estado="en-curso"] {
   --ob-fondo: var(--fondo-vivo);
+  --ob-contorno: var(--contorno-vivo);
   --ob-texto: var(--vivo-texto);
   --ob-glifo: var(--vivo);
 }
 .ob-pildora[data-estado="completado"] {
   --ob-fondo: var(--fondo-verde);
+  --ob-contorno: var(--contorno-verde);
   --ob-texto: var(--verde-texto);
   --ob-glifo: var(--verde);
 }
 .ob-pildora[data-estado="anulado"] {
   --ob-fondo: var(--fondo-gris);
+  --ob-contorno: var(--contorno-gris);
   --ob-texto: var(--gris-texto);
   --ob-glifo: var(--gris-estado);
 }
 .ob-pildora[data-estado="vencido"] {
   --ob-fondo: var(--fondo-rojo);
+  --ob-contorno: var(--contorno-rojo);
   --ob-texto: var(--rojo-texto);
   --ob-glifo: var(--rojo);
 }

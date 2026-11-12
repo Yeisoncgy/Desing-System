@@ -161,7 +161,7 @@
   padding: 2px;
   border: 1px solid var(--linea);
   border-radius: var(--r-control);
-  background: var(--lavado);
+  background: var(--carril);
   isolation: isolate;
 }
 .ob-tema__opcion {
@@ -212,16 +212,13 @@
   top: 0;
   left: 0;
   z-index: 0;
-  border: 1px solid var(--linea-fuerte);
   border-radius: var(--r-elemento);
-  background: var(--pulgar);
-  box-shadow: var(--sombra-control);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-carril-indicador);
   pointer-events: none;
   transform-origin: 0 0;
 }
 .ob-tema:not([data-ob-listo]) .ob-tema__opcion[aria-pressed="true"] {
-  background: var(--pulgar);
-  box-shadow:
-    inset 0 0 0 1px var(--linea-fuerte),
-    var(--sombra-control);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-carril-indicador);
 }

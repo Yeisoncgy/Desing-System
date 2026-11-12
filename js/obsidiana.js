@@ -104,6 +104,18 @@
     reflujo(el);
     el.style.animation = "";
   }
+  /** Lee una duración de los tokens, en milisegundos: tiempo("--t-vista-salida", 70). */
+  function tiempo(token, respaldo) {
+    var v = "";
+    try {
+      v = getComputedStyle(raiz).getPropertyValue(token).trim();
+    } catch (e) {
+      /* sin estilos calculados: se usa el respaldo */
+    }
+    var n = parseFloat(v);
+    if (!isFinite(n)) return respaldo || 0;
+    return /ms$/.test(v) ? n : n * 1000;
+  }
 
   var almacen = {
     leer: function (clave) {
@@ -1357,6 +1369,44 @@
     var vistas = function () {
       return $$(":scope > [data-vista]", cont);
     };
+    /*
+     * Cambio de vista (css/movimiento.css › [data-ob-vista]): la saliente se funde en
+     * --t-vista-salida y, al terminar, la entrante sube con fundido en --t-vista-entrada.
+     * La navegación (enlace activo, miga) responde al instante. La primera vista no se anima; con
+     * movimiento reducido o si se navega otra vez antes de --t-vista, la salida se omite. Si llega
+     * otro destino durante la salida, solo cambia el destino: nunca se hace cola.
+     */
+    var pendiente = null;
+    var ultimoCambio = 0;
+    // La vista puesta: muestra el destino, oculta el resto y avisa.
+    var asentar = function (destino, animada, primera) {
+      var yaVisible = !destino.hidden && destino.getAttribute("data-ob-vista") !== "sale";
+      vistas().forEach(function (v) {
+        if (v === destino) {
+          v.hidden = false;
+          v.setAttribute("data-ob-vista", animada ? "entra" : "");
+          if (animada) reanimar(v);
+        } else {
+          v.hidden = true;
+          v.removeAttribute("data-ob-vista");
+        }
+      });
+      var desplazable = cont.closest(".ob-app__contenido") || cont;
+      if (!primera) desplazable.scrollTop = 0;
+      setTimeout(recolocar, 0);
+      if (!yaVisible || primera) {
+        $$("[data-ob-cifra]", destino).forEach(function (c) {
+          if (c.__obCifra) c.__obCifra.reproducir();
+        });
+      }
+      emitir(cont, "vista", { id: destino.getAttribute("data-vista"), vista: destino });
+    };
+    // Al terminar la entrada se retira la marca: la vista no conserva ninguna animación aplicada.
+    cont.addEventListener("animationend", function (e) {
+      if (e.target.parentNode === cont && e.target.getAttribute("data-ob-vista") === "entra") {
+        e.target.setAttribute("data-ob-vista", "");
+      }
+    });
     var mostrar = function (id, primera) {
       var lista = vistas();
       var destino = lista.filter(function (v) {
@@ -1365,15 +1415,6 @@
       if (!destino) destino = lista[0];
       if (!destino) return;
       id = destino.getAttribute("data-vista");
-      lista.forEach(function (v) {
-        if (v === destino) {
-          v.hidden = false;
-          v.setAttribute("data-ob-vista", "");
-          reanimar(v);
-        } else {
-          v.hidden = true;
-        }
-      });
       activarEnlace("#" + id);
       $$('.ob-subnav__enlace[href^="#"], [data-ob-enlace-vista]').forEach(function (a) {
         if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "true");
@@ -1383,13 +1424,34 @@
       $$("[data-ob-miga-actual]").forEach(function (m) {
         if (titulo) m.textContent = titulo;
       });
-      var desplazable = cont.closest(".ob-app__contenido") || cont;
-      if (!primera) desplazable.scrollTop = 0;
-      setTimeout(recolocar, 0);
-      $$("[data-ob-cifra]", destino).forEach(function (c) {
-        if (c.__obCifra) c.__obCifra.reproducir();
-      });
-      emitir(cont, "vista", { id: id, vista: destino });
+      if (pendiente) {
+        pendiente.destino = destino;
+        return;
+      }
+      var actual = lista.filter(function (v) {
+        return !v.hidden && v !== destino;
+      })[0];
+      var ahora = Date.now();
+      var seguida = ahora - ultimoCambio < tiempo("--t-vista", 220);
+      ultimoCambio = ahora;
+      if (primera || !actual || seguida || reducido()) {
+        asentar(destino, !primera && !!actual, primera);
+        return;
+      }
+      var terminar = function () {
+        if (!pendiente) return;
+        var p = pendiente;
+        pendiente = null;
+        clearTimeout(p.temporizador);
+        actual.removeEventListener("animationend", alTerminar);
+        asentar(p.destino, true, false);
+      };
+      var alTerminar = function (e) {
+        if (e.target === actual) terminar();
+      };
+      pendiente = { destino: destino, temporizador: setTimeout(terminar, tiempo("--t-vista-salida", 70) + 50) };
+      actual.addEventListener("animationend", alTerminar);
+      actual.setAttribute("data-ob-vista", "sale");
     };
     cont.__obMostrar = mostrar;
     var desdeHash = function (primera) {
@@ -2629,18 +2691,44 @@
   /* ======================================================================================== */
   /* Escalonado y reproducción de animaciones                                                  */
   /* ======================================================================================== */
-  function escalonar(el) {
-    Array.prototype.forEach.call(el.children, function (h, i) {
-      h.style.setProperty("--ob-i", Math.min(i, 8));
+  /*
+   * Entrada escalonada (css/movimiento.css › .ob-escalonar): 24 ms entre hijos, 8 pasos como
+   * máximo, y solo la primera vez que la lista aparece. Al terminar el último hijo se quita la
+   * clase y queda data-ob-escalonado="hecho": volver a la vista o añadir elementos no la repite.
+   * Obsidiana.escalonar(el) la repite a propósito (demostraciones).
+   */
+  function escalonar(el, repetir) {
+    if (!repetir && el.getAttribute("data-ob-escalonado") === "hecho") return;
+    var hijos = Array.prototype.slice.call(el.children);
+    if (!hijos.length) return;
+    var pasos = parseInt(getComputedStyle(raiz).getPropertyValue("--escalonado-pasos"), 10) || 8;
+    hijos.forEach(function (h, i) {
+      h.style.setProperty("--ob-i", Math.min(i, pasos - 1));
     });
+    if (el.__obEscalonarFin) el.removeEventListener("animationend", el.__obEscalonarFin);
+    el.removeAttribute("data-ob-escalonado");
     el.classList.remove("ob-escalonar");
     reflujo(el);
     el.classList.add("ob-escalonar");
+    var ultimo = hijos[hijos.length - 1];
+    el.__obEscalonarFin = function (e) {
+      if (e.target !== ultimo || e.animationName !== "ob-entrar-corto") return;
+      el.removeEventListener("animationend", el.__obEscalonarFin);
+      el.__obEscalonarFin = null;
+      el.classList.remove("ob-escalonar");
+      el.setAttribute("data-ob-escalonado", "hecho");
+      hijos.forEach(function (h) {
+        h.style.removeProperty("--ob-i");
+      });
+    };
+    el.addEventListener("animationend", el.__obEscalonarFin);
   }
   O.escalonar = function (el) {
     if (typeof el === "string") el = $(el);
-    if (el) escalonar(el);
+    if (el) escalonar(el, true);
   };
+  /** Utilidades de movimiento: ¿movimiento reducido? y lectura de duraciones de los tokens. */
+  O.movimiento = { reducido: reducido, tiempo: tiempo };
   O.reanimar = function (el) {
     if (typeof el === "string") el = $(el);
     if (!el) return;
@@ -3505,6 +3593,60 @@
       );
     }
   };
+
+  /* ======================================================================================== */
+  /* Tarjetas interactivas: filo de luz que sigue al cursor                                    */
+  /* ======================================================================================== */
+  /*
+   * Un solo oyente delegado. La posición se escribe como --ob-luz-x / --ob-luz-y (registradas sin
+   * herencia en tarjeta.css) solo en la tarjeta bajo el cursor y como mucho una vez por fotograma.
+   * Solo con ratón o lápiz (puntero fino) y sin movimiento reducido; en táctil no existe.
+   */
+  (function () {
+    var tarjeta = null;
+    var px = 0;
+    var py = 0;
+    var cuadro = 0;
+    var fino = null;
+    try {
+      fino = window.matchMedia("(hover: hover) and (pointer: fine)");
+    } catch (e) {
+      return;
+    }
+    function pintar() {
+      cuadro = 0;
+      if (!tarjeta || !tarjeta.isConnected) return;
+      var r = tarjeta.getBoundingClientRect();
+      tarjeta.style.setProperty("--ob-luz-x", Math.round(px - r.left + 1) + "px");
+      tarjeta.style.setProperty("--ob-luz-y", Math.round(py - r.top + 1) + "px");
+      tarjeta.setAttribute("data-luz", "");
+    }
+    function apagar() {
+      if (tarjeta) tarjeta.removeAttribute("data-luz");
+      tarjeta = null;
+    }
+    doc.addEventListener(
+      "pointermove",
+      function (e) {
+        if (e.pointerType === "touch" || !fino.matches || reducido()) {
+          apagar();
+          return;
+        }
+        var t = e.target && e.target.closest ? e.target.closest(".ob-tarjeta--interactiva") : null;
+        if (t !== tarjeta) {
+          apagar();
+          tarjeta = t;
+        }
+        if (!t) return;
+        px = e.clientX;
+        py = e.clientY;
+        if (!cuadro) cuadro = requestAnimationFrame(pintar);
+      },
+      { passive: true }
+    );
+    raiz.addEventListener("pointerleave", apagar);
+    window.addEventListener("blur", apagar);
+  })();
 
   /** Barra de progreso: Obsidiana.progreso(el, 0.4). */
   O.progreso = function (el, valor) {
