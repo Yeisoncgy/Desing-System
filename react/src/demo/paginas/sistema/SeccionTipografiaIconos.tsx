@@ -1,100 +1,291 @@
 import { MarcaObsidiana, SimboloObsidiana } from '../../Marca';
-import { Tarjeta } from '../../../obsidiana';
+import { CuerpoTarjeta, EncabezadoTarjeta, Entrada, Tarjeta } from '../../../obsidiana';
 import { Boton } from '../../../obsidiana';
 import { CATALOGO_ICONOS, IconoActualizar } from '../../../obsidiana';
 import { cn } from '../../../obsidiana';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Seccion } from './Seccion';
 
 /* Escala tipográfica, juego de iconos y logo. */
 
-const ESCALA = [
-  {
-    rol: 'Título de página',
-    clase: 'text-titulo',
-    specs: '22 / 28 · 600 · −0,018em',
-    texto: 'Pedidos',
-  },
+/*
+ * Escala tipográfica. La especificación de cada rol (tamaño / interlínea · peso · interletraje)
+ * se lee de los tokens en el navegador, así la página nunca enseña un valor distinto del real.
+ */
+const ESCALA: { rol: string; token: string; clase: string; peso?: string; muestra: ReactNode }[] = [
+  { rol: 'Título de página', token: '--txt-titulo', clase: 'text-titulo', muestra: 'Pedidos de noviembre' },
   {
     rol: 'Título de ventana',
+    token: '--txt-titulo-ventana',
     clase: 'text-titulo-ventana',
-    specs: '17 / 24 · 600 · −0,012em',
-    texto: 'Pedido PED-2611-114',
+    muestra: 'Altamira · pedido PED-2611-114',
   },
   {
     rol: 'Título de tarjeta',
+    token: '--txt-titulo-tarjeta',
     clase: 'text-titulo-tarjeta',
-    specs: '14 / 20 · 600 · −0,006em',
-    texto: 'Entregas en curso',
+    muestra: 'Requiere tu atención',
   },
   {
     rol: 'Cifra principal',
+    token: '--txt-cifra',
     clase: 'text-cifra cifras',
-    specs: '34 / 38 · 550 · −0,028em',
-    texto: '3.284.120',
+    muestra: (
+      <>
+        <span className="mr-1.5 text-cuerpo font-medium tracking-normal text-texto-3">USD</span>
+        3.284.120
+      </>
+    ),
   },
   {
     rol: 'Cifra secundaria',
+    token: '--txt-cifra-2',
     clase: 'text-cifra-2 cifras',
-    specs: '20 / 26 · 600 · −0,02em',
-    texto: '26.151,0',
+    muestra: (
+      <>
+        1.560,5
+        <span className="ml-1 text-cuerpo font-medium tracking-normal text-texto-3">t</span>
+      </>
+    ),
   },
   {
     rol: 'Texto',
+    token: '--txt-cuerpo',
     clase: 'text-cuerpo',
-    specs: '13 / 20 · 400',
-    texto: 'Importe pendiente según la fecha de entrega prevista.',
+    muestra: 'Los pedidos llegan desde el formulario y se confirman en un día hábil.',
   },
   {
     rol: 'Texto destacado',
+    token: '--txt-cuerpo',
     clase: 'text-cuerpo font-medium',
-    specs: '13 / 20 · 500',
-    texto: 'Vence en 7 días',
+    peso: '500',
+    muestra: 'Nordika confirmó la entrega',
   },
   {
     rol: 'Etiqueta',
+    token: '--txt-etiqueta',
     clase: 'text-etiqueta font-medium text-texto-2',
-    specs: '12 / 16 · 500 · 0,002em',
-    texto: 'Destino',
+    peso: '500',
+    muestra: 'Fecha de entrega',
   },
   {
     rol: 'Etiqueta de columna',
+    token: '--txt-columna',
     clase: 'text-columna font-medium text-texto-3',
-    specs: '11,5 / 16 · 500 · 0,01em',
-    texto: 'Unidades',
+    peso: '500',
+    muestra: 'Valor del pedido',
   },
-  { rol: 'Código', clase: 'codigo', specs: '12,5 / 18 · Geist Mono 450', texto: 'GX480142' },
+  {
+    rol: 'Mini',
+    token: '--txt-mini',
+    clase: 'text-mini text-texto-3',
+    muestra: 'Hace 3 minutos · actualizado por Marta',
+  },
+  { rol: 'Micro', token: '--txt-micro', clase: 'text-micro text-texto-3 cifras', muestra: '128' },
+  { rol: 'Código', token: '--txt-codigo', clase: 'codigo', muestra: 'PED-2611-114 · REF-A7-0042' },
 ];
+
+const enEspanol = (valor: string | number) => String(valor).replace('-', '−').replace('.', ',');
+
+/** "24 / 32 · 640 · −0,024em", leído de --txt-*, --txt-*-alto, --txt-*-peso y --txt-*-espacio. */
+function leerEspecificacion(token: string, peso?: string): string {
+  const estilo = getComputedStyle(document.documentElement);
+  const leer = (nombre: string) => estilo.getPropertyValue(nombre).trim();
+  const espacio = leer(`${token}-espacio`) || '0';
+  return [
+    `${enEspanol(Number.parseFloat(leer(token)))} / ${enEspanol(Number.parseFloat(leer(`${token}-alto`)))}`,
+    peso ?? (leer(`${token}-peso`) || '400'),
+    espacio === '0' ? '0' : enEspanol(espacio),
+  ].join(' · ');
+}
+
+function Especificacion({ token, peso }: { token: string; peso?: string }) {
+  const [texto] = useState(() => leerEspecificacion(token, peso));
+  return (
+    <span className="flex flex-col font-mono text-columna whitespace-nowrap text-texto-2">
+      {texto}
+      <span className="text-texto-3">{token}</span>
+    </span>
+  );
+}
+
+function Par({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-etiqueta font-medium text-texto-3">{etiqueta}</span>
+      {children}
+    </div>
+  );
+}
+
+function Detalle({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-4 border-b border-linea py-2 last:border-b-0">
+      <dt className="text-texto-2">{nombre}</dt>
+      <dd className="min-w-0 font-medium text-texto-1">{children}</dd>
+    </div>
+  );
+}
 
 export function SeccionTipografia() {
   return (
     <Seccion
       id="tipografia"
       titulo="Tipografía"
-      descripcion="Inter variable con eje óptico y los rasgos cv11 y ss03; numerales tabulares en cifras y tablas. Geist Mono para números de pedido, guías y códigos. Solo mayúscula inicial de oración."
+      descripcion="Inter Variable con eje óptico para todo y Geist Mono para códigos y referencias. El interletraje cambia con el tamaño; las cifras son tabulares donde se comparan números. Solo mayúscula inicial de oración."
     >
-      <Tarjeta>
-        {ESCALA.map((e) => (
-          <div
-            key={e.rol}
-            className="grid grid-cols-[180px_minmax(0,1fr)_220px] items-baseline gap-6 border-b border-linea px-5 py-4 last:border-b-0"
-          >
-            <span className="text-etiqueta text-texto-3">{e.rol}</span>
-            <span className={cn('truncate text-texto-1', e.clase)}>{e.texto}</span>
-            <span className="cifras text-right text-etiqueta text-texto-3">{e.specs}</span>
-          </div>
-        ))}
-        <div className="grid grid-cols-[180px_minmax(0,1fr)_220px] items-baseline gap-6 px-5 py-4">
-          <span className="text-etiqueta text-texto-3">Cifra con unidad</span>
-          <span className="cifras flex items-baseline gap-1.5 text-cifra text-texto-1">
-            <span className="text-cuerpo font-medium tracking-normal text-texto-3">USD</span>
-            715.340
-          </span>
-          <span className="text-right text-etiqueta text-texto-3">
-            Unidad a 13 px en texto-3, por línea base
-          </span>
+      <div className="flex flex-col gap-4">
+        <Tarjeta>
+          <EncabezadoTarjeta
+            titulo="Escala"
+            meta="Tamaño / interlínea · peso · interletraje, leídos de los tokens"
+          />
+          {ESCALA.map((e) => (
+            <div
+              key={e.rol}
+              className="grid grid-cols-[180px_minmax(0,1fr)_220px] items-baseline gap-6 border-b border-linea px-4.5 py-4 last:border-b-0"
+            >
+              <span className="text-etiqueta font-medium text-texto-3">{e.rol}</span>
+              <span className={cn('min-w-0 truncate text-texto-1', e.clase)}>{e.muestra}</span>
+              <Especificacion token={e.token} peso={e.peso} />
+            </div>
+          ))}
+        </Tarjeta>
+
+        <div className="grid grid-cols-3 gap-4">
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Inter Variable" meta="100–900 · eje óptico" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <span className="text-cifra">Aa Ññ 0123</span>
+              <span className="text-texto-2">
+                ABCDEFGHIJKLMNÑOPQRSTUVWXYZ
+                <br />
+                abcdefghijklmnñopqrstuvwxyz áéíóú ü ¿?¡!
+              </span>
+              <p className="text-etiqueta text-texto-3">
+                Rasgos <code className="codigo">cv11</code> (a de un piso) y{' '}
+                <code className="codigo">ss03</code> (comillas y comas redondas). Las alternativas
+                contextuales siguen activas: <code className="codigo">3x4</code> se compone 3×4 y{' '}
+                <code className="codigo">{'->'}</code> se vuelve →.
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Geist Mono Variable" meta="100–900" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <span className="codigo text-cifra">PED-2611</span>
+              <span className="codigo text-texto-2">
+                REF-A7-0042 · 2026-11-14 · #4C8DFF
+                <br />
+                const tema = "oscuro";
+              </span>
+              <p className="text-etiqueta text-texto-3">
+                Solo para referencias, códigos y valores técnicos. Nunca para texto corrido. Sin
+                ligaduras ni rasgos de Inter.
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Cifras" meta=".cifras" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <dl>
+                <Detalle nombre="Proporcionales">
+                  1.111.111
+                  <br />
+                  8.888.888
+                </Detalle>
+                <Detalle nombre="Tabulares">
+                  <span className="cifras">
+                    1.111.111
+                    <br />
+                    8.888.888
+                  </span>
+                </Detalle>
+                <Detalle nombre="Con unidad">
+                  <span className="cifras">USD 1.090.148 · 176.351 t</span>
+                </Detalle>
+              </dl>
+              <p className="text-etiqueta text-texto-3">
+                Tabulares donde se comparan números (columnas, cifras que cambian); proporcionales
+                dentro de una frase. Las cifras de dinero se escriben completas, nunca con «$» y
+                «M».
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
         </div>
-      </Tarjeta>
+
+        <div className="grid grid-cols-3 gap-4">
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Eje óptico" meta="font-optical-sizing: auto" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <Par etiqueta="Con eje óptico">
+                <span className="text-cifra">Entregas 0689</span>
+              </Par>
+              <Par etiqueta="Sin él">
+                <span className="text-cifra [font-optical-sizing:none]">Entregas 0689</span>
+              </Par>
+              <p className="text-etiqueta text-texto-3">
+                A 13 px Inter usa su corte de texto (formas abiertas, más aire). En títulos y cifras
+                pasa al de exhibición: trazos más finos y letras más juntas, sin tocar nada a mano.
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Ajuste de líneas" meta="text-wrap" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <Par etiqueta="Título equilibrado">
+                <h3 className="max-w-80 text-titulo-ventana">
+                  Pedidos pendientes de confirmar esta semana
+                </h3>
+              </Par>
+              <Par etiqueta="Sin equilibrar">
+                <h3 className="max-w-80 text-titulo-ventana text-wrap">
+                  Pedidos pendientes de confirmar esta semana
+                </h3>
+              </Par>
+              <p className="text-etiqueta text-texto-3">
+                Los títulos reparten sus líneas (<code className="codigo">balance</code>); los
+                párrafos evitan dejar una palabra suelta al final (
+                <code className="codigo">pretty</code>).
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
+          <Tarjeta>
+            <EncabezadoTarjeta titulo="Detalles del navegador" meta="Todos con tokens" />
+            <CuerpoTarjeta className="flex flex-col gap-3">
+              <dl>
+                <Detalle nombre="Selección">
+                  Entrega <span className="bg-(--seleccion-texto)">prevista el 14 de noviembre</span>
+                </Detalle>
+                <Detalle nombre="Enlace">
+                  <a className="enlace" href="#/sistema">
+                    Ver todos los pedidos
+                  </a>
+                </Detalle>
+                <Detalle nombre="En un párrafo">
+                  <p>
+                    Revisa la{' '}
+                    <a className="enlace" href="#/sistema">
+                      guía de envíos
+                    </a>{' '}
+                    antes de confirmar.
+                  </p>
+                </Detalle>
+                <Detalle nombre="Abreviatura">
+                  <abbr title="Dólar estadounidense">USD</abbr> · comillas <q>de cita</q>
+                </Detalle>
+                <Detalle nombre="Campo">
+                  <Entrada placeholder="Marcador en texto-3" aria-label="Campo de muestra" />
+                </Detalle>
+              </dl>
+              <p className="text-etiqueta text-texto-3">
+                Selección, cursor de texto, subrayados, marcadores, autocompletado y barras de
+                desplazamiento leen los tokens del tema.
+              </p>
+            </CuerpoTarjeta>
+          </Tarjeta>
+        </div>
+      </div>
     </Seccion>
   );
 }

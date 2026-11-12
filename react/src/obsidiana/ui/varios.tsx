@@ -11,13 +11,13 @@ export const variantesInsignia = cva(
   {
     variants: {
       tono: {
-        neutro: 'bg-lavado-2 text-texto-2',
-        acento: 'bg-acento-suave text-acento-texto',
-        vivo: 'bg-vivo/12 text-vivo-texto',
-        ambar: 'bg-ambar/12 text-ambar-texto',
-        rojo: 'bg-rojo/12 text-rojo-texto',
-        verde: 'bg-verde/12 text-verde-texto',
-        gris: 'bg-gris-estado/12 text-gris-texto',
+        neutro: 'bg-lavado-2 text-texto-2 inset-ring inset-ring-linea',
+        acento: 'bg-fondo-acento text-acento-texto inset-ring inset-ring-contorno-acento',
+        vivo: 'bg-fondo-vivo text-vivo-texto inset-ring inset-ring-contorno-vivo',
+        ambar: 'bg-fondo-ambar text-ambar-texto inset-ring inset-ring-contorno-ambar',
+        rojo: 'bg-fondo-rojo text-rojo-texto inset-ring inset-ring-contorno-rojo',
+        verde: 'bg-fondo-verde text-verde-texto inset-ring inset-ring-contorno-verde',
+        gris: 'bg-fondo-gris text-gris-texto inset-ring inset-ring-contorno-gris',
         borde: 'border border-linea-fuerte text-texto-2',
       },
     },

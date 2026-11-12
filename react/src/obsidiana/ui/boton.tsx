@@ -13,7 +13,7 @@ export const variantesBoton = cva(
   [
     'relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium',
     'rounded-control text-cuerpo',
-    'transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-(--t-hover) ease-salida',
+    'transition-[background-color,border-color,color,box-shadow,transform,opacity,filter] duration-(--t-hover) ease-salida',
     'active:not-disabled:scale-[0.98]',
     'disabled:cursor-not-allowed disabled:opacity-45',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento',
@@ -22,8 +22,8 @@ export const variantesBoton = cva(
     variants: {
       variante: {
         primario: [
-          'bg-acento-relleno text-sobre-acento shadow-boton-acento',
-          'hover:not-disabled:bg-acento-relleno-hover',
+          'bg-acento-relleno bg-(image:--boton-primario-fondo) text-sobre-acento shadow-boton-primario',
+          'hover:not-disabled:[filter:brightness(var(--boton-hover-brillo))]',
         ],
         secundario: [
           'border border-linea-fuerte bg-boton-2 text-texto-1 shadow-control',
@@ -35,7 +35,7 @@ export const variantesBoton = cva(
           'data-[state=open]:bg-lavado-2 data-[state=open]:text-texto-1',
         ],
         destructivo: [
-          'bg-rojo-relleno text-sobre-acento shadow-boton-acento',
+          'bg-rojo-relleno bg-(image:--boton-brillo) text-sobre-acento shadow-boton-acento',
           'hover:not-disabled:bg-rojo-relleno-hover',
         ],
         'destructivo-suave': [

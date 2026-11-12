@@ -85,6 +85,7 @@ export {
   type PropsTiraCifras,
   TiraCifras,
 } from './componentes/TiraCifras';
+export { ProveedorMovimiento } from './componentes/ProveedorMovimiento';
 export { TransicionVista } from './componentes/TransicionVista';
 
 /* Iconos */
@@ -114,12 +115,25 @@ export {
 } from './lib/formato';
 export {
   CURVA,
+  CURVA_MEDIA,
+  CURVA_SUAVE,
+  DESPLAZAMIENTO,
   DURACION,
+  ESCALA,
+  ESCALONADO,
+  ESCALONADO_PASOS,
+  fijarMovimientoReducido,
+  movimientoReducidoManual,
   RESORTE_INDICADOR,
   retrasoEscalonado,
+  TRANSICION_BLOQUE,
   TRANSICION_MENU,
+  TRANSICION_SALIDA,
   TRANSICION_VENTANA,
   TRANSICION_VISTA,
+  TRANSICION_VISTA_SALIDA,
+  useMovimientoReducidoManual,
+  usePrimeraAparicion,
 } from './lib/movimiento';
 export { alCambiarTema, alternarTema, fijarTema, type Tema, useTema } from './lib/tema';
 export { coincideBusqueda, coincideBusquedaEnCampos, normalizarTexto } from './lib/texto';

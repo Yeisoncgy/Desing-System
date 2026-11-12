@@ -27,7 +27,7 @@ import {
 import { esAbierto, PEDIDOS, PEDIDOS_POR_SEMANA } from '../datos';
 
 /*
- * Panel de ejemplo: la cifra principal de 34 px (exclusiva del Panel), una gráfica mínima en SVG
+ * Panel de ejemplo: la cifra principal de 36 px (exclusiva del Panel), una gráfica mínima en SVG
  * con los tokens y una lista de entregas en curso con su línea de ruta.
  */
 
@@ -187,9 +187,9 @@ function GraficaSemanas() {
                 <motion.path
                   // Barra con extremo de datos redondeado (4 px) y base recta sobre el eje.
                   d={barra(cx - anchoBarra / 2, y(0), anchoBarra, altoBarra, 4)}
-                  fill="var(--acento)"
+                  fill={destacada ? 'var(--grafica-barra)' : 'var(--grafica-barra-tenue)'}
                   initial={{ scaleY: 0, opacity: 0 }}
-                  animate={{ scaleY: 1, opacity: destacada ? 1 : 0.38 }}
+                  animate={{ scaleY: 1, opacity: 1 }}
                   transition={{
                     scaleY: { duration: 0.5, ease: CURVA, delay: retrasoEscalonado(i) },
                     opacity: { duration: 0.12 },

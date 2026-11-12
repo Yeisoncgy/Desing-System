@@ -1,4 +1,4 @@
-import { cn } from '../obsidiana';
+import { cn, useTema } from '../obsidiana';
 
 /*
  * Marca de la demo: un fragmento de obsidiana (cristal facetado) con un único canto encendido.
@@ -61,5 +61,35 @@ export function MarcaObsidiana({ alto = 26, className }: { alto?: number; classN
         Obsidiana
       </span>
     </span>
+  );
+}
+
+/*
+ * Marca de un cliente: el logo de Promigas (design-system/marcas/promigas, copiado a public/).
+ * Las letras tienen dos versiones (fondo claro y fondo oscuro); se elige según el tema.
+ */
+export function MarcaPromigas({ alto = 30 }: { alto?: number }) {
+  const tema = useTema();
+  const oscuro = tema === 'oscuro';
+  return (
+    <img
+      src={`/marcas/promigas/promigas-horizontal${oscuro ? '-fondo-oscuro' : ''}.svg`}
+      alt="Promigas"
+      height={alto}
+      style={{ height: alto, width: 'auto' }}
+      className="block flex-none"
+    />
+  );
+}
+
+export function SimboloPromigas({ ancho = 40 }: { ancho?: number }) {
+  return (
+    <img
+      src="/marcas/promigas/promigas-simbolo.svg"
+      alt="Promigas"
+      width={ancho}
+      style={{ width: ancho, height: 'auto' }}
+      className="block flex-none"
+    />
   );
 }

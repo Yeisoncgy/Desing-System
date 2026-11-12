@@ -37,6 +37,13 @@
     height: 100%;
     background: var(--lienzo);
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Detalles del navegador con el tono del sistema: cursor de texto, controles nativos, comillas */
+    caret-color: var(--acento);
+    accent-color: var(--acento);
+    quotes: "«" "»" "“" "”";
+    /* Los controles dibujan su propio estado pulsado: sin destello gris al tocar */
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -47,13 +54,53 @@
     background: var(--lienzo);
     color: var(--texto-1);
     font-family: var(--fuente-texto);
-    font-size: 13px;
-    line-height: 20px;
+    font-size: var(--txt-cuerpo);
+    line-height: var(--txt-cuerpo-alto);
+    font-weight: 400;
+    /* Eje óptico de Inter: a 13 px usa el corte de texto; títulos y cifras, el de exhibición */
     font-optical-sizing: auto;
     font-feature-settings: var(--rasgos-texto);
+    font-kerning: normal;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Títulos: líneas equilibradas (sin una palabra suelta al final) */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+  /* Párrafos y descripciones: sin viudas, sin palabras partidas que desborden */
+  p,
+  li,
+  dd,
+  blockquote,
+  figcaption {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  /* Código y teclas: Geist Mono, sin los rasgos de Inter ni ligaduras */
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--fuente-codigo);
+    font-feature-settings: normal;
+    font-variant-ligatures: none;
+  }
+
+  /* Abreviaturas con explicación: subrayado de puntos */
+  abbr[title] {
+    text-decoration: underline dotted;
+    text-decoration-thickness: var(--subrayado-grosor);
+    text-underline-offset: var(--subrayado-separacion);
+    cursor: help;
   }
 
   #raiz {
@@ -81,8 +128,10 @@
     font-weight: 600;
   }
 
+  /* Selección de texto: lavado de acento; el texto conserva su color */
   ::selection {
     background: var(--seleccion-texto);
+    text-shadow: none;
   }
 
   ::placeholder {
@@ -90,31 +139,56 @@
     opacity: 1;
   }
 
-  /* Foco visible: anillo de acento separado del control */
+  /*
+   * Autocompletado del navegador: su fondo amarillo o azul no se puede repintar, así que se aplaza
+   * indefinidamente y el campo conserva su aspecto (borde, sombra hundida, anillo de foco).
+   */
+  :is(input, textarea, select):is(:-webkit-autofill, :autofill) {
+    -webkit-text-fill-color: var(--texto-1);
+    caret-color: var(--acento);
+    /* biome-ignore lint/complexity/noImportantStyles: tiene que ganar a la transición propia del campo. */
+    transition:
+      background-color 0s var(--espera-autocompletado),
+      color 0s var(--espera-autocompletado) !important;
+  }
+
+  /*
+   * Foco visible: anillo de acento de 2 px separado 2 px del control (se ve sobre el marco, la
+   * hoja, las tarjetas y los botones rellenos, porque entre el anillo y el control queda el fondo).
+   * Solo se quita a quien lo sustituye por otro indicador (campos: borde + halo; tarjetas: filo).
+   * Al llegar se posa (fotogramas foco-posar): llega desde --foco-vuelo más afuera en --t-foco.
+   * Al estar en la capa base, cualquier animación propia del elemento enfocado gana.
+   */
   :focus {
     outline: none;
   }
   :focus-visible {
-    outline: 2px solid var(--acento);
-    outline-offset: 2px;
+    outline: var(--foco-grosor) solid var(--acento);
+    outline-offset: var(--foco-separacion);
+    animation: foco-posar var(--t-foco) var(--curva);
   }
 
-  /* Barras de desplazamiento finas y con el tono del tema */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--barra-desplazamiento) transparent;
+  /*
+   * Barras de desplazamiento finas y con el tono del tema. En Chromium y Safari, pulgar redondeado
+   * que se oscurece al pasar el cursor; en Firefox, la barra fina estándar.
+   */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--barra-desplazamiento) transparent;
+    }
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: var(--ancho-barra-desplazamiento);
+    height: var(--ancho-barra-desplazamiento);
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--barra-desplazamiento);
-    border: 3px solid transparent;
-    border-radius: 10px;
+    border: var(--margen-barra-desplazamiento) solid transparent;
+    border-radius: var(--r-pildora);
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -197,7 +271,7 @@
     padding: 1px;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(135deg, var(--acento) 0%, var(--acento-suave) 30%, transparent 60%);
+    background: var(--filo-luz);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -218,6 +292,65 @@
     outline: none;
   }
 
+  /*
+   * Hoja de trabajo: el plano elevado sobre el marco (barra lateral y barra superior). Lleva la luz
+   * ambiental y el grano como fondos propios, así no se desplazan con el contenido.
+   */
+  .hoja {
+    background-color: var(--lienzo);
+    background-image: var(--grano), var(--lienzo-luz);
+    /* El grano se repite; las capas de luz (hasta cuatro) no. */
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+    background-size:
+      180px 180px,
+      auto,
+      auto,
+      auto,
+      auto;
+    border-top: 1px solid var(--hoja-linea);
+    border-left: 1px solid var(--hoja-linea);
+    border-top-left-radius: var(--r-hoja);
+    box-shadow: var(--sombra-hoja);
+  }
+
+  /* Luz que sigue al cursor por el canto de 1 px de una tarjeta interactiva (Tarjeta.tsx) */
+  .luz-cursor::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      circle var(--luz-cursor-radio) at var(--ob-luz-x, 0px) var(--ob-luz-y, 0px),
+      var(--luz-cursor),
+      transparent
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity var(--t-estado) var(--curva-suave);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .luz-cursor[data-luz]::after {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .luz-cursor::after {
+      display: none;
+    }
+  }
+  [data-movimiento="reducido"] .luz-cursor::after {
+    display: none;
+  }
+
   /* Lienzo: luz ambiental superior fija */
   .lienzo-luz {
     background-image: var(--lienzo-luz);
@@ -230,7 +363,6 @@
     background-image: var(--grano);
     background-size: 180px 180px;
     opacity: var(--grano-opacidad);
-    mix-blend-mode: overlay;
   }
 
   /* Esqueleto con brillo que recorre */
@@ -266,9 +398,44 @@
     animation: luz-ruta 1100ms var(--curva-media) 150ms both;
   }
 
-  /* Entrada de una tarjeta de una lista; el retraso escalonado va en línea. */
+  /*
+   * Entrada de un elemento de una lista: fundido + 4 px en 220 ms. El retraso escalonado va en
+   * línea (retrasoEscalonado: 24 ms por elemento, 8 pasos como máximo) y solo la primera vez que
+   * la lista aparece (usePrimeraAparicion).
+   */
   .entrar-tarjeta {
-    animation: entrar-tarjeta 220ms var(--curva) both;
+    animation: entrar-tarjeta var(--t-vista) var(--curva) both;
+  }
+
+  /* Enlace de texto: el subrayado existe siempre (transparente) y solo cambia de color */
+  .enlace {
+    color: var(--acento-texto);
+    font-weight: 500;
+    border-radius: var(--r-mini);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--subrayado-grosor);
+    text-underline-offset: var(--subrayado-separacion);
+    transition:
+      color var(--t-hover) var(--curva-suave),
+      text-decoration-color var(--t-hover) var(--curva-suave);
+  }
+  .enlace:hover,
+  .enlace:focus-visible {
+    text-decoration-color: currentColor;
+  }
+  @media (hover: hover) {
+    .enlace:hover {
+      color: var(--acento-fuerte);
+    }
+  }
+  /* Dentro de un párrafo el color no basta para distinguirlo: subrayado visible desde el reposo */
+  p .enlace {
+    text-decoration-color: color-mix(in oklab, currentColor var(--subrayado-tinte), transparent);
+  }
+  p .enlace:hover,
+  p .enlace:focus-visible {
+    text-decoration-color: currentColor;
   }
 
   /*
@@ -327,7 +494,15 @@
 @keyframes entrar-tarjeta {
   from {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 var(--desplazamiento-corto);
+  }
+}
+
+/* El anillo de foco llega desde un poco más afuera y se posa en su sitio */
+@keyframes foco-posar {
+  from {
+    outline-color: transparent;
+    outline-offset: calc(var(--foco-separacion) + var(--foco-vuelo));
   }
 }
 
@@ -544,19 +719,58 @@
 
 /* ------------------------------------------------------------------------------------------ */
 /* Movimiento reducido: menos y más suave, nunca desplazamientos                                 */
+/*                                                                                              */
+/* Preferencia del sistema (Motion la sigue con <MotionConfig reducedMotion="user">) o          */
+/* data-movimiento="reducido" en <html>. Tres capas, las mismas que en css/movimiento.css:      */
+/*   1. Los tokens de recorrido, escala, desenfoque y escalonado pasan a su valor neutro: las   */
+/*      entradas del sistema (lista, menú, ventana) quedan en un fundido.                       */
+/*   2. Todo lo que anima dura 1 ms (llega a su estado final sin moverse) salvo lo que declara  */
+/*      --ob-reducido: los fundidos que se conservan, de --t-reducido (120 ms).                 */
+/*   3. Los bucles se apagan y los cambios de estado (color, sombra) duran 60 ms.               */
+/* Para conservar el fundido de una pieza nueva: `--ob-reducido: var(--t-reducido);` en ella.   */
 /* ------------------------------------------------------------------------------------------ */
+
+/* Propiedad registrada: no se hereda, así el permiso de una ventana no alcanza a lo que contiene */
+@property --ob-reducido {
+  syntax: "<time>";
+  inherits: false;
+  initial-value: 1ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --desplazamiento-vista: 0px;
+    --desplazamiento-corto: 0px;
+    --escala-pulsar: 1;
+    --escala-flotante: 1;
+    --escala-flotante-salida: 1;
+    --escala-ventana: 1;
+    --escala-ventana-salida: 1;
+    --desenfoque-entrada: 0px;
+    --escalonado: 0ms;
+    --foco-vuelo: 0px;
+  }
   *,
   *::before,
   *::after {
     /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
-    animation-duration: 1ms !important;
+    animation-duration: var(--ob-reducido, 1ms) !important;
+    /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+    animation-delay: 0ms !important;
     /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
     animation-iteration-count: 1 !important;
     /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
-    transition-duration: 60ms !important;
+    transition-duration: var(--t-reducido-estado) !important;
+    /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+    transition-delay: 0ms !important;
     /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
     scroll-behavior: auto !important;
+  }
+  .entrar-tarjeta,
+  .anim-flotante,
+  .anim-ventana,
+  .anim-oscurecer {
+    --ob-reducido: var(--t-reducido);
   }
   .esqueleto::after {
     /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
@@ -569,32 +783,74 @@
   }
 }
 
+/* Interruptor manual (preferencia de la propia herramienta y pruebas): mismas tres capas */
+[data-movimiento="reducido"] {
+  --desplazamiento-vista: 0px;
+  --desplazamiento-corto: 0px;
+  --escala-pulsar: 1;
+  --escala-flotante: 1;
+  --escala-flotante-salida: 1;
+  --escala-ventana: 1;
+  --escala-ventana-salida: 1;
+  --desenfoque-entrada: 0px;
+  --escalonado: 0ms;
+  --foco-vuelo: 0px;
+}
+[data-movimiento="reducido"] *,
+[data-movimiento="reducido"] *::before,
+[data-movimiento="reducido"] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  animation-duration: var(--ob-reducido, 1ms) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  animation-delay: 0ms !important;
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  animation-iteration-count: 1 !important;
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  transition-duration: var(--t-reducido-estado) !important;
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  transition-delay: 0ms !important;
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  scroll-behavior: auto !important;
+}
+[data-movimiento="reducido"] :is(.entrar-tarjeta, .anim-flotante, .anim-ventana, .anim-oscurecer) {
+  --ob-reducido: var(--t-reducido);
+}
+[data-movimiento="reducido"] .esqueleto::after,
+[data-movimiento="reducido"] .pulso-vivo {
+  /* biome-ignore lint/complexity/noImportantStyles: el movimiento reducido debe ganar a cualquier animación. */
+  animation: none !important;
+}
+[data-movimiento="reducido"] .pulso-vivo {
+  opacity: 1;
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Aparición de flotantes y ventanas (Radix expone data-state; Presence espera a la salida)     */
 /* ------------------------------------------------------------------------------------------ */
 /* Se anima la propiedad `scale` (no `transform`) para no pisar el `translate` de Tailwind. */
+/* Las escalas son tokens: con movimiento reducido valen 1 y la aparición queda en un fundido. */
 @keyframes entrar-flotante {
   from {
     opacity: 0;
-    scale: 0.97;
+    scale: var(--escala-flotante);
   }
 }
 @keyframes salir-flotante {
   to {
     opacity: 0;
-    scale: 0.98;
+    scale: var(--escala-flotante-salida);
   }
 }
 @keyframes entrar-ventana {
   from {
     opacity: 0;
-    scale: 0.98;
+    scale: var(--escala-ventana);
   }
 }
 @keyframes salir-ventana {
   to {
     opacity: 0;
-    scale: 0.985;
+    scale: var(--escala-ventana-salida);
   }
 }
 @keyframes aparecer {
@@ -664,7 +920,7 @@
   top: 0;
   z-index: 2;
   height: var(--alto-encabezado-tabla);
-  background: var(--fondo-tabla, var(--sup-1));
+  background: var(--tabla-cabecera);
   border-bottom: 1px solid var(--linea);
   font-size: 11.5px;
   line-height: 16px;
@@ -756,7 +1012,7 @@
   top: 6px;
   bottom: 6px;
   opacity: 1;
-  background: linear-gradient(180deg, var(--acento), var(--acento-suave));
+  background: var(--filo-llama);
   box-shadow: var(--resplandor-acento);
 }
 /* Primera columna fija con sombra de borde al desplazar */

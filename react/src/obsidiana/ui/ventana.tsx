@@ -101,7 +101,7 @@ export function Ventana({
               if (esDeAvisos(e.target)) e.preventDefault();
             }}
             className={cn(
-              'flotante anim-ventana fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col',
+              'flotante shadow-ventana anim-ventana fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col',
               'h-[min(var(--alto-ventana),calc(100vh-var(--spacing)*12))] w-(--ancho-ventana) rounded-ventana outline-none',
             )}
           >
@@ -162,7 +162,7 @@ export function Ventana({
                             aria-hidden
                             className="absolute inset-0 rounded-control bg-carril-indicador shadow-carril-indicador"
                           >
-                            <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-pildora bg-acento" />
+                            <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-pildora bg-(image:--filo-llama)" />
                           </motion.span>
                         ) : null}
                         <span

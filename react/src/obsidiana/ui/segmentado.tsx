@@ -42,7 +42,7 @@ export function Segmentado<T extends string>({
       }}
       aria-label={etiqueta}
       className={cn(
-        'relative inline-flex items-stretch rounded-control border border-linea-fuerte bg-campo p-0.5',
+        'relative inline-flex items-stretch rounded-control border border-linea bg-carril p-0.5',
         tamano === 'md' ? 'h-control' : 'h-control-compacto',
         className,
       )}
@@ -67,7 +67,7 @@ export function Segmentado<T extends string>({
                 layoutId={`segmento-${grupo}`}
                 transition={RESORTE_INDICADOR}
                 aria-hidden
-                className="absolute inset-0 rounded-elemento border border-linea-fuerte bg-pulgar shadow-control"
+                className="absolute inset-0 rounded-elemento bg-carril-indicador shadow-carril-indicador"
               />
             ) : null}
             <span className="relative inline-flex items-center gap-1.5">

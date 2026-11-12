@@ -24,9 +24,22 @@ const TAMANOS_TEXTO = [
   'micro',
 ];
 
-const RADIOS = ['mini', 'elemento', 'control', 'interno', 'tarjeta', 'ventana', 'pildora'];
+const RADIOS = ['mini', 'elemento', 'control', 'interno', 'tarjeta', 'ventana', 'hoja', 'pildora'];
 
-const SOMBRAS = ['tarjeta', 'flotante', 'control', 'boton-acento', 'carril-indicador'];
+const SOMBRAS = [
+  'tarjeta',
+  'flotante',
+  'ventana',
+  'control',
+  'campo',
+  'boton-acento',
+  'boton-primario',
+  'carril-indicador',
+  'lateral-activo',
+  'lateral-tarjeta',
+  'tira-activa',
+  'hoja',
+];
 
 const ESPACIOS = ['control', 'control-compacto', 'fila', 'encabezado-tabla', 'superior'];
 

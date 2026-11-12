@@ -52,14 +52,14 @@ export const ESTADOS_EJEMPLO = definirEstados({
 
 export type EstadoEjemplo = keyof typeof ESTADOS_EJEMPLO;
 
-/** Clases de cada tono: fondo al 12 %, texto con contraste AA y glifo en el color pleno. */
+/** Clases de cada tono: fondo teñido con contorno del mismo tono, texto con contraste AA y glifo en el color pleno. */
 export const CLASES_TONO: Record<TonoEstado, { fondo: string; texto: string; glifo: string }> = {
-  acento: { fondo: 'bg-acento/12', texto: 'text-acento-texto', glifo: 'text-acento' },
-  vivo: { fondo: 'bg-vivo/12', texto: 'text-vivo-texto', glifo: 'text-vivo' },
-  ambar: { fondo: 'bg-ambar/12', texto: 'text-ambar-texto', glifo: 'text-ambar' },
-  rojo: { fondo: 'bg-rojo/12', texto: 'text-rojo-texto', glifo: 'text-rojo' },
-  verde: { fondo: 'bg-verde/12', texto: 'text-verde-texto', glifo: 'text-verde' },
-  gris: { fondo: 'bg-gris-estado/12', texto: 'text-gris-texto', glifo: 'text-gris-estado' },
+  acento: { fondo: 'bg-fondo-acento inset-ring inset-ring-contorno-acento', texto: 'text-acento-texto', glifo: 'text-acento' },
+  vivo: { fondo: 'bg-fondo-vivo inset-ring inset-ring-contorno-vivo', texto: 'text-vivo-texto', glifo: 'text-vivo' },
+  ambar: { fondo: 'bg-fondo-ambar inset-ring inset-ring-contorno-ambar', texto: 'text-ambar-texto', glifo: 'text-ambar' },
+  rojo: { fondo: 'bg-fondo-rojo inset-ring inset-ring-contorno-rojo', texto: 'text-rojo-texto', glifo: 'text-rojo' },
+  verde: { fondo: 'bg-fondo-verde inset-ring inset-ring-contorno-verde', texto: 'text-verde-texto', glifo: 'text-verde' },
+  gris: { fondo: 'bg-fondo-gris inset-ring inset-ring-contorno-gris', texto: 'text-gris-texto', glifo: 'text-gris-estado' },
 };
 
 export type PropsPildoraEstado =

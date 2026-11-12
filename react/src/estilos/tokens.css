@@ -1,6 +1,9 @@
 /*
  * Obsidiana: tokens del sistema de diseño (docs/DISENO.md).
  *
+ * GENERADO por design-system/tokens/generar.mjs desde tokens/tokens.css y tokens/tailwind.css.
+ * No lo edites a mano: cambia la fuente y vuelve a generar.
+ *
  * Única fuente de color, radio, sombra, tipografía y movimiento de la interfaz. Ningún componente
  * escribe un color o una medida a mano: usa estas variables, directamente o a través de las
  * utilidades de Tailwind generadas en `@theme inline` al final del archivo
@@ -9,7 +12,7 @@
  * Temas: `data-theme="oscuro"` (nativo, por defecto) y `data-theme="claro"` en <html>. Los mismos
  * atributos en un contenedor reescriben los tokens dentro de él (la página Sistema los usa para
  * mostrar los dos temas lado a lado).
- * Variante de comparación para la barra lateral en tema claro: `data-lateral="media"` en <html>.
+ * Barra lateral oscura en tema claro: `data-lateral="oscura"` en <html>.
  */
 
 /* ------------------------------------------------------------------------------------------ */
@@ -23,6 +26,7 @@
   --r-interno: 12px;
   --r-tarjeta: 14px;
   --r-ventana: 18px;
+  --r-hoja: 14px;
   --r-pildora: 999px;
 
   /* Medidas del armazón y de los controles */
@@ -50,24 +54,29 @@
     "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fuente-codigo:
     "Geist Mono Variable", "Geist Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  /* Rasgos de Inter: cv11 (a de un piso) y ss03 (comillas y comas redondas). "calt" queda activo
+     por defecto (3x4 → 3×4, -> → →). No se usan "case" (solo sirve en texto todo en mayúsculas,
+     que el sistema prohíbe) ni "zero" (el cero con barra es cosa del código, y Geist Mono no lo
+     trae). Las cifras añaden "tnum": mismo ancho por dígito donde se comparan números. */
   --rasgos-texto: "cv11", "ss03";
   --rasgos-cifras: "cv11", "ss03", "tnum";
 
   /* Movimiento */
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
   --curva-media: cubic-bezier(0.65, 0, 0.35, 1);
+  --curva-suave: cubic-bezier(0.2, 0, 0, 1);
   --t-hover: 120ms;
-  --t-menu: 140ms;
-  --t-vista: 180ms;
-  --t-ventana: 220ms;
+  --t-menu: 160ms;
+  --t-vista: 220ms;
+  --t-ventana: 260ms;
   --t-estado: 240ms;
   --t-ruta: 900ms;
   --t-pulso: 2400ms;
-  --t-brillo: 1400ms;
+  --t-brillo: 1800ms;
+  --t-girar: 700ms;
 
-  /* Grano: ruido fractal fijo sobre el lienzo, para que los degradados no hagan bandas */
-  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --grano-opacidad: 0.02;
+  /* Grano: la textura (ruido fino de alfa muy baja) la fija cada tema en --grano */
+  --grano-opacidad: 1;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -77,33 +86,36 @@
 [data-theme="oscuro"] {
   color-scheme: dark;
 
-  --lienzo: #06070a;
-  --lienzo-luz: radial-gradient(
-    1200px 520px at 50% -120px,
-    rgba(76, 141, 255, 0.09),
-    transparent 70%
-  );
-  --sup-1: #0b0d12;
-  --sup-2: #10131a;
-  --sup-3: #161a23;
-  --lateral: #050609;
+  /* Planos: marco (barra lateral y barra superior) → hoja (lienzo) → superficies 1 a 3 */
+  --marco: #040507;
+  --lienzo: #07080c;
+  --lienzo-luz:
+    radial-gradient(1000px 460px at 26% -150px, rgba(86, 148, 255, 0.15), transparent 70%),
+    radial-gradient(900px 400px at 84% -190px, rgba(0, 178, 227, 0.08), transparent 70%);
+  --sup-1: #0c0e13;
+  --sup-2: #11141b;
+  --sup-3: #171b24;
+  --lateral: #040507;
+  --hoja-linea: rgba(255, 255, 255, 0.075);
+  --sombra-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 
-  --linea: rgba(255, 255, 255, 0.06);
-  --linea-fuerte: rgba(255, 255, 255, 0.11);
-  --linea-hover: rgba(255, 255, 255, 0.18);
-  --realce: rgba(255, 255, 255, 0.05);
+  --linea: rgba(255, 255, 255, 0.065);
+  --linea-fuerte: rgba(255, 255, 255, 0.12);
+  --linea-hover: rgba(255, 255, 255, 0.2);
+  --realce: rgba(255, 255, 255, 0.06);
 
-  --texto-1: #f2f4f8;
-  --texto-2: #a2aaba;
-  --texto-3: #7a8294;
-  --texto-4: #4a5160;
+  --texto-1: #f0f2f6;
+  --texto-2: #a6aebd;
+  --texto-3: #7f8799;
+  --texto-4: #4d5463;
 
   --acento: #4c8dff;
   --acento-fuerte: #6aa1ff;
-  --acento-suave: rgba(76, 141, 255, 0.14);
+  --acento-suave: rgba(76, 141, 255, 0.16);
   --acento-tenue: rgba(76, 141, 255, 0.08);
   --acento-relleno: #2f6be6;
-  --acento-relleno-hover: #3b78f2;
+  --acento-relleno-hover: #346fe9;
   --acento-texto: #6aa1ff;
   --sobre-acento: #ffffff;
   --filo-hover: rgba(76, 141, 255, 0.45);
@@ -113,49 +125,123 @@
   --rojo: #ff6b6b;
   --verde: #4ade80;
   --gris-estado: #7b8494;
-  --vivo-texto: #35d6c0;
-  --ambar-texto: #f2b34b;
-  --rojo-texto: #ff8585;
-  --verde-texto: #4ade80;
-  --gris-texto: #959dac;
-  --rojo-relleno: #d64545;
-  --rojo-relleno-hover: #e05252;
-  --tinte-estado: 12%;
+  --vivo-texto: #4fdfca;
+  --ambar-texto: #f5bd5f;
+  --rojo-texto: #ff8a8a;
+  --verde-texto: #5fe391;
+  --gris-texto: #9aa2b1;
+  --rojo-relleno: #cf3a3a;
+  --rojo-relleno-hover: #d43e3e;
+  --tinte-estado: 13%;
+  --tinte-borde-estado: 22%;
 
   /* Lavados para hover y selección */
   --lavado: rgba(255, 255, 255, 0.035);
   --lavado-2: rgba(255, 255, 255, 0.06);
   --lavado-3: rgba(255, 255, 255, 0.09);
 
-  /* Superficies con profundidad */
-  --sup-degradado: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
-  --campo: #0a0c11;
-  --campo-hover: #0d1016;
-  --pulgar: #1d222c;
-  --boton-2: rgba(255, 255, 255, 0.045);
-  --boton-2-hover: rgba(255, 255, 255, 0.075);
-  --carril: rgba(255, 255, 255, 0.018);
-  --carril-indicador: rgba(255, 255, 255, 0.06);
-  --sombra-carril-indicador: inset 0 0 0 1px var(--linea), inset 0 1px 0 var(--realce);
-  --interruptor-pulgar: #a2aaba;
+  /* Superficies con profundidad: la luz cae desde arriba */
+  --sup-degradado: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04),
+    rgba(255, 255, 255, 0.012) 96px,
+    rgba(255, 255, 255, 0) 260px
+  );
+  --campo: #090b0f;
+  --campo-hover: #0c0e14;
+  /* Borde de los controles que solo se reconocen por su borde (campo, casilla, radio, carril del
+     interruptor): 3,1:1 medido contra --campo; al pasar el cursor, 5,3:1 */
+  --campo-borde: rgba(255, 255, 255, 0.35);
+  --campo-borde-hover: rgba(255, 255, 255, 0.5);
+  --pulgar: #20252f;
+  --boton-2: rgba(255, 255, 255, 0.05);
+  --boton-2-hover: rgba(255, 255, 255, 0.085);
+  /* Relieve de los botones: en reposo sobresalen, al pulsarlos se hunden y la sombra se aplana */
+  --boton-2-pulsado: rgba(255, 255, 255, 0.03);
+  --acento-relleno-pulsado: #2a5fd0;
+  --rojo-relleno-pulsado: #bf3b3b;
+  --sombra-boton-2:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 2px 5px -2px rgba(0, 0, 0, 0.5);
+  --sombra-boton-2-pulsado:
+    inset 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
+  --sombra-boton-acento-pulsado:
+    inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0),
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
+  /* Carriles hundidos (interruptor apagado, deslizador) y su pulgar */
+  --interruptor-carril: rgba(255, 255, 255, 0.09);
+  --sombra-carril: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  --sombra-pulgar:
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --boton-brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%);
+  --carril: rgba(0, 0, 0, 0.28);
+  --carril-indicador: rgba(255, 255, 255, 0.075);
+  --sombra-carril-indicador:
+    inset 0 0 0 1px var(--linea), inset 0 1px 0 var(--realce), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --interruptor-pulgar: #b3bac8;
   --interruptor-borde: transparent;
-  --sombra-tarjeta: inset 0 1px 0 var(--realce);
+  --tabla-cabecera: #0f1117;
+  --tira-activa: rgba(76, 141, 255, 0.09);
+  --sombra-tira-activa: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --sombra-tarjeta:
+    inset 0 1px 0 var(--realce), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 12px 32px -18px rgba(0, 0, 0, 0.7);
   --sombra-flotante:
-    inset 0 1px 0 var(--realce), 0 24px 64px -16px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --sombra-control: inset 0 1px 0 var(--realce), 0 1px 2px rgba(0, 0, 0, 0.25);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 8px 20px -6px rgba(0, 0, 0, 0.5), 0 28px 64px -16px rgba(0, 0, 0, 0.72);
+  --sombra-ventana:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 16px 40px -12px rgba(0, 0, 0, 0.6), 0 48px 120px -24px rgba(0, 0, 0, 0.85);
+  --sombra-control: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sombra-campo: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.035);
   --sombra-boton-acento:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px -3px rgba(0, 0, 0, 0.5);
+  --sombra-lateral-activo: inset 0 1px 0 var(--lateral-realce);
   --sombra-fija: rgba(0, 0, 0, 0.7);
-  --oscurecer: rgba(3, 4, 6, 0.62);
-  --esqueleto: rgba(255, 255, 255, 0.045);
-  --esqueleto-brillo: rgba(255, 255, 255, 0.06);
+  --oscurecer: rgba(2, 3, 5, 0.66);
+  --esqueleto: rgba(255, 255, 255, 0.055);
+  --esqueleto-brillo: rgba(255, 255, 255, 0.085);
+  --ilustracion-trazo: #646c7d;
+  --ilustracion-relleno: rgba(255, 255, 255, 0.03);
   --barra-desplazamiento: rgba(255, 255, 255, 0.1);
   --barra-desplazamiento-hover: rgba(255, 255, 255, 0.18);
   --seleccion-texto: rgba(76, 141, 255, 0.35);
   --punto-mapa: rgba(162, 170, 186, 0.16);
   --luz-ruta: #ffffff;
   --resplandor-acento: 0 0 10px rgba(76, 141, 255, 0.6);
+  --luz-cursor: rgba(110, 190, 255, 0.6);
+
+  /* Acento de dos tonos ("llama"): del azul al cian. El cian nunca lleva texto encima. */
+  --acento-2: #35c6f4;
+  --acento-relleno-2: #0b77c5;
+  --boton-hover-brillo: 1.1;
+  --sombra-boton-primario:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 22px -8px rgba(40, 120, 255, 0.75);
+
+  /* Gráficas. Paleta categórica validada sobre --sup-1 (cada serie ≥ 3:1; vecinas distinguibles
+     con daltonismo, ΔE ≥ 11). Los estados (en curso, pendiente…) siguen usando sus tokens. */
+  --grafica-1: #4c8dff;
+  --grafica-2: #db7428;
+  --grafica-3: #16a696;
+  --grafica-4: #9879ee;
+  --grafica-5: #e3588f;
+  --grafica-neutra: #6b7385;
+  --grafica-barra: var(--grafica-1);
+  --grafica-barra-tenue: #3561b8;
+  --grafica-brillo: 16%;
+  --grafica-rejilla: rgba(255, 255, 255, 0.055);
+  --grafica-base: rgba(255, 255, 255, 0.17);
+  --grafica-eje: var(--texto-3);
+  --grafica-area: 0.26;
+  --grafica-guia: rgba(255, 255, 255, 0.24);
+  --grafica-columna: rgba(255, 255, 255, 0.045);
+  --grafica-carril: rgba(255, 255, 255, 0.07);
+  --grafica-atenuar: 0.42;
+  --ruta-pendiente: rgba(255, 255, 255, 0.26);
 
   /* Barra lateral: en el tema oscuro apunta a los valores generales */
   --lateral-texto-1: var(--texto-1);
@@ -163,15 +249,18 @@
   --lateral-texto-3: var(--texto-3);
   --lateral-linea: var(--linea);
   --lateral-lavado: var(--lavado);
-  --lateral-activo: rgba(76, 141, 255, 0.09);
+  --lateral-activo: rgba(76, 141, 255, 0.1);
   --lateral-acento: var(--acento);
-  --lateral-contador: rgba(255, 255, 255, 0.05);
+  --lateral-contador: rgba(255, 255, 255, 0.055);
   --lateral-realce: var(--realce);
   --lateral-foco: var(--acento);
+  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(76, 141, 255, 0.11), transparent 74%);
+  --lateral-tarjeta: rgba(255, 255, 255, 0.03);
+  --sombra-lateral-tarjeta: inset 0 0 0 1px var(--lateral-linea), inset 0 1px 0 var(--lateral-realce);
 
   /* Marca: sobre fondo oscuro la tinta pasa a un neutro claro; el acento se conserva */
   --logo-tinta: #c9ced8;
-  --logo-acento: #4c8dff;
+  --logo-acento: var(--acento);
   --lateral-logo-tinta: #c9ced8;
 }
 
@@ -181,116 +270,496 @@
 [data-theme="claro"] {
   color-scheme: light;
 
-  --lienzo: #f1f3f7;
-  --lienzo-luz: radial-gradient(
-    1200px 520px at 50% -120px,
-    rgba(37, 99, 235, 0.05),
-    transparent 70%
-  );
+  /* Tres planos fríos con tinta azul marino: marco acero → hoja de trabajo → tarjetas blancas */
+  --marco: #e2e6ef;
+  --lienzo: #eef1f7;
+  --lienzo-luz:
+    radial-gradient(920px 400px at 20% -170px, rgba(37, 99, 235, 0.13), transparent 70%),
+    radial-gradient(860px 380px at 82% -190px, rgba(0, 178, 227, 0.12), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 420px);
   --sup-1: #ffffff;
-  --sup-2: #f6f7fa;
+  --sup-2: #f4f6fa;
   --sup-3: #ffffff;
-  --lateral: #0c0f15;
+  --lateral: #e2e6ef;
+  --hoja-linea: rgba(8, 27, 71, 0.1);
+  --sombra-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grano: none;
 
-  --linea: rgba(12, 16, 24, 0.08);
-  --linea-fuerte: rgba(12, 16, 24, 0.14);
-  --linea-hover: rgba(12, 16, 24, 0.24);
+  --linea: rgba(8, 27, 71, 0.09);
+  --linea-fuerte: rgba(8, 27, 71, 0.17);
+  --linea-hover: rgba(8, 27, 71, 0.3);
   --realce: rgba(255, 255, 255, 0.9);
 
-  --texto-1: #0a0c10;
-  --texto-2: #4a5262;
-  --texto-3: #636b7c;
-  --texto-4: #a3aab6;
+  --texto-1: #0b1330;
+  --texto-2: #3c4560;
+  --texto-3: #566078;
+  --texto-4: #98a1b5;
 
   --acento: #2563eb;
-  --acento-fuerte: #1d4fd7;
-  --acento-suave: rgba(37, 99, 235, 0.1);
+  --acento-fuerte: #1b4fd0;
+  --acento-suave: rgba(37, 99, 235, 0.14);
   --acento-tenue: rgba(37, 99, 235, 0.06);
-  --acento-relleno: #2563eb;
-  --acento-relleno-hover: #1d4fd7;
-  --acento-texto: #1d4fd7;
+  --acento-relleno: #2460e8;
+  --acento-relleno-hover: #1c54d6;
+  --acento-texto: #1b4fd0;
   --sobre-acento: #ffffff;
   --filo-hover: rgba(37, 99, 235, 0.4);
 
-  --vivo: #0b9484;
-  --ambar: #b7791f;
-  --rojo: #d43f3f;
-  --verde: #1f9254;
+  --vivo: #0d9488;
+  --ambar: #c27a12;
+  --rojo: #d92d2d;
+  --verde: #16924f;
   --gris-estado: #6b7384;
-  --vivo-texto: #087568;
-  --ambar-texto: #8a5a12;
-  --rojo-texto: #b53131;
-  --verde-texto: #17713f;
-  --gris-texto: #586070;
-  --rojo-relleno: #d43f3f;
-  --rojo-relleno-hover: #bf3434;
+  --vivo-texto: #0a6b62;
+  --ambar-texto: #85500a;
+  --rojo-texto: #b3261e;
+  --verde-texto: #126b3a;
+  --gris-texto: #525a6a;
+  --rojo-relleno: #d63333;
+  --rojo-relleno-hover: #c02828;
   --tinte-estado: 10%;
+  --tinte-borde-estado: 20%;
 
-  --lavado: rgba(12, 16, 24, 0.03);
-  --lavado-2: rgba(12, 16, 24, 0.05);
-  --lavado-3: rgba(12, 16, 24, 0.08);
+  --lavado: rgba(8, 27, 71, 0.035);
+  --lavado-2: rgba(8, 27, 71, 0.06);
+  --lavado-3: rgba(8, 27, 71, 0.09);
 
-  --sup-degradado: none;
+  --sup-degradado: linear-gradient(180deg, rgba(255, 255, 255, 0) 50%, rgba(0, 72, 180, 0.022));
   --campo: #ffffff;
   --campo-hover: #ffffff;
+  /* 3,1:1 medido contra el campo blanco (antes 1,4:1); al pasar el cursor, 5,3:1 */
+  --campo-borde: rgba(8, 27, 71, 0.47);
+  --campo-borde-hover: rgba(8, 27, 71, 0.64);
   --pulgar: #ffffff;
   --boton-2: #ffffff;
-  --boton-2-hover: #f6f7fa;
-  --carril: #f6f7fa;
+  --boton-2-hover: #f3f6fb;
+  /* El secundario es una tecla sobre el papel: canto inferior más oscuro y sombra corta */
+  --boton-2-pulsado: #eef0f4;
+  --acento-relleno-pulsado: #1a4cc4;
+  --rojo-relleno-pulsado: #ad2424;
+  --sombra-boton-2:
+    inset 0 -1px 0 rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
+    0 2px 4px -1px rgba(8, 27, 71, 0.1);
+  --sombra-boton-2-pulsado:
+    inset 0 1px 2px rgba(8, 27, 71, 0.13), 0 0 0 0 rgba(8, 27, 71, 0),
+    0 0 0 0 rgba(8, 27, 71, 0);
+  --sombra-boton-acento-pulsado:
+    inset 0 1px 3px rgba(10, 24, 66, 0.42), inset 0 -1px 0 rgba(10, 24, 66, 0),
+    0 0 0 0 rgba(8, 27, 71, 0), 0 0 0 0 rgba(8, 27, 71, 0);
+  --interruptor-carril: rgba(8, 27, 71, 0.13);
+  --sombra-carril: inset 0 1px 2px rgba(8, 27, 71, 0.14);
+  --sombra-pulgar:
+    0 0 0 1px rgba(8, 27, 71, 0.1), 0 1px 2px rgba(8, 27, 71, 0.22),
+    0 2px 4px -1px rgba(8, 27, 71, 0.16);
+  --boton-brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
+  --carril: rgba(8, 27, 71, 0.055);
   --carril-indicador: #ffffff;
-  --sombra-carril-indicador: 0 0 0 1px var(--linea), 0 1px 2px rgba(12, 16, 24, 0.05);
+  --sombra-carril-indicador:
+    0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
+    0 2px 4px -1px rgba(8, 27, 71, 0.1);
   --interruptor-pulgar: #ffffff;
-  --interruptor-borde: rgba(12, 16, 24, 0.14);
-  --sombra-tarjeta: 0 1px 2px rgba(12, 16, 24, 0.04), 0 8px 24px -12px rgba(12, 16, 24, 0.1);
+  --interruptor-borde: rgba(8, 27, 71, 0.16);
+  --tabla-cabecera: #f6f8fc;
+  --tira-activa: #f1f5fe;
+  --sombra-tira-activa: 0 1px 2px rgba(31, 78, 196, 0.1);
+  --sombra-tarjeta:
+    0 1px 1px rgba(8, 27, 71, 0.04), 0 3px 6px -2px rgba(8, 27, 71, 0.07),
+    0 18px 34px -18px rgba(8, 27, 71, 0.22);
   --sombra-flotante:
-    0 0 0 1px rgba(12, 16, 24, 0.02), 0 24px 64px -16px rgba(12, 16, 24, 0.24),
-    0 2px 6px rgba(12, 16, 24, 0.06);
-  --sombra-control: 0 1px 2px rgba(12, 16, 24, 0.05);
+    0 0 0 1px rgba(8, 27, 71, 0.03), 0 2px 4px rgba(8, 27, 71, 0.04),
+    0 8px 18px -4px rgba(8, 27, 71, 0.1), 0 24px 56px -12px rgba(8, 27, 71, 0.22);
+  --sombra-ventana:
+    0 0 0 1px rgba(8, 27, 71, 0.04), 0 4px 10px -2px rgba(8, 27, 71, 0.06),
+    0 20px 44px -12px rgba(8, 27, 71, 0.18), 0 48px 110px -24px rgba(8, 27, 71, 0.36);
+  --sombra-control: 0 1px 1px rgba(8, 27, 71, 0.04), 0 1px 2px rgba(8, 27, 71, 0.06);
+  --sombra-campo: inset 0 1px 2px rgba(8, 27, 71, 0.06);
   --sombra-boton-acento:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(29, 79, 215, 0.6),
-    0 1px 2px rgba(12, 16, 24, 0.12);
-  --sombra-fija: rgba(12, 16, 24, 0.1);
-  --oscurecer: rgba(12, 16, 24, 0.3);
-  --esqueleto: rgba(12, 16, 24, 0.055);
-  --esqueleto-brillo: rgba(255, 255, 255, 0.75);
-  --barra-desplazamiento: rgba(12, 16, 24, 0.14);
-  --barra-desplazamiento-hover: rgba(12, 16, 24, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(10, 24, 66, 0.22),
+    0 1px 2px rgba(8, 27, 71, 0.24), 0 3px 7px -2px rgba(8, 27, 71, 0.22);
+  --sombra-lateral-activo:
+    0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
+    0 4px 10px -3px rgba(8, 27, 71, 0.16);
+  --sombra-fija: rgba(8, 27, 71, 0.1);
+  --oscurecer: rgba(15, 20, 34, 0.34);
+  --esqueleto: rgba(8, 27, 71, 0.07);
+  --esqueleto-brillo: rgba(255, 255, 255, 0.8);
+  --ilustracion-trazo: #a3aab8;
+  --ilustracion-relleno: rgba(8, 27, 71, 0.035);
+  --barra-desplazamiento: rgba(8, 27, 71, 0.16);
+  --barra-desplazamiento-hover: rgba(8, 27, 71, 0.28);
   --seleccion-texto: rgba(37, 99, 235, 0.2);
   --punto-mapa: rgba(74, 82, 98, 0.16);
   --luz-ruta: #2563eb;
-  --resplandor-acento: 0 0 10px rgba(76, 141, 255, 0.55);
+  --resplandor-acento: 0 0 10px rgba(0, 150, 235, 0.55);
+  --luz-cursor: rgba(0, 150, 235, 0.6);
 
-  /* Barra lateral oscura: contraste e identidad sobre un contenido claro */
-  --lateral-texto-1: #eef0f4;
-  --lateral-texto-2: #9aa2b1;
-  --lateral-texto-3: #7a8291;
-  --lateral-linea: rgba(255, 255, 255, 0.07);
-  --lateral-lavado: rgba(255, 255, 255, 0.04);
-  --lateral-activo: rgba(76, 141, 255, 0.14);
-  --lateral-acento: #4c8dff;
-  --lateral-contador: rgba(255, 255, 255, 0.06);
-  --lateral-realce: rgba(255, 255, 255, 0.05);
-  --lateral-foco: #6aa1ff;
+  /* Acento de dos tonos ("llama"): del azul al cian. El cian nunca lleva texto encima. */
+  --acento-2: #00a6d6;
+  --acento-relleno-2: #0b77c5;
+  --boton-hover-brillo: 0.93;
+  --sombra-boton-primario:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(4, 20, 70, 0.24),
+    0 1px 2px rgba(8, 27, 71, 0.26), 0 8px 18px -8px rgba(20, 96, 230, 0.7);
+
+  /* Gráficas. Misma paleta categórica, escalonada para fondo blanco (cada serie ≥ 3:1) */
+  --grafica-1: #2563eb;
+  --grafica-2: #d9631a;
+  --grafica-3: #0d9488;
+  --grafica-4: #8b5cf6;
+  --grafica-5: #d6457f;
+  --grafica-neutra: #858e9f;
+  --grafica-barra: var(--grafica-1);
+  --grafica-barra-tenue: #628bec;
+  --grafica-brillo: 9%;
+  --grafica-rejilla: rgba(8, 27, 71, 0.07);
+  --grafica-base: rgba(8, 27, 71, 0.24);
+  --grafica-eje: var(--texto-3);
+  --grafica-area: 0.17;
+  --grafica-guia: rgba(8, 27, 71, 0.3);
+  --grafica-columna: rgba(8, 27, 71, 0.04);
+  --grafica-carril: rgba(8, 27, 71, 0.075);
+  --grafica-atenuar: 0.45;
+  --ruta-pendiente: rgba(8, 27, 71, 0.34);
+
+  /* Barra lateral clara: mismo plano que la barra superior; el elemento activo es una ficha blanca */
+  --lateral-texto-1: #0b1330;
+  --lateral-texto-2: #3a4460;
+  --lateral-texto-3: #525c75;
+  --lateral-linea: rgba(8, 27, 71, 0.1);
+  --lateral-lavado: rgba(255, 255, 255, 0.62);
+  --lateral-activo: #ffffff;
+  --lateral-acento: #2563eb;
+  --lateral-contador: rgba(8, 27, 71, 0.08);
+  --lateral-realce: rgba(255, 255, 255, 0.9);
+  --lateral-foco: #2563eb;
+  --lateral-luz:
+    radial-gradient(250px 340px at 0% -40px, rgba(255, 255, 255, 1), transparent 74%),
+    linear-gradient(180deg, transparent 28%, rgba(8, 27, 71, 0.07));
+  --lateral-tarjeta: rgba(255, 255, 255, 0.55);
+  --sombra-lateral-tarjeta: 0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 2px rgba(8, 27, 71, 0.05);
 
   --logo-tinta: #5a5c63;
-  --logo-acento: #2563eb;
-  --lateral-logo-tinta: #c9ced8;
+  --logo-acento: var(--acento);
+  --lateral-logo-tinta: #3a3f4b;
 }
 
-/* Alternativa de comparación: barra lateral gris azulado medio en tema claro */
-:root[data-theme="claro"][data-lateral="media"] {
-  --lateral: #dfe4ec;
-  --lateral-texto-1: #0a0c10;
-  --lateral-texto-2: #4a5262;
-  --lateral-texto-3: #636b7c;
-  --lateral-linea: rgba(12, 16, 24, 0.1);
-  --lateral-lavado: rgba(12, 16, 24, 0.045);
-  --lateral-activo: rgba(255, 255, 255, 0.72);
-  --lateral-acento: #2563eb;
-  --lateral-contador: rgba(12, 16, 24, 0.06);
-  --lateral-realce: rgba(255, 255, 255, 0.8);
-  --lateral-foco: #2563eb;
-  --lateral-logo-tinta: #5a5c63;
+/* Variante: barra lateral oscura en tema claro (la de IBC CORE 2.0) */
+:root[data-theme="claro"][data-lateral="oscura"] {
+  --lateral: #04163c;
+  --lateral-texto-1: #eef0f4;
+  --lateral-texto-2: #a0a8b7;
+  --lateral-texto-3: #808898;
+  --lateral-linea: rgba(255, 255, 255, 0.08);
+  --lateral-lavado: rgba(255, 255, 255, 0.05);
+  --lateral-activo: rgba(0, 178, 227, 0.16);
+  --lateral-acento: #4c8dff;
+  --lateral-contador: rgba(255, 255, 255, 0.07);
+  --lateral-realce: rgba(255, 255, 255, 0.06);
+  --lateral-foco: #6aa1ff;
+  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(0, 178, 227, 0.22), transparent 74%);
+  --lateral-tarjeta: rgba(255, 255, 255, 0.04);
+  --sombra-lateral-tarjeta: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --lateral-logo-tinta: #c9ced8;
+  --sombra-lateral-activo: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ========================================================================================== */
+/* Ampliación del sistema portable (Obsidiana núcleo)                                          */
+/* Tokens nuevos: no cambian ningún valor anterior; nombran lo que en la app vivía en clases   */
+/* de Tailwind (escala tipográfica, espaciado, capas) y lo que piden los componentes nuevos.   */
+/* ========================================================================================== */
+:root {
+  /* Escala tipográfica (DISENO.md › Tipografía): tamaño, interlínea, peso e interletraje */
+  --txt-titulo: 24px;
+  --txt-titulo-alto: 32px;
+  --txt-titulo-peso: 640;
+  --txt-titulo-espacio: -0.024em;
+
+  --txt-titulo-ventana: 17px;
+  --txt-titulo-ventana-alto: 24px;
+  --txt-titulo-ventana-peso: 620;
+  --txt-titulo-ventana-espacio: -0.014em;
+
+  --txt-titulo-tarjeta: 14px;
+  --txt-titulo-tarjeta-alto: 20px;
+  --txt-titulo-tarjeta-peso: 600;
+  --txt-titulo-tarjeta-espacio: -0.008em;
+
+  --txt-cifra: 36px;
+  --txt-cifra-alto: 40px;
+  --txt-cifra-peso: 560;
+  --txt-cifra-espacio: -0.034em;
+
+  --txt-cifra-2: 20px;
+  --txt-cifra-2-alto: 26px;
+  --txt-cifra-2-peso: 560;
+  --txt-cifra-2-espacio: -0.022em;
+
+  --txt-cuerpo: 13px;
+  --txt-cuerpo-alto: 20px;
+
+  --txt-etiqueta: 12px;
+  --txt-etiqueta-alto: 16px;
+  --txt-etiqueta-espacio: 0.002em;
+
+  --txt-columna: 11.5px;
+  --txt-columna-alto: 16px;
+  --txt-columna-espacio: 0.01em;
+
+  --txt-codigo: 12.5px;
+  --txt-codigo-alto: 18px;
+  --txt-codigo-peso: 450;
+
+  --txt-paleta: 15px;
+  --txt-paleta-alto: 22px;
+
+  --txt-mini: 11px;
+  --txt-mini-alto: 14px;
+  --txt-mini-espacio: 0.01em;
+
+  --txt-micro: 10px;
+  --txt-micro-alto: 12px;
+  --txt-micro-espacio: 0.015em;
+
+  /* Espaciado: retícula de 4 px */
+  --esp-0-5: 2px;
+  --esp-1: 4px;
+  --esp-1-5: 6px;
+  --esp-2: 8px;
+  --esp-2-5: 10px;
+  --esp-3: 12px;
+  --esp-3-5: 14px;
+  --esp-4: 16px;
+  --esp-4-5: 18px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-7: 28px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+  --esp-12: 48px;
+  --esp-14: 56px;
+
+  /* Medidas de componentes nuevos o que en la app vivían en clases */
+  --alto-control-grande: 36px;
+  --alto-encabezado-tarjeta: 48px;
+  --alto-pie-tabla: 48px;
+  --alto-subnav: 44px;
+  --alto-elemento-menu: 32px;
+  --alto-elemento-paleta: 40px;
+  --alto-insignia: 22px;
+  --alto-ficha: 28px;
+  --ancho-buscador: 380px;
+  --ancho-busqueda-barra: 288px;
+  --ancho-cajon: 440px;
+  --ancho-aviso: 360px;
+  --ancho-menu-min: 208px;
+  --ancho-calendario: 288px;
+  --separacion-flotante: 6px;
+  --margen-flotante: 12px;
+  --relleno-pagina: 32px;
+
+  /* Capas */
+  --z-pegajoso: 5;
+  --z-superior: 10;
+  --z-lateral: 20;
+  --z-cajon: 40;
+  --z-modal: 50;
+  --z-flotante: 60;
+  --z-pista: 70;
+  --z-avisos: 80;
+
+  /* Movimiento: el resorte de los indicadores (rigidez 560, amortiguación 48: amortiguamiento
+     crítico, sin sobreimpulso), muestreado cada 16 ms como curva CSS. Es el mismo resorte que
+     RESORTE_INDICADOR en React. */
+  --curva-resorte: linear(0, 0.056, 0.176, 0.314, 0.446, 0.563, 0.661, 0.74, 0.803, 0.853, 0.891,
+      0.92, 0.942, 0.958, 0.97, 0.98, 0.986, 0.991, 0.995, 0.998, 1);
+  --t-resorte: 320ms;
+  --t-pulsar: 100ms;
+  --t-salida: 120ms;
+  --t-cajon: 260ms;
+  --t-aviso: 240ms;
+  --t-cifra: 600ms;
+  --t-trazo: 700ms;
+  --t-tema: 260ms;
+  --escalonado: 24ms;
+  --escala-pulsar: 0.97;
+  --escala-pulsar-tarjeta: 0.995;
+  --escalonado-cifra: 14ms;
+  /* Filo de luz que sigue al cursor en las tarjetas interactivas: radio del degradado */
+  --luz-cursor-radio: 260px;
+  --escala-flotante: 0.97;
+  --escala-ventana: 0.98;
+  --desplazamiento-vista: 8px;
+  --desenfoque-entrada: 4px;
+  --t-foco: 160ms;
+  --desenfoque-modal: 6px;
+
+  /* Cambio de vista: la saliente se funde primero y más rápido; la entrante sube y aparece.
+     Salida + entrada = --t-vista (220 ms). */
+  --t-vista-salida: 70ms;
+  --t-vista-entrada: 150ms;
+  /* Entradas pequeñas (elementos de una lista escalonada, mensajes): recorrido corto */
+  --desplazamiento-corto: 4px;
+  --escalonado-pasos: 8;
+  /* Las salidas son más pequeñas que las entradas */
+  --escala-flotante-salida: 0.985;
+  --escala-ventana-salida: 0.99;
+  /* Movimiento reducido: duración del fundido que se conserva y de los cambios de estado */
+  --t-reducido: 120ms;
+  --t-reducido-estado: 60ms;
+
+  /* Controles de formulario: grosor del anillo de foco de un campo y del halo del pulgar */
+  --anillo-campo: 3px;
+  --halo-pulgar: 5px;
+
+  /* Foco: anillo de 2 px separado 2 px; al llegar recorre --foco-vuelo y se posa (--t-foco) */
+  --foco-grosor: 2px;
+  --foco-separacion: 2px;
+  --foco-vuelo: 3px;
+
+  /* Detalles del navegador */
+  --ancho-barra-desplazamiento: 10px;
+  --margen-barra-desplazamiento: 3px;
+  --subrayado-grosor: 1px;
+  --subrayado-separacion: 3px;
+  --subrayado-tinte: 45%;
+  /* Autocompletado: el navegador no deja repintar el campo; se aplaza su fondo indefinidamente */
+  --espera-autocompletado: 100000s;
+
+  /* Gráficas: medidas y tiempos comunes a los dos temas (los colores van en cada tema) */
+  --grafica-luz: #ffffff;
+  --grafica-radio: 4px;
+  --grafica-barra-max: 24px;
+  --grafica-trazo: 2px;
+  --grafica-trazo-fino: 1.5px;
+  --grafica-separacion: 2px;
+  --t-grafica: 520ms;
+  --t-grafica-cambio: 280ms;
+}
+
+/* ========================================================================================== */
+/* Marcas (clientes)                                                                           */
+/* Una marca cambia solo el acento y su luz; superficies, texto, estados y medidas no cambian. */
+/* Se activa con `data-marca="nombre"` en <html>. Para un cliente nuevo: copia los dos bloques */
+/* de una marca, cambia el nombre y los valores, y ejecuta `node tokens/generar.mjs`.          */
+/* Reglas: texto blanco sobre --acento-relleno y --acento-relleno-2 con contraste ≥ 4.5;       */
+/* --acento-texto ≥ 4.5 sobre tarjeta; --acento-2 es solo luz (nunca lleva texto encima).      */
+/* El bloque del tema claro debe redefinir todo lo que define el del oscuro.                   */
+/* ========================================================================================== */
+
+/* Promigas · azul marino #00205C y cian #00B2E3 — tema oscuro */
+:root[data-marca="promigas"] {
+  --acento: #3d9eff;
+  --acento-fuerte: #72b9ff;
+  --acento-suave: rgba(61, 158, 255, 0.17);
+  --acento-tenue: rgba(61, 158, 255, 0.08);
+  --acento-relleno: #1463d8;
+  --acento-relleno-hover: #1463d8;
+  --acento-relleno-2: #0b77c5;
+  --acento-texto: #72b9ff;
+  --acento-2: #00c2f3;
+  --boton-hover-brillo: 1.12;
+  --filo-hover: rgba(0, 178, 227, 0.5);
+  --seleccion-texto: rgba(0, 178, 227, 0.35);
+  --tira-activa: rgba(0, 178, 227, 0.09);
+  --lateral-activo: rgba(0, 178, 227, 0.11);
+  --resplandor-acento: 0 0 10px rgba(0, 194, 243, 0.65);
+  --luz-cursor: rgba(0, 194, 243, 0.65);
+  --lienzo-luz:
+    radial-gradient(1000px 460px at 26% -150px, rgba(20, 99, 216, 0.2), transparent 70%),
+    radial-gradient(900px 400px at 84% -190px, rgba(96, 178, 60, 0.09), transparent 70%);
+  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(0, 178, 227, 0.13), transparent 74%);
+  --sombra-boton-primario:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 22px -8px rgba(0, 150, 240, 0.75);
+  --grafica-1: #3d9eff;
+  --grafica-barra-tenue: #24589e;
+}
+
+/* Promigas — tema claro */
+:root[data-theme="claro"][data-marca="promigas"] {
+  --acento: #0b4cc2;
+  --acento-fuerte: #00308f;
+  --acento-suave: rgba(11, 76, 194, 0.15);
+  --acento-tenue: rgba(11, 76, 194, 0.06);
+  --acento-relleno: #00205c;
+  --acento-relleno-hover: #00205c;
+  --acento-relleno-2: #0a4fb5;
+  --acento-texto: #0a45b0;
+  --acento-2: #00b2e3;
+  --boton-hover-brillo: 1.22;
+  --filo-hover: rgba(11, 76, 194, 0.42);
+  --seleccion-texto: rgba(0, 178, 227, 0.24);
+  --tira-activa: #eef4fd;
+  --lateral-activo: #ffffff;
+  --lateral-acento: #0b4cc2;
+  --lateral-foco: #0b4cc2;
+  --resplandor-acento: 0 0 10px rgba(0, 178, 227, 0.6);
+  --luz-cursor: rgba(0, 150, 220, 0.7);
+  --luz-ruta: #0b4cc2;
+  --lienzo-luz:
+    radial-gradient(920px 400px at 20% -170px, rgba(0, 60, 170, 0.15), transparent 70%),
+    radial-gradient(860px 380px at 82% -190px, rgba(96, 178, 60, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 420px);
+  --lateral-luz:
+    radial-gradient(250px 340px at 0% -40px, rgba(255, 255, 255, 1), transparent 74%),
+    linear-gradient(180deg, transparent 28%, rgba(0, 32, 92, 0.09));
+  --sombra-boton-primario:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 10, 40, 0.3),
+    0 1px 2px rgba(0, 32, 92, 0.3), 0 8px 18px -8px rgba(0, 60, 170, 0.7);
+  --grafica-1: #0b4cc2;
+  --grafica-barra-tenue: #7c9fe3;
+}
+
+/* Tokens derivados: se calculan en el mismo elemento que fija el tema, para que un contenedor
+   con su propio data-theme también los tenga correctos. */
+:root,
+[data-theme="oscuro"],
+[data-theme="claro"] {
+  --fondo-acento: color-mix(in oklab, var(--acento) var(--tinte-estado), transparent);
+  --fondo-vivo: color-mix(in oklab, var(--vivo) var(--tinte-estado), transparent);
+  --fondo-ambar: color-mix(in oklab, var(--ambar) var(--tinte-estado), transparent);
+  --fondo-rojo: color-mix(in oklab, var(--rojo) var(--tinte-estado), transparent);
+  --fondo-verde: color-mix(in oklab, var(--verde) var(--tinte-estado), transparent);
+  --fondo-gris: color-mix(in oklab, var(--gris-estado) var(--tinte-estado), transparent);
+  --filo-luz: linear-gradient(
+    135deg,
+    var(--acento-2) 0%,
+    var(--acento) 22%,
+    var(--acento-suave) 42%,
+    transparent 64%
+  );
+  --filo-llama: linear-gradient(180deg, var(--acento-2), var(--acento));
+  --filo-llama-h: linear-gradient(90deg, var(--acento), var(--acento-2));
+  --boton-primario-fondo:
+    var(--boton-brillo), linear-gradient(135deg, var(--acento-relleno) 25%, var(--acento-relleno-2));
+  --contorno-acento: color-mix(in oklab, var(--acento) var(--tinte-borde-estado), transparent);
+  --contorno-vivo: color-mix(in oklab, var(--vivo) var(--tinte-borde-estado), transparent);
+  --contorno-ambar: color-mix(in oklab, var(--ambar) var(--tinte-borde-estado), transparent);
+  --contorno-rojo: color-mix(in oklab, var(--rojo) var(--tinte-borde-estado), transparent);
+  --contorno-verde: color-mix(in oklab, var(--verde) var(--tinte-borde-estado), transparent);
+  --contorno-gris: color-mix(in oklab, var(--gris-estado) var(--tinte-borde-estado), transparent);
+  --borde-acento: color-mix(in oklab, var(--acento) 25%, transparent);
+  --borde-rojo: color-mix(in oklab, var(--rojo) 40%, transparent);
+  --lavado-rojo: color-mix(in oklab, var(--rojo) 10%, transparent);
+  --anillo-error: color-mix(in oklab, var(--rojo) 15%, transparent);
+  /* Campo: el anillo de foco llega desde --foco-vuelo más afuera y aterriza en --anillo-campo */
+  --sombra-campo-reposo:
+    var(--sombra-campo), 0 0 0 calc(var(--anillo-campo) + var(--foco-vuelo)) transparent;
+  --sombra-campo-foco: var(--sombra-campo), 0 0 0 var(--anillo-campo) var(--acento-suave);
+  --sombra-campo-error: var(--sombra-campo), 0 0 0 var(--anillo-campo) var(--anillo-error);
+  /* Pulgar del deslizador: halo de acento al pasar el cursor, arrastrar o enfocar */
+  --sombra-pulgar-reposo: var(--sombra-pulgar), 0 0 0 0 transparent;
+  --sombra-pulgar-activo: var(--sombra-pulgar), 0 0 0 var(--halo-pulgar) var(--acento-suave);
+  --contador-sobre-acento: color-mix(in oklab, var(--sobre-acento) 22%, transparent);
+  /* Canto superior de las barras: el tono con un punto de luz (degradado vertical muy sutil) */
+  --grafica-barra-luz: color-mix(in oklab, var(--grafica-barra), var(--grafica-luz) var(--grafica-brillo));
+  --grafica-barra-tenue-luz: color-mix(
+    in oklab,
+    var(--grafica-barra-tenue),
+    var(--grafica-luz) var(--grafica-brillo)
+  );
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -300,76 +769,73 @@
   /* Sin la paleta por defecto de Tailwind: solo existen los colores de Obsidiana. */
   --color-*: initial;
 
-  /* Escala tipográfica (DISENO.md › Tipografía): text-titulo, text-cifra, text-etiqueta… */
-  --text-titulo: 22px;
-  --text-titulo--line-height: 28px;
-  --text-titulo--letter-spacing: -0.018em;
-  --text-titulo--font-weight: 600;
-
+  --text-titulo: 24px;
+  --text-titulo--line-height: 32px;
+  --text-titulo--letter-spacing: -0.024em;
+  --text-titulo--font-weight: 640;
   --text-titulo-ventana: 17px;
   --text-titulo-ventana--line-height: 24px;
-  --text-titulo-ventana--letter-spacing: -0.012em;
-  --text-titulo-ventana--font-weight: 600;
-
+  --text-titulo-ventana--letter-spacing: -0.014em;
+  --text-titulo-ventana--font-weight: 620;
   --text-titulo-tarjeta: 14px;
   --text-titulo-tarjeta--line-height: 20px;
-  --text-titulo-tarjeta--letter-spacing: -0.006em;
+  --text-titulo-tarjeta--letter-spacing: -0.008em;
   --text-titulo-tarjeta--font-weight: 600;
-
-  --text-cifra: 34px;
-  --text-cifra--line-height: 38px;
-  --text-cifra--letter-spacing: -0.028em;
-  --text-cifra--font-weight: 550;
-
+  --text-cifra: 36px;
+  --text-cifra--line-height: 40px;
+  --text-cifra--letter-spacing: -0.034em;
+  --text-cifra--font-weight: 560;
   --text-cifra-2: 20px;
   --text-cifra-2--line-height: 26px;
-  --text-cifra-2--letter-spacing: -0.02em;
-  --text-cifra-2--font-weight: 600;
-
+  --text-cifra-2--letter-spacing: -0.022em;
+  --text-cifra-2--font-weight: 560;
   --text-cuerpo: 13px;
   --text-cuerpo--line-height: 20px;
   --text-cuerpo--letter-spacing: 0em;
-
   --text-etiqueta: 12px;
   --text-etiqueta--line-height: 16px;
   --text-etiqueta--letter-spacing: 0.002em;
-
   --text-columna: 11.5px;
   --text-columna--line-height: 16px;
   --text-columna--letter-spacing: 0.01em;
-
   --text-codigo: 12.5px;
   --text-codigo--line-height: 18px;
-
   --text-paleta: 15px;
   --text-paleta--line-height: 22px;
-
   --text-mini: 11px;
   --text-mini--line-height: 14px;
   --text-mini--letter-spacing: 0.01em;
-
-  /* Contadores bajo los iconos de la barra lateral plegada. */
   --text-micro: 10px;
   --text-micro--line-height: 12px;
-  --text-micro--letter-spacing: 0.01em;
+  --text-micro--letter-spacing: 0.015em;
 }
 
-/* Utilidades que leen los tokens en tiempo de ejecución (cambian con el tema). */
 @theme inline {
+  --color-marco: var(--marco);
   --color-lienzo: var(--lienzo);
   --color-sup-1: var(--sup-1);
   --color-sup-2: var(--sup-2);
   --color-sup-3: var(--sup-3);
   --color-campo: var(--campo);
   --color-campo-hover: var(--campo-hover);
+  --color-campo-borde: var(--campo-borde);
+  --color-campo-borde-hover: var(--campo-borde-hover);
   --color-pulgar: var(--pulgar);
   --color-boton-2: var(--boton-2);
   --color-boton-2-hover: var(--boton-2-hover);
+  --color-boton-2-pulsado: var(--boton-2-pulsado);
+  --color-acento-relleno-pulsado: var(--acento-relleno-pulsado);
+  --color-rojo-relleno-pulsado: var(--rojo-relleno-pulsado);
+  --color-interruptor-carril: var(--interruptor-carril);
+  --color-contador-sobre-acento: var(--contador-sobre-acento);
   --color-carril: var(--carril);
   --color-carril-indicador: var(--carril-indicador);
   --color-interruptor-pulgar: var(--interruptor-pulgar);
   --color-interruptor-borde: var(--interruptor-borde);
   --color-lateral: var(--lateral);
+  --color-hoja-linea: var(--hoja-linea);
+  --color-tabla-cabecera: var(--tabla-cabecera);
+  --color-tira-activa: var(--tira-activa);
   --color-linea: var(--linea);
   --color-linea-fuerte: var(--linea-fuerte);
   --color-linea-hover: var(--linea-hover);
@@ -380,6 +846,7 @@
   --color-texto-4: var(--texto-4);
   --color-acento: var(--acento);
   --color-acento-fuerte: var(--acento-fuerte);
+  --color-acento-2: var(--acento-2);
   --color-acento-suave: var(--acento-suave);
   --color-acento-tenue: var(--acento-tenue);
   --color-acento-relleno: var(--acento-relleno);
@@ -403,6 +870,18 @@
   --color-lavado-3: var(--lavado-3);
   --color-esqueleto: var(--esqueleto);
   --color-oscurecer: var(--oscurecer);
+  --color-fondo-acento: var(--fondo-acento);
+  --color-fondo-vivo: var(--fondo-vivo);
+  --color-fondo-ambar: var(--fondo-ambar);
+  --color-fondo-rojo: var(--fondo-rojo);
+  --color-fondo-verde: var(--fondo-verde);
+  --color-fondo-gris: var(--fondo-gris);
+  --color-contorno-acento: var(--contorno-acento);
+  --color-contorno-vivo: var(--contorno-vivo);
+  --color-contorno-ambar: var(--contorno-ambar);
+  --color-contorno-rojo: var(--contorno-rojo);
+  --color-contorno-verde: var(--contorno-verde);
+  --color-contorno-gris: var(--contorno-gris);
   --color-lateral-texto-1: var(--lateral-texto-1);
   --color-lateral-texto-2: var(--lateral-texto-2);
   --color-lateral-texto-3: var(--lateral-texto-3);
@@ -411,6 +890,22 @@
   --color-lateral-activo: var(--lateral-activo);
   --color-lateral-acento: var(--lateral-acento);
   --color-lateral-contador: var(--lateral-contador);
+  --color-lateral-tarjeta: var(--lateral-tarjeta);
+  --color-grafica-1: var(--grafica-1);
+  --color-grafica-2: var(--grafica-2);
+  --color-grafica-3: var(--grafica-3);
+  --color-grafica-4: var(--grafica-4);
+  --color-grafica-5: var(--grafica-5);
+  --color-grafica-neutra: var(--grafica-neutra);
+  --color-grafica-barra: var(--grafica-barra);
+  --color-grafica-barra-tenue: var(--grafica-barra-tenue);
+  --color-grafica-rejilla: var(--grafica-rejilla);
+  --color-grafica-base: var(--grafica-base);
+  --color-grafica-eje: var(--grafica-eje);
+  --color-grafica-guia: var(--grafica-guia);
+  --color-grafica-columna: var(--grafica-columna);
+  --color-grafica-carril: var(--grafica-carril);
+  --color-ruta-pendiente: var(--ruta-pendiente);
 
   --radius-mini: var(--r-mini);
   --radius-elemento: var(--r-elemento);
@@ -418,6 +913,7 @@
   --radius-interno: var(--r-interno);
   --radius-tarjeta: var(--r-tarjeta);
   --radius-ventana: var(--r-ventana);
+  --radius-hoja: var(--r-hoja);
   --radius-pildora: var(--r-pildora);
 
   --shadow-tarjeta: var(--sombra-tarjeta);
@@ -425,12 +921,29 @@
   --shadow-control: var(--sombra-control);
   --shadow-carril-indicador: var(--sombra-carril-indicador);
   --shadow-boton-acento: var(--sombra-boton-acento);
+  --shadow-boton-primario: var(--sombra-boton-primario);
+  --shadow-campo: var(--sombra-campo);
+  --shadow-campo-reposo: var(--sombra-campo-reposo);
+  --shadow-campo-foco: var(--sombra-campo-foco);
+  --shadow-campo-error: var(--sombra-campo-error);
+  --shadow-boton-2: var(--sombra-boton-2);
+  --shadow-boton-2-pulsado: var(--sombra-boton-2-pulsado);
+  --shadow-boton-acento-pulsado: var(--sombra-boton-acento-pulsado);
+  --shadow-carril: var(--sombra-carril);
+  --shadow-pulgar: var(--sombra-pulgar);
+  --shadow-ventana: var(--sombra-ventana);
+  --shadow-hoja: var(--sombra-hoja);
+  --shadow-lateral-activo: var(--sombra-lateral-activo);
+  --shadow-lateral-tarjeta: var(--sombra-lateral-tarjeta);
+  --shadow-tira-activa: var(--sombra-tira-activa);
 
   --font-sans: var(--fuente-texto);
   --font-mono: var(--fuente-codigo);
 
   --ease-salida: var(--curva);
   --ease-media: var(--curva-media);
+  --ease-suave: var(--curva-suave);
+  --ease-resorte: var(--curva-resorte);
 
   --spacing-control: var(--alto-control);
   --spacing-control-compacto: var(--alto-control-compacto);

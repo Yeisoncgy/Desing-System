@@ -185,7 +185,7 @@ export function TiraCifras({
                       layoutId={idIndicador}
                       transition={RESORTE_INDICADOR}
                       aria-hidden
-                      className="absolute inset-0 rounded-interno bg-lavado-2 shadow-[inset_0_0_0_1px_var(--linea),inset_0_1px_0_var(--realce)]"
+                      className="absolute inset-0 rounded-interno bg-tira-activa shadow-[inset_0_0_0_1px_var(--contorno-acento),var(--sombra-tira-activa)]"
                     />
                   ) : null}
                   <span className="relative flex w-full min-w-0 flex-col items-start gap-1.5">

@@ -68,7 +68,7 @@ export function DialogoAlerta({
             }
           }}
           className={cn(
-            'flotante anim-ventana fixed top-1/2 left-1/2 z-50 flex w-(--ancho-dialogo) -translate-x-1/2 -translate-y-1/2',
+            'flotante shadow-ventana anim-ventana fixed top-1/2 left-1/2 z-50 flex w-(--ancho-dialogo) -translate-x-1/2 -translate-y-1/2',
             'flex-col rounded-ventana outline-none',
           )}
         >

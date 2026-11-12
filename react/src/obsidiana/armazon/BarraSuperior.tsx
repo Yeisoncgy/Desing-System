@@ -38,7 +38,7 @@ export function BarraSuperior({
   const Icono = destino?.icono;
 
   return (
-    <header className="relative z-10 grid h-(--alto-superior) flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 border-b border-linea pr-5 pl-8">
+    <header className="relative z-10 grid h-(--alto-superior) flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 pr-5 pl-8">
       <nav aria-label="Ubicación" className="flex min-w-0 items-center gap-1.5 text-cuerpo">
         <Enlace
           ruta={rutaInicio}
@@ -80,7 +80,7 @@ export function BarraSuperior({
         onClick={abrirPaleta}
         aria-label={`${textoBuscador} (Ctrl K)`}
         aria-keyshortcuts="Control+K"
-        className="group flex h-control w-95 items-center gap-2.5 rounded-control border border-linea bg-lavado pr-1.5 pl-2.5 text-texto-3 transition-[background-color,border-color,color] duration-(--t-hover) hover:border-linea-fuerte hover:bg-lavado-2 hover:text-texto-2"
+        className="group flex h-control w-95 items-center gap-2.5 rounded-control border border-linea-fuerte bg-campo pr-1.5 pl-2.5 text-texto-3 shadow-campo transition-[background-color,border-color,color] duration-(--t-hover) hover:border-linea-hover hover:bg-campo-hover hover:text-texto-2"
       >
         <IconoBuscar tamano={16} />
         <span className="flex-1 truncate text-left">{textoBuscador}</span>

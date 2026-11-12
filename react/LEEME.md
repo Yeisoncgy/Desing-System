@@ -22,7 +22,8 @@ La demo usa enrutado por hash (`#/pedidos`). Vistas: Panel (`#/`), Pedidos (`#/p
 ```
 src/
   estilos/
-    tokens.css      tokens de los dos temas + puente con Tailwind v4 (@theme)
+    tokens.css      tokens de los dos temas + puente con Tailwind v4 (@theme). GENERADO: se edita
+                    design-system/tokens/tokens.css y se ejecuta `node tokens/generar.mjs`
     base.css        Tailwind, fuentes, reglas globales, recetas (.superficie, .flotante, .filo-luz,
                     .esqueleto…), keyframes, aparición de flotantes y la tabla de datos
     iconos.css      microanimaciones del juego de iconos (copia de design-system/iconos/iconos.css)
@@ -82,7 +83,7 @@ El kit no usa alias de rutas: todas sus importaciones internas son relativas, as
      <body><div id="raiz"></div><script type="module" src="/src/main.tsx"></script></body>
    </html>
    ```
-5. **Punto de entrada.** Importa los estilos una vez y envuelve la app en `MotionConfig reducedMotion="user"`:
+5. **Punto de entrada.** Importa los estilos una vez y envuelve la app en `ProveedorMovimiento` (del kit; equivale a `MotionConfig reducedMotion="user"` y además respeta `data-movimiento="reducido"` en `<html>`) o, si prefieres, directamente en `MotionConfig`:
 
    ```tsx
    import './estilos/base.css';
@@ -130,7 +131,8 @@ const NAVEGACION = [
 </Armazon>
 ```
 
-- **Marca.** `completa` (unos 26 px de alto) para la barra desplegada y `simbolo` para la plegada. La barra lateral es oscura en los dos temas: usa `currentColor` (allí vale `--lateral-texto-1`) o las variables `--logo-tinta` y `--logo-acento`; dentro de la barra `--logo-tinta` pasa a `--lateral-logo-tinta`. La demo trae un ejemplo en `src/demo/Marca.tsx`.
+- **Colores del cliente.** `data-marca="promigas"` en `<html>` (ver `index.html`) activa su acento y su luz; quítalo para la marca neutra. Los logos están en `public/marcas/`.
+- **Marca.** `completa` (unos 26 px de alto) para la barra desplegada y `simbolo` para la plegada. En tema claro la barra lateral es clara por defecto (oscura con `data-lateral="oscura"` en `<html>`): usa `currentColor` (allí vale `--lateral-texto-1`) o las variables `--logo-tinta` y `--logo-acento`; dentro de la barra `--logo-tinta` pasa a `--lateral-logo-tinta`. La demo trae un ejemplo en `src/demo/Marca.tsx`.
 - **Navegación.** `'/'` solo se activa con la ruta exacta; el resto, también con subrutas. Los destinos que no van en la barra (ajustes, sistema) se pasan en `destinosExtra`: aparecen en la paleta y en la miga. `subnivel` añade un segundo nivel a la miga ("Informes › Ventas").
 - **Acciones de una pantalla en la paleta.** `useAccionesPaleta(acciones)` dentro de la pantalla (con un arreglo estable): aparecen en "Acciones" solo mientras está montada.
 - **Enlaces internos.** `<Enlace ruta="/pedidos">` dentro del armazón: un `<a href>` real que navega con tu enrutador.
@@ -174,8 +176,8 @@ Todos se importan desde `./obsidiana`. Ningún componente escribe colores o medi
 | Componente | Props principales | Ejemplo |
 |---|---|---|
 | `Pagina`, `EncabezadoPagina` | `titulo`, `subtitulo`, `acciones` | `<Pagina><EncabezadoPagina titulo="Pedidos" acciones={…} /></Pagina>` |
-| `Tarjeta`, `EncabezadoTarjeta`, `CuerpoTarjeta` | `Tarjeta`: `filo`, `interactiva`; `EncabezadoTarjeta`: `titulo`, `icono`, `meta`, `acciones`, `nivel` | `<Tarjeta><EncabezadoTarjeta titulo="Entregas" meta="45 envíos" /></Tarjeta>` |
-| `Cifra`, `MicroLinea` | `etiqueta`, `icono`, `valor`, `prefijo`, `unidad`, `formato`, `contexto`, `grafica`, `tamano` (`principal` 34 px, `secundaria` 20 px) | `<Cifra etiqueta="Por cobrar" valor={n} prefijo="USD" />` |
+| `Tarjeta`, `EncabezadoTarjeta`, `CuerpoTarjeta` | `Tarjeta`: `filo`, `interactiva` (una luz sigue al cursor por el canto); `EncabezadoTarjeta`: `titulo`, `icono`, `meta`, `acciones`, `nivel` | `<Tarjeta><EncabezadoTarjeta titulo="Entregas" meta="45 envíos" /></Tarjeta>` |
+| `Cifra`, `MicroLinea` | `etiqueta`, `icono`, `valor`, `prefijo`, `unidad`, `formato`, `contexto`, `grafica`, `tamano` (`principal` 36 px, `secundaria` 20 px) | `<Cifra etiqueta="Por cobrar" valor={n} prefijo="USD" />` |
 | `GrupoCifras` | `etiqueta`, hijos `<Cifra>` | `<GrupoCifras etiqueta="Resumen"><Cifra …/>…</GrupoCifras>` |
 | `TiraCifras` | `elementos` (`{ id, etiqueta, icono, valor, prefijo, unidad, secundario }`), `etiqueta`, `activo`, `onActivo` (filtra), `cargando`, `animar` | ver `demo/paginas/Pedidos.tsx` |
 | `PildoraEstado`, `definirEstados`, `ESTADOS_EJEMPLO` | `estado` (apariencia `{ forma, tono, etiqueta, corta }`) y `corta`, o `tono` + `forma` + texto; `pulso` | `<PildoraEstado estado={ESTADOS.pendiente} corta />` |
@@ -209,6 +211,7 @@ Todos se importan desde `./obsidiana`. Ningún componente escribe colores o medi
 - Sin tipografías serif, cursivas, títulos editoriales, emojis, mayúsculas decorativas ni degradados llamativos. Solo oraciones con mayúscula inicial.
 - Solo tokens: ningún color, radio, sombra o duración escrito a mano en un componente. Tailwind no trae su paleta (`--color-*: initial`): solo existen los colores de Obsidiana (`bg-sup-1`, `text-texto-2`, `border-linea`…).
 - La luz se usa con avaricia: el acento marca la acción principal, la selección y lo que está en curso.
-- Movimiento solo con `transform`, opacidad y trazos SVG, curva `cubic-bezier(0.16, 1, 0.3, 1)`, sin rebotes; el único bucle es el pulso de algo en curso. La paleta de comandos abre sin animación.
+- Tres planos: marco (`bg-marco`), hoja de trabajo (clase `hoja`) y tarjetas (`superficie`). Los campos usan `shadow-campo`, las ventanas `shadow-ventana`.
+- Movimiento solo con `transform`, opacidad y trazos SVG, curva `cubic-bezier(0.16, 1, 0.3, 1)`, salidas más rápidas que las entradas, sin rebotes; el único bucle es el pulso de algo en curso. La paleta de comandos abre sin animación.
 - Orden de una pantalla de trabajo: título y acciones, línea de contexto, tira de cifras, una barra de herramientas, tabla. Un valor vacío es "—" en `texto-3`.
 - Controles de 32 px (compactos 28), filas de 44 px, radios 8 / 12 / 14 / 18.

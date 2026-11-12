@@ -1,5 +1,5 @@
 import { cn } from '../lib/cn';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, PointerEvent, ReactNode } from 'react';
 
 /*
  * Tarjeta: la receta de superficie de Obsidiana (sup-1 + degradado vertical casi imperceptible +
@@ -13,14 +13,61 @@ export interface PropsTarjeta extends ComponentProps<'section'> {
   interactiva?: boolean;
 }
 
-export function Tarjeta({ className, filo, interactiva, ...props }: PropsTarjeta) {
+/*
+ * Luz que sigue al cursor por el canto de la tarjeta interactiva (receta .luz-cursor de base.css).
+ * La posición se escribe solo en esa tarjeta, como mucho una vez por fotograma; solo con puntero
+ * fino y sin movimiento reducido.
+ */
+function seguirCursor(e: PointerEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  if (
+    e.pointerType === 'touch' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.movimiento === 'reducido'
+  ) {
+    delete el.dataset.luz;
+    return;
+  }
+  const { clientX, clientY } = e;
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--ob-luz-x', `${Math.round(clientX - r.left + 1)}px`);
+    el.style.setProperty('--ob-luz-y', `${Math.round(clientY - r.top + 1)}px`);
+    el.dataset.luz = '';
+  });
+}
+
+export function Tarjeta({
+  className,
+  filo,
+  interactiva,
+  onPointerMove,
+  onPointerLeave,
+  ...props
+}: PropsTarjeta) {
   return (
     <section
       data-filo={filo ? 'encendido' : undefined}
+      onPointerMove={
+        interactiva
+          ? (e) => {
+              seguirCursor(e);
+              onPointerMove?.(e);
+            }
+          : onPointerMove
+      }
+      onPointerLeave={
+        interactiva
+          ? (e) => {
+              delete e.currentTarget.dataset.luz;
+              onPointerLeave?.(e);
+            }
+          : onPointerLeave
+      }
       className={cn(
         'superficie filo-luz relative min-w-0',
         interactiva &&
-          'transition-[border-color,background-color] duration-(--t-estado) ease-salida hover:border-linea-fuerte',
+          'luz-cursor transition-[border-color] duration-(--t-hover) ease-suave hover:border-linea-fuerte',
         className,
       )}
       {...props}

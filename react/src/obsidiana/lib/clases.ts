@@ -6,7 +6,7 @@
 /** Campo de texto y disparadores con aspecto de campo (selector, combobox, fecha). */
 export const CLASE_CAMPO = [
   'h-control w-full min-w-0 rounded-control border border-linea-fuerte bg-campo px-2.5',
-  'text-cuerpo text-texto-1 shadow-control',
+  'text-cuerpo text-texto-1 shadow-campo',
   'transition-[border-color,box-shadow,background-color] duration-(--t-hover) ease-salida',
   'hover:border-linea-hover hover:bg-campo-hover',
   'focus-visible:outline-none focus:outline-none focus-visible:border-acento focus-visible:ring-3 focus-visible:ring-acento-suave',

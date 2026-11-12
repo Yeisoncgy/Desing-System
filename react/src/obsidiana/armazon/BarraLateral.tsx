@@ -105,7 +105,7 @@ export function BarraLateral({
       aria-label="Navegación principal"
       data-plegada={plegada || undefined}
       className={cn(
-        'relative z-20 flex h-full min-h-0 flex-col border-r border-lateral-linea bg-lateral text-lateral-texto-2',
+        'relative z-20 flex h-full min-h-0 flex-col bg-lateral bg-(image:--lateral-luz) bg-no-repeat text-lateral-texto-2',
         '[--logo-tinta:var(--lateral-logo-tinta)] [--acento:var(--lateral-foco)]',
         plegada ? 'w-(--ancho-lateral-plegada) px-2.5' : 'w-(--ancho-lateral) px-3',
       )}
@@ -189,7 +189,7 @@ export function BarraLateral({
               </span>
             </Pista>
           ) : (
-            <div className="flex items-start gap-2.5 px-2.5 pb-1.5">
+            <div className="mb-1 flex items-start gap-2.5 rounded-control bg-lateral-tarjeta px-2.5 py-2 shadow-lateral-tarjeta">
               <IconoEstado tamano={16} className="mt-0.5 text-lateral-texto-3" />
               <div className="flex min-w-0 flex-col text-etiqueta">
                 <span className="font-medium text-lateral-texto-2">{estadoPie.titulo}</span>
@@ -283,7 +283,7 @@ function ElementoNav({
           'group relative flex flex-none items-center rounded-control font-medium',
           'transition-colors duration-(--t-hover)',
           activo
-            ? 'text-lateral-texto-1'
+            ? 'font-semibold text-lateral-texto-1'
             : 'text-lateral-texto-2 hover:bg-lateral-lavado hover:text-lateral-texto-1',
           plegada ? 'mx-auto h-11 w-11 flex-col justify-center gap-0.5' : 'h-8 gap-2.5 px-2.5',
         )}
@@ -292,9 +292,9 @@ function ElementoNav({
           <span
             ref={indicador}
             aria-hidden
-            className="absolute inset-0 rounded-control bg-lateral-activo shadow-[inset_0_1px_0_var(--lateral-realce)]"
+            className="absolute inset-0 rounded-control bg-lateral-activo shadow-lateral-activo"
           >
-            <span className="absolute top-2 bottom-2 -left-px w-0.5 rounded-pildora bg-lateral-acento shadow-(--resplandor-acento)" />
+            <span className="absolute top-2 bottom-2 -left-px w-0.5 rounded-pildora bg-(image:--filo-llama) shadow-(--resplandor-acento)" />
           </span>
         ) : null}
         <Icono

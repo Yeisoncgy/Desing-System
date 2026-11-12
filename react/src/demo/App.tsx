@@ -24,7 +24,7 @@ import {
   MenuSeparador,
 } from '../obsidiana';
 import { CLIENTES, esAbierto, ETIQUETA_ESTADO, PEDIDOS } from './datos';
-import { MarcaObsidiana, SimboloObsidiana } from './Marca';
+import { MarcaPromigas, SimboloPromigas } from './Marca';
 import { NoEncontrada, Provisional } from './paginas/Otras';
 import { Panel } from './paginas/Panel';
 import { Pedidos } from './paginas/Pedidos';
@@ -67,9 +67,9 @@ const NAVEGACION: readonly GrupoNavegacion[] = [
 ];
 
 const MARCA = {
-  nombre: 'Obsidiana',
-  completa: <MarcaObsidiana />,
-  simbolo: <SimboloObsidiana alto={26} titulo="Obsidiana" />,
+  nombre: 'Promigas',
+  completa: <MarcaPromigas />,
+  simbolo: <SimboloPromigas />,
 };
 
 const CONTADORES = {

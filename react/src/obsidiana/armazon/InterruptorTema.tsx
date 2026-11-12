@@ -23,7 +23,7 @@ export function InterruptorTema({ className }: { className?: string }) {
     <fieldset
       aria-label="Tema"
       className={cn(
-        'relative m-0 flex h-control items-center gap-0.5 rounded-control border border-linea bg-lavado p-0.5',
+        'relative m-0 flex h-control items-center gap-0.5 rounded-control border border-linea bg-carril p-0.5',
         className,
       )}
     >
@@ -48,7 +48,7 @@ export function InterruptorTema({ className }: { className?: string }) {
                 layoutId={`tema-pulgar-${grupo}`}
                 transition={RESORTE_INDICADOR}
                 aria-hidden
-                className="absolute inset-0 rounded-elemento border border-linea-fuerte bg-pulgar shadow-control"
+                className="absolute inset-0 rounded-elemento bg-carril-indicador shadow-carril-indicador"
               />
             ) : null}
             <motion.span

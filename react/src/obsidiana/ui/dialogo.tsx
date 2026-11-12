@@ -79,7 +79,7 @@ export function DialogoContenido({
           else onInteractOutside?.(e);
         }}
         className={cn(
-          'flotante anim-ventana fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-var(--spacing)*12)] w-(--ancho-dialogo)',
+          'flotante shadow-ventana anim-ventana fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-var(--spacing)*12)] w-(--ancho-dialogo)',
           '-translate-x-1/2 -translate-y-1/2 flex-col rounded-ventana outline-none',
           className,
         )}

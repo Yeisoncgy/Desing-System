@@ -58,7 +58,7 @@ export function PestanasLista({ className, ...props }: ComponentProps<typeof Tab
       className={cn(
         'relative flex items-center',
         ctx?.aspecto === 'pildora'
-          ? 'h-control gap-0.5 rounded-control border border-linea-fuerte bg-campo p-0.5'
+          ? 'h-control gap-0.5 rounded-control border border-linea bg-carril p-0.5'
           : 'h-10 gap-5 border-b border-linea',
         className,
       )}
@@ -98,8 +98,8 @@ export function Pestana({
           className={cn(
             'absolute',
             pildora
-              ? 'inset-0 rounded-elemento border border-linea-fuerte bg-pulgar shadow-control'
-              : '-bottom-px left-0 right-0 h-0.5 rounded-pildora bg-acento',
+              ? 'inset-0 rounded-elemento bg-carril-indicador shadow-carril-indicador'
+              : '-bottom-px left-0 right-0 h-0.5 rounded-pildora bg-(image:--filo-llama-h)',
           )}
         />
       ) : null}

@@ -134,7 +134,7 @@ export function Armazon({
         >
           Saltar al contenido
         </a>
-        <div ref={contenedor} className="flex h-full min-w-(--ancho-trabajo-min) bg-lienzo">
+        <div ref={contenedor} className="flex h-full min-w-(--ancho-trabajo-min) bg-marco">
           <BarraLateral
             marca={marca}
             navegacion={navegacion}
@@ -142,9 +142,8 @@ export function Armazon({
             estadoPie={estadoPie}
             accionesPie={accionesPie}
           />
-          <div className="relative flex min-w-0 flex-1 flex-col">
-            <div aria-hidden className="lienzo-luz pointer-events-none absolute inset-0" />
-            <div aria-hidden className="grano pointer-events-none absolute inset-0" />
+          {/* Marco (barra superior) y, debajo, la hoja de trabajo elevada sobre él. */}
+          <div className="relative flex min-w-0 flex-1 flex-col bg-marco">
             <BarraSuperior
               nombre={marca.nombre}
               rutaInicio={marca.ruta}
@@ -156,7 +155,7 @@ export function Armazon({
             <main
               id="contenido"
               tabIndex={-1}
-              className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none"
+              className="hoja relative min-h-0 flex-1 overflow-auto focus-visible:outline-none"
             >
               <TransicionVista clave={claveVista ?? rutaActual}>{children}</TransicionVista>
             </main>
