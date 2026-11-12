@@ -1,6 +1,6 @@
 # Obsidiana · sistema de diseño
 
-Sistema de diseño extraído de IBC CORE 2.0. Sirve para construir otras herramientas con exactamente el mismo estilo visual: interfaz oscura y profunda donde la luz se usa con avaricia, con un tema claro de barra lateral oscura. Nivel de referencia: Linear, Vercel, Raycast, Stripe, Ramp, Mercury.
+Sistema de diseño extraído de IBC CORE 2.0. Sirve para construir otras herramientas con exactamente el mismo estilo visual: interfaz por capas (marco, hoja de trabajo y tarjetas) donde la luz se usa con avaricia, con un tema oscuro y un tema claro igual de cuidados. Nivel de referencia: Linear, Vercel, Raycast, Stripe, Ramp, Mercury.
 
 Todo funciona sin red: fuentes, iconos y estilos son locales.
 
@@ -12,7 +12,7 @@ Abre `index.html` con doble clic. Es el catálogo vivo: tokens, tipografía, ico
 
 | Carpeta | Contenido |
 |---|---|
-| `tokens/` | `tokens.css` (variables CSS de los dos temas), `tailwind.css` (puente con Tailwind v4), `tokens.json` (formato Design Tokens) |
+| `tokens/` | `tokens.css` (variables CSS de los dos temas: la fuente), `tailwind.css` (puente con Tailwind v4), `tokens.json` (formato Design Tokens, generado) y `generar.mjs` (regenera el JSON y la copia de React) |
 | `fuentes/` | Inter Variable y Geist Mono Variable con su `fuentes.css` y licencias |
 | `css/` | `obsidiana.css` (punto de entrada), `base.css`, `movimiento.css` y un archivo por componente en `componentes/` |
 | `js/` | `obsidiana.js`: comportamientos en JavaScript puro, sin dependencias (`window.Obsidiana`, atributos `data-ob-*`) |
@@ -20,6 +20,7 @@ Abre `index.html` con doble clic. Es el catálogo vivo: tokens, tipografía, ico
 | `iconos/` | 158 iconos (135 con microanimación), glifos de estado e indicadores, en SVG suelto, sprite, JavaScript y React |
 | `ilustraciones/` | 12 ilustraciones de estado vacío, animadas una vez al entrar |
 | `react/` | Kit React 19 + Tailwind v4 con los componentes reales de IBC CORE 2.0 y una aplicación de muestra |
+| `marcas/` | Logos por cliente (hoy, Promigas en SVG). Los colores de cada cliente son una «marca» dentro de `tokens/tokens.css`, activada con `data-marca` |
 | `GUIA.md` | Principios, prohibiciones, tokens, tipografía, movimiento y patrones de pantalla |
 | `AGENTE.md` | Instrucciones para pegar en el `CLAUDE.md` de una herramienta nueva |
 
@@ -84,4 +85,6 @@ El sistema no lleva logo propio de ninguna empresa. La demo usa el nombre «Obsi
 ## Mantenimiento
 
 - Los iconos y las ilustraciones se editan en `iconos/fuente/` y se regeneran con `node iconos/fuente/generar.mjs` (ver `iconos/LEEME.md`).
-- Los valores de `tokens/tokens.css` son los de IBC CORE 2.0. Si cambian allí, se actualizan aquí y en `react/src/estilos/tokens.css`.
+- Los tokens se editan solo en `tokens/tokens.css` (y el puente en `tokens/tailwind.css`). Después, `node tokens/generar.mjs` actualiza `tokens/tokens.json` y `react/src/estilos/tokens.css`; esos dos no se editan a mano.
+- Un cliente nuevo es una marca nueva: copia los dos bloques de «Marcas (clientes)» en `tokens/tokens.css`, cambia nombre y valores, regenera y pon `data-marca="cliente"` en `<html>` (detalle en `GUIA.md`).
+- En tema claro la barra lateral es clara. Para la barra oscura de IBC CORE 2.0, añade `data-lateral="oscura"` a `<html>`.

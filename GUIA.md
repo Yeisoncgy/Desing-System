@@ -4,25 +4,31 @@ Qué es el estilo, de qué está hecho y cómo se arma una pantalla. Los valores
 
 ## Idea central
 
-**La luz es el material.** La interfaz es oscura y profunda, y la luz se usa con avaricia: una línea, un punto, un borde. Lo que brilla es lo que importa (algo en curso, la acción principal, un dato que cambió). Todo lo demás retrocede.
+**La luz es el material.** En los dos temas la interfaz se construye por capas y la luz se usa con avaricia: una línea, un punto, un borde. Lo que brilla es lo que importa (algo en curso, la acción principal, un dato que cambió). Todo lo demás retrocede.
+
+**Tres planos.** Toda pantalla tiene la misma profundidad, en oscuro y en claro:
+
+1. **Marco** (`--marco`): la barra lateral y la barra superior. Es el plano más bajo.
+2. **Hoja de trabajo** (`--lienzo`): el contenido. Se apoya sobre el marco con la esquina superior izquierda redondeada (`--r-hoja`), un borde fino (`--hoja-linea`) y la luz ambiental.
+3. **Tarjetas** (`--sup-1`): se despegan de la hoja con borde de un píxel y sombra en capas (`--sombra-tarjeta`). Los flotantes (`--sup-3`) van por encima con `--sombra-flotante` y las ventanas con `--sombra-ventana`.
 
 Seis rasgos sostienen el estilo:
 
-1. **Profundidad real.** Cuatro niveles de superficie, cada uno con un degradado vertical casi imperceptible, un borde de un píxel y un realce interior en el canto superior. El fondo lleva una luz ambiental muy tenue y un grano del 2 % para que no haya bandas.
+1. **Profundidad real.** Los tres planos de arriba, más el relieve de los controles: los botones sobresalen (`--sombra-control`, `--boton-brillo` en los rellenos) y los campos se hunden (`--sombra-campo`).
 2. **Tipografía con aire.** El interletraje se ajusta por tamaño y las cifras grandes se componen con cuidado: peso medio, unidades pequeñas y atenuadas, alineación por línea base.
-3. **Bordes vivos.** El elemento con foco, seleccionado o activo recibe un filo de luz en degradado (acento a transparente), nunca un borde plano de color.
+3. **Bordes vivos.** El elemento con foco, seleccionado o activo recibe un filo de luz en degradado (acento a transparente), nunca un borde plano de color. En tarjetas interactivas, una luz sigue al cursor por el canto.
 4. **Movimiento con intención.** Cada animación responde a una acción y muestra qué cambió.
 5. **Ningún dato cortado.** Las tablas no recortan columnas: desplazamiento horizontal con primera columna fija y sombra de borde.
 6. **Estados completos.** Cada control tiene reposo, hover, foco, activo, deshabilitado y cargando, en ambos temas.
 
-En tema claro, la barra lateral es claramente más oscura que el contenido. La pantalla no puede verse plana.
+El tema claro no es el oscuro invertido: tiene sus propios planos (marco gris acero, hoja casi blanca, tarjetas blancas), sus sombras y sus colores de estado. La pantalla no puede verse plana en ninguno de los dos.
 
 ## Prohibiciones
 
 Una sola infracción invalida la pantalla.
 
 - Tipografías serif, cursivas o itálicas, títulos de estilo editorial, fuentes de fantasía. `font-style: normal` en todo.
-- Emojis, clip-art, ilustraciones de caricatura, degradados llamativos, neón en exceso, sombras pesadas, bordes gruesos de color, glassmorphism gratuito, manchas decorativas.
+- Emojis, clip-art, ilustraciones de caricatura, degradados llamativos (el único degradado de color permitido es la llama del acento, ver más abajo), neón en exceso, sombras pesadas, bordes gruesos de color, glassmorphism gratuito, manchas decorativas.
 - Motivos decorativos figurativos. Los objetos del dominio se dibujan solo como geometría abstracta mínima.
 - Maquetación de marketing: secciones «hero», lemas, textos de relleno, saludos.
 - Títulos en mayúsculas con interletraje ancho como decoración.
@@ -36,70 +42,89 @@ Todos como variables CSS en `tokens/tokens.css`. `tokens/tailwind.css` los expon
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--lienzo` | `#06070A` | Fondo de la aplicación |
-| `--lienzo-luz` | `radial-gradient(1200px 520px at 50% -120px, rgba(76,141,255,0.09), transparent 70%)` | Luz ambiental superior, fija |
-| `--sup-1` | `#0B0D12` | Tarjetas y paneles |
-| `--sup-2` | `#10131A` | Elementos elevados dentro de una tarjeta, campos |
-| `--sup-3` | `#161A23` | Menús, ventanas, elementos flotantes |
-| `--lateral` | `#050609` | Barra lateral |
-| `--linea` | `rgba(255,255,255,0.06)` | Bordes y divisores |
-| `--linea-fuerte` | `rgba(255,255,255,0.11)` | Bordes de campos y de elementos flotantes |
-| `--realce` | `rgba(255,255,255,0.05)` | Realce interior del canto superior |
-| `--texto-1` | `#F2F4F8` | Texto principal |
-| `--texto-2` | `#A2AABA` | Texto secundario |
-| `--texto-3` | `#7A8294` | Texto terciario, etiquetas de columna (subido desde `#6C7485` para contraste AA) |
-| `--texto-4` | `#4A5160` | Separadores de miga, cifras de contexto muy atenuadas (nunca texto que haya que leer) |
-| `--acento` | `#4C8DFF` | Acción principal, selección, enlaces |
-| `--acento-fuerte` | `#6AA1FF` | Hover del acento |
-| `--acento-suave` | `rgba(76,141,255,0.14)` | Fondos de selección, anillo de foco |
-| `--vivo` | `#35D6C0` | Solo «en curso» |
-| `--ambar` | `#F2B34B` | Pendiente, por vencer |
-| `--rojo` | `#FF6B6B` | Vencido, error, acciones destructivas |
-| `--verde` | `#4ADE80` | Entregado, aprobado, correcto |
-| `--gris-estado` | `#7B8494` | Anulado, sin dato |
+| `--marco` | `#040507` | Marco: barra lateral y barra superior |
+| `--lienzo` | `#07080c` | Hoja de trabajo (fondo del contenido) |
+| `--lienzo-luz` | `radial-gradient( 1180px 500px at 50% -150px, rgba(86, 148, 255, 0.13), rgba(76, 141, 255, 0.035) 46%, transparent 72% )` | Luz ambiental superior de la hoja, fija |
+| `--sup-1` | `#0c0e13` | Tarjetas y paneles |
+| `--sup-2` | `#11141b` | Elementos dentro de una tarjeta |
+| `--sup-3` | `#171b24` | Menús, ventanas, elementos flotantes |
+| `--campo` | `#090b0f` | Fondo de campos de formulario |
+| `--tabla-cabecera` | `#0f1117` | Cabecera de tabla |
+| `--linea` | `rgba(255, 255, 255, 0.065)` | Bordes y divisores |
+| `--linea-fuerte` | `rgba(255, 255, 255, 0.12)` | Bordes de campos y de flotantes |
+| `--hoja-linea` | `rgba(255, 255, 255, 0.075)` | Borde de la hoja contra el marco |
+| `--realce` | `rgba(255, 255, 255, 0.06)` | Realce interior del canto superior |
+| `--texto-1` | `#f0f2f6` | Texto principal |
+| `--texto-2` | `#a6aebd` | Texto secundario |
+| `--texto-3` | `#7f8799` | Texto terciario, etiquetas de columna (AA medido) |
+| `--texto-4` | `#4d5463` | Separadores y adornos; nunca texto que haya que leer |
+| `--acento` | `#4c8dff` | Acción principal, selección, enlaces |
+| `--acento-relleno` | `#2f6be6` | Fondo del botón principal (texto blanco AA) |
+| `--acento-texto` | `#6aa1ff` | Enlaces y texto de acento |
+| `--acento-suave` | `rgba(76, 141, 255, 0.16)` | Anillo de foco de campos, fondos de selección |
+| `--tira-activa` | `rgba(76, 141, 255, 0.09)` | Cifra seleccionada en la tira |
+| `--vivo` | `#35d6c0` | Solo «en curso» |
+| `--ambar` | `#f2b34b` | Pendiente, por vencer |
+| `--rojo` | `#ff6b6b` | Vencido, error, destructivo |
+| `--verde` | `#4ade80` | Entregado, aprobado, correcto |
+| `--gris-estado` | `#7b8494` | Anulado, sin dato |
+| `--lateral` | `#040507` | Barra lateral |
+| `--lateral-activo` | `rgba(76, 141, 255, 0.1)` | Elemento activo de la barra lateral |
 
 ### Tema claro
 
-El contenido es claro y nítido; la barra lateral es oscura para dar contraste y conservar la identidad.
+Tres planos fríos: marco gris acero, hoja de trabajo casi blanca y tarjetas blancas. La barra lateral es **clara** y comparte plano con la barra superior; el elemento activo es una ficha blanca con sombra (`--sombra-lateral-activo`).
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--lienzo` | `#F1F3F7` | Fondo de la aplicación (gris frío, no blanco) |
-| `--lienzo-luz` | `radial-gradient(1200px 520px at 50% -120px, rgba(37,99,235,0.05), transparent 70%)` | Luz ambiental |
-| `--sup-1` | `#FFFFFF` | Tarjetas |
-| `--sup-2` | `#F6F7FA` | Campos, filas alternas, elementos dentro de tarjeta |
-| `--sup-3` | `#FFFFFF` | Flotantes (con sombra) |
-| `--lateral` | `#0C0F15` | Barra lateral **oscura** |
-| `--lateral-texto-1` / `-2` / `-3` | `#EEF0F4` / `#9AA2B1` / `#7A8291` | Texto dentro de la barra lateral (el terciario, subido desde `#666E7C` para contraste AA) |
-| `--lateral-linea` | `rgba(255,255,255,0.07)` | Divisores de la barra lateral |
-| `--linea` | `rgba(12,16,24,0.08)` | Bordes |
-| `--linea-fuerte` | `rgba(12,16,24,0.14)` | Bordes de campos |
-| `--texto-1` | `#0A0C10` | |
-| `--texto-2` | `#4A5262` | |
-| `--texto-3` | `#636B7C` | Subido desde `#7A8394` para contraste AA sobre `--sup-1` y `--sup-2` |
-| `--texto-4` | `#A3AAB6` | |
-| `--acento` | `#2563EB` | |
-| `--acento-fuerte` | `#1D4FD7` | |
-| `--acento-suave` | `rgba(37,99,235,0.10)` | |
-| `--vivo` | `#0B9484` | |
-| `--ambar` | `#B7791F` | |
-| `--rojo` | `#D43F3F` | |
-| `--verde` | `#1F9254` | |
-| `--gris-estado` | `#6B7384` | |
+| `--marco` | `#e9ebf0` | Marco: barra lateral y barra superior |
+| `--lienzo` | `#f5f6f9` | Hoja de trabajo (fondo del contenido) |
+| `--lienzo-luz` | `radial-gradient( 1180px 440px at 50% -150px, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.4) 46%, transparent 72% )` | Luz ambiental superior de la hoja, fija |
+| `--sup-1` | `#ffffff` | Tarjetas y paneles |
+| `--sup-2` | `#f6f7f9` | Elementos dentro de una tarjeta |
+| `--sup-3` | `#ffffff` | Menús, ventanas, elementos flotantes |
+| `--campo` | `#ffffff` | Fondo de campos de formulario |
+| `--tabla-cabecera` | `#f8f9fb` | Cabecera de tabla |
+| `--linea` | `rgba(15, 23, 40, 0.09)` | Bordes y divisores |
+| `--linea-fuerte` | `rgba(15, 23, 40, 0.17)` | Bordes de campos y de flotantes |
+| `--hoja-linea` | `rgba(15, 23, 40, 0.1)` | Borde de la hoja contra el marco |
+| `--realce` | `rgba(255, 255, 255, 0.9)` | Realce interior del canto superior |
+| `--texto-1` | `#0c0f16` | Texto principal |
+| `--texto-2` | `#414858` | Texto secundario |
+| `--texto-3` | `#5d6474` | Texto terciario, etiquetas de columna (AA medido) |
+| `--texto-4` | `#9aa1ad` | Separadores y adornos; nunca texto que haya que leer |
+| `--acento` | `#2563eb` | Acción principal, selección, enlaces |
+| `--acento-relleno` | `#2460e8` | Fondo del botón principal (texto blanco AA) |
+| `--acento-texto` | `#1b4fd0` | Enlaces y texto de acento |
+| `--acento-suave` | `rgba(37, 99, 235, 0.14)` | Anillo de foco de campos, fondos de selección |
+| `--tira-activa` | `#f1f5fe` | Cifra seleccionada en la tira |
+| `--vivo` | `#0d9488` | Solo «en curso» |
+| `--ambar` | `#c27a12` | Pendiente, por vencer |
+| `--rojo` | `#d92d2d` | Vencido, error, destructivo |
+| `--verde` | `#16924f` | Entregado, aprobado, correcto |
+| `--gris-estado` | `#6b7384` | Anulado, sin dato |
+| `--lateral` | `#e9ebf0` | Barra lateral |
+| `--lateral-activo` | `#ffffff` | Elemento activo de la barra lateral |
 
-La barra lateral lee siempre de los tokens `--lateral-*`, de modo que su tono se puede ajustar sin tocar componentes. En el tema oscuro esos tokens apuntan a los valores generales. Hay un segundo juego de valores (barra lateral gris azulado medio: fondo `#DFE4EC`, texto `#0A0C10` / `#4A5262` / `#636B7C`, línea `rgba(12,16,24,0.10)`) que se activa con `data-lateral="media"` en `<html>`.
+La barra lateral lee siempre de los tokens `--lateral-*` (texto `--lateral-texto-1` / `-2` / `-3`, línea, lavado, activo, acento, contador, foco), de modo que su tono se ajusta sin tocar componentes. En el tema oscuro esos tokens apuntan a los valores generales.
 
-En modo claro las tarjetas se separan del lienzo con sombra suave, no solo con borde: `0 1px 2px rgba(12,16,24,0.04), 0 8px 24px -12px rgba(12,16,24,0.10)`.
+**Barra lateral oscura en tema claro (opcional).** Con `data-lateral="oscura"` en `<html>` la barra vuelve a ser oscura (fondo `#0d1017`, texto `#eef0f4` / `#a0a8b7` / `#808898`), como en IBC CORE 2.0. La barra superior y la hoja no cambian.
+
+Los colores de estado tienen tres piezas: el color pleno (`--verde`) para glifos, el texto con contraste AA (`--verde-texto`) y, derivados, el fondo teñido (`--fondo-verde`, al `--tinte-estado`) y el contorno (`--contorno-verde`, al `--tinte-borde-estado`). Las gráficas usan su propia paleta (`--grafica-1` … `--grafica-5`, `--grafica-barra`, `--grafica-barra-tenue`, `--grafica-rejilla`).
+
+**Fuente única.** Los valores se editan solo en `tokens/tokens.css` (y el puente de Tailwind en `tokens/tailwind.css`). `node tokens/generar.mjs` regenera `tokens/tokens.json` y `react/src/estilos/tokens.css`; esos dos no se editan a mano.
 
 ### Superficies
 
-Receta de una tarjeta (tema oscuro): fondo `--sup-1` con `linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0))` encima; borde `1px solid var(--linea)`; `box-shadow: inset 0 1px 0 var(--realce)`; radio 14.
+Receta de una tarjeta: fondo `--sup-1` con `--sup-degradado` encima (en oscuro, un brillo que cae desde arriba; en claro, ninguno); borde `1px solid var(--linea)`; `box-shadow: var(--sombra-tarjeta)` (en oscuro, realce interior más sombra corta; en claro, tres capas suaves de sombra fría); radio 14.
 
-Flotantes (menús, ventanas, paleta): `--sup-3`, borde `--linea-fuerte`, sombra `0 24px 64px -16px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.3)` y el mismo realce interior. Un único desenfoque de fondo (6 px) detrás de las ventanas modales; en ningún otro sitio.
+Flotantes (menús, popovers, paleta): `--sup-3`, borde `--linea-fuerte` y `--sombra-flotante`. Ventanas, diálogos y cajón: lo mismo con `--sombra-ventana`, más profunda. Un único desenfoque de fondo (6 px) detrás de las ventanas modales; en ningún otro sitio.
 
-Filo de luz (foco de tarjeta, fila seleccionada, elemento activo): pseudo-elemento con `linear-gradient(135deg, var(--acento), transparent 60%)` recortado al borde con `mask-composite`, grosor 1 px.
+Controles: los botones sobresalen (`--sombra-control`; los rellenos llevan `--boton-brillo` y `--sombra-boton-acento`) y los campos se hunden (`--sombra-campo`). Los controles segmentados, las pestañas en píldora y el conmutador de tema comparten carril (`--carril`) e indicador (`--carril-indicador`, `--sombra-carril-indicador`).
 
-Grano: una textura SVG (`feTurbulence`) fija sobre el lienzo al 2 % de opacidad, `pointer-events: none`.
+Filo de luz (foco de tarjeta, fila seleccionada, elemento activo): pseudo-elemento con `linear-gradient(135deg, var(--acento), transparent 60%)` recortado al borde con `mask-composite`, grosor 1 px. En tarjetas interactivas, además, un degradado radial de `--luz-cursor` sigue al cursor por el canto (solo con ratón y sin movimiento reducido).
+
+Grano: `--grano` es un ruido fino de alfa muy baja que va como fondo de la hoja en el tema oscuro, para que la luz ambiental no haga bandas. En claro no hay grano.
 
 ### Tipografía
 
@@ -109,15 +134,18 @@ Grano: una textura SVG (`feTurbulence`) fija sobre el lienzo al 2 % de opacidad,
 
 | Rol | Tamaño / interlínea | Peso | Interletraje |
 |---|---|---|---|
-| Título de página | 22 / 28 | 600 | -0.018em |
-| Título de tarjeta | 14 / 20 | 600 | -0.006em |
-| Cifra principal | 34 / 38 | 550 | -0.028em |
-| Cifra secundaria | 20 / 26 | 600 | -0.02em |
+| Título de página | 24 / 32 | 640 | -0.024em |
+| Título de ventana | 17 / 24 | 620 | -0.014em |
+| Título de tarjeta | 14 / 20 | 600 | -0.008em |
+| Cifra principal | 36 / 40 | 560 | -0.034em |
+| Cifra secundaria | 20 / 26 | 600 | -0.022em |
 | Texto | 13 / 20 | 400 | 0 |
 | Texto destacado | 13 / 20 | 500 | 0 |
 | Etiqueta | 12 / 16 | 500 | 0.002em |
 | Etiqueta de columna | 11.5 / 16 | 500 | 0.01em, color `--texto-3` |
 | Código | 12.5 / 18 (mono) | 450 | 0 |
+
+Los valores exactos viven en los tokens `--txt-*`; el catálogo los muestra en vivo.
 
 Las unidades y monedas junto a una cifra grande ("USD", "t") van a 13 px en `--texto-3`, alineadas a la línea base de la cifra, nunca del mismo tamaño que ella.
 
@@ -130,31 +158,57 @@ Las unidades y monedas junto a una cifra grande ("USD", "t") van a 13 px en `--t
 
 ### Movimiento
 
-En React, con Motion (`motion/react`); en HTML, con `css/movimiento.css` y `js/obsidiana.js`. Solo `transform`, `opacity` y trazos SVG.
+En React, con Motion (`motion/react`) y las constantes de `obsidiana/lib/movimiento.ts`; en HTML, con `css/movimiento.css` y `js/obsidiana.js`. Las dos versiones usan los mismos tokens.
+
+Principios:
+
+1. Cada animación responde a una acción y dice qué cambió.
+2. Lo que se usa cientos de veces al día (paleta, hover de filas) responde al instante.
+3. Las entradas frenan (`--curva`); las salidas son más rápidas (`--t-salida`, 120 ms) y más pequeñas.
+4. Nada rebota ni se pasa de su sitio. Únicos bucles: el pulso de algo en curso, los esqueletos y el indicador de carga.
+5. Solo `transform`, `opacity`, trazos SVG y, en piezas pequeñas, un desenfoque de hasta 4 px. Nunca propiedades de maquetación ni `transition: all`.
+6. Toda la interfaz queda por debajo de 300 ms.
 
 | Uso | Especificación |
 |---|---|
-| Cambio de vista | Fundido cruzado con desplazamiento de 6 px, 180 ms, `cubic-bezier(0.16, 1, 0.3, 1)` |
-| Indicadores que se deslizan (navegación, pestañas, control segmentado) | `layoutId`, resorte `stiffness 420, damping 36` |
-| Ventana de detalle | Escala 0.98 a 1 con fundido, 220 ms; fondo que se oscurece y desenfoca 6 px |
-| Menús y popovers | Escala 0.97 a 1 desde su origen, 140 ms |
-| Entrada de listas | Escalonado de 24 ms por elemento, máximo 8 |
-| Cifras | `@number-flow/react`, 600 ms al entrar y al cambiar |
-| Trazos y rutas | `pathLength` de 0 a 1 en 900 ms con una luz que viaja una vez por el trazo |
+| Cambio de vista | La saliente se funde en 70 ms; la entrante sube 8 px con fundido en 150 ms (`--t-vista` 220 ms en total) |
+| Indicadores que se deslizan (navegación, pestañas, segmentado, tira) | `--curva-resorte`, 320 ms, sin rebote |
+| Ventana y diálogo | Escala 0.98 a 1 con fundido, 260 ms; salen a 0.99 en 120 ms; el fondo se oscurece y desenfoca 6 px |
+| Menús y popovers | Escala 0.97 a 1 desde su disparador, 160 ms; salen en 120 ms |
+| Entrada de listas | Escalonado de 24 ms por elemento, máximo 8, solo la primera vez |
+| Cifras | Rodillo de dígitos, 600 ms al entrar y al cambiar |
+| Trazos y rutas | De 0 a 1 en 700–900 ms con una luz que viaja una vez |
 | Hover | 120 ms |
+| Pulsar | Escala 0.97, 100 ms |
+| Foco | El anillo se posa en 160 ms (`--t-foco`) |
 | Guardar | El botón pasa de reposo a progreso a confirmado sin cambiar de tamaño |
+| Cambio de tema | Fundido cruzado de 260 ms |
 
-`MotionConfig reducedMotion="user"`. Sin sobreimpulso. Sin bucles, salvo el pulso de algo en curso (2,4 s, opacidad 0.5 a 1).
+Movimiento reducido (`prefers-reduced-motion` o `data-movimiento="reducido"` en `<html>`; en React, `MotionConfig reducedMotion="user"`): se conservan fundidos breves y se quitan desplazamientos, escalas, desenfoques, rodillos y bucles.
+
+## Acento de dos tonos y marcas de cliente
+
+**La llama.** El acento tiene dos tonos: el principal (`--acento`, azul) y un segundo tono de luz (`--acento-2`, cian). Juntos forman un degradado corto que se usa solo donde algo está activo o es la acción principal: el botón primario (`--boton-primario-fondo`), la barra del elemento activo y de la fila seleccionada (`--filo-llama`), el subrayado de la pestaña activa (`--filo-llama-h`) y el filo de luz (`--filo-luz`). `--acento-2` es solo luz: nunca lleva texto encima ni se usa como color de texto.
+
+**Tinta azul marino.** En el tema claro, líneas, lavados y sombras se tiñen de azul marino (`rgba(8, 27, 71, …)`) en lugar de gris neutro, y el texto principal es `#0b1330`. Es lo que evita el aspecto genérico de gris sobre blanco.
+
+**Una marca por cliente.** El sistema es el mismo para todos los clientes; lo que cambia es la marca: el acento, su segundo tono y la luz ambiental (unas veinte variables). Se activa con `data-marca="nombre"` en `<html>`. Sin ese atributo se ve la marca neutra de Obsidiana (azul y cian).
+
+- Las marcas viven en `tokens/tokens.css`, sección «Marcas (clientes)». Hoy existe `promigas` (azul marino `#00205C`, azul `#0b4cc2`, cian `#00B2E3` y una luz verde que recoge su logo).
+- Para un cliente nuevo: copia los dos bloques de una marca (tema oscuro y tema claro), cambia el nombre y los valores, y ejecuta `node tokens/generar.mjs`.
+- Reglas de una marca: texto blanco sobre `--acento-relleno` y `--acento-relleno-2` con contraste de 4.5 o más; `--acento-texto` con 4.5 o más sobre tarjeta; el bloque del tema claro redefine todo lo que define el del oscuro. Superficies, texto, colores de estado, medidas y movimiento no se tocan.
+- Los logos van en `marcas/<cliente>/`. El de Promigas está en SVG en cinco piezas: `promigas-logo` (apilado), `promigas-horizontal` (para barras y cabeceras), `promigas-simbolo` (solo las ondas), `promigas-letras`, y las variantes `-fondo-oscuro` con las letras claras. Las letras son vectoriales; las ondas conservan su sombreado original con contorno vectorial (nítidas hasta unos 1000 px de ancho).
 
 ## Armazón
 
-- **Barra lateral** de 232 px, plegable a 64 px con solo iconos y pistas. Arriba, la marca. Grupos con etiqueta pequeña. El elemento activo lleva fondo de acento atenuado, texto principal y una barra luminosa de 2 px a la izquierda; el indicador se desliza entre elementos. Los contadores son píldoras discretas a la derecha y siguen visibles como cifra pequeña con la barra plegada. El pie es para el estado y las acciones del sistema.
+- **Marco y hoja.** La barra lateral y la barra superior forman el marco (`--marco`); el contenido es la hoja (`--lienzo`), con la esquina superior izquierda redondeada y un borde fino. No hay línea entre la barra lateral y la barra superior.
+- **Barra lateral** de 232 px, plegable a 64 px con solo iconos y pistas. No es un plano liso: lleva una luz que cae desde la esquina de la marca y se apaga hacia abajo (`--lateral-luz`), y el estado del pie va en una ficha propia (`--lateral-tarjeta`, `--sombra-lateral-tarjeta`). Arriba, la marca. Grupos con etiqueta pequeña. El elemento activo lleva `--lateral-activo` (acento atenuado en oscuro, ficha blanca con sombra en claro), texto principal y una barra luminosa de 2 px a la izquierda; el indicador se desliza entre elementos. Los contadores son píldoras discretas a la derecha y siguen visibles como cifra pequeña con la barra plegada. El pie es para el estado y las acciones del sistema.
 - **Barra superior** de 56 px: miga de pan a la izquierda, buscador que abre la paleta de comandos con el atajo Ctrl K visible, acciones globales y conmutador de tema.
 - **Paleta de comandos** grande y centrada, con resultados agrupados, navegación por teclado y búsqueda sobre los datos en memoria. Sin término muestra navegación y acciones; con término, los datos van primero.
 
 ## Componentes clave
 
-- **Tabla de datos.** Encabezado fijo; etiquetas de columna en `--texto-3`; cifras a la derecha con numerales tabulares; hover de lavado tenue; fila seleccionada con filo de luz a la izquierda; primera columna fija con sombra de borde al desplazar; celdas vacías como «—» en `--texto-3`; pie con paginación y conteo. La flecha de orden aparece solo con orden activo, cursor o foco.
+- **Tabla de datos.** Encabezado fijo con fondo propio (`--tabla-cabecera`); etiquetas de columna en `--texto-3`; cifras a la derecha con numerales tabulares; hover de lavado tenue; fila seleccionada con filo de luz a la izquierda; primera columna fija con sombra de borde al desplazar; celdas vacías como «—» en `--texto-3`; pie con paginación y conteo. La flecha de orden aparece solo con orden activo, cursor o foco.
 - **Píldora de estado.** Glifo más etiqueta; cada estado tiene una forma distinta (anillo, medio círculo, rombo, círculo lleno, guion), de modo que se distingue sin depender del color.
 - **Cifra.** Etiqueta, valor con unidad, línea de contexto y, si aporta, una micrográfica. La moneda va delante y la unidad detrás, pequeñas y atenuadas. Las cifras de dinero se escriben completas con separadores.
 - **Ventana de detalle.** Centrada, 920 px, con carril de pestañas a la izquierda, resumen fijo y contenido a la derecha; pie con «Cancelar» y la acción principal; nace de la fila que se pulsó.
@@ -177,7 +231,7 @@ línea de contexto (conteo, alcance)
 ```
 
 - **Márgenes.** 32 px a los lados: el título de cada pantalla cae en la misma vertical.
-- **Tira de cifras.** Una sola superficie con 4 a 6 cifras en fila separadas por divisores interiores. Si filtra, cada cifra es un botón con `aria-pressed` y un indicador que se desliza a la activa. La cifra grande de 34 px queda para el panel.
+- **Tira de cifras.** Una sola superficie con 4 a 6 cifras en fila separadas por divisores interiores. Si filtra, cada cifra es un botón con `aria-pressed` y un indicador (`--tira-activa` con contorno de acento) que se desliza a la activa. La cifra grande de 36 px queda para el panel.
 - **Barra de herramientas única.** Una fila de 32 px: búsqueda (288 a 320 px), botón «Filtros» con contador, fichas activas, un solo «Limpiar» y, a la derecha, periodo, columnas y conteos. Exportar va en la cabecera.
 - **Acciones de la cabecera.** Secundarias a la izquierda, exportar como botón secundario o menú, y como mucho una acción primaria a la derecha.
 - **Estados.** Cargando: esqueletos. Vacío: estado vacío compacto dentro de la tarjeta de la tabla, con una acción («Limpiar filtros» si hay filtros). Error: estado vacío con texto que dice qué pasó y qué hacer.
