@@ -1,0 +1,279 @@
+<!doctype html>
+<!--
+  Obsidiana · plantilla de una herramienta.
+  Abre con doble clic. Para empezar la tuya: copia este archivo junto a la carpeta dist/ y cambia
+  «../dist/» por «dist/». Lo que hay que cambiar va marcado con ①②③④⑤.
+-->
+<html lang="es" data-theme="oscuro" data-marca="cliente">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Dice que la página ya trae sus dos temas: sin esto, Safari repinta el claro por su cuenta -->
+    <meta name="color-scheme" content="light dark">
+    <title>Mi herramienta</title>
+    <!-- El tema antes del primer pintado: la página nunca parpadea -->
+    <script>
+      try {
+        document.documentElement.setAttribute("data-theme", localStorage.getItem("obsidiana:tema") === "claro" ? "claro" : "oscuro");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../dist/obsidiana.css">
+    <style>
+      /* ① La marca: un color, el del logo. El Taller de marca del catálogo escribe este bloque. */
+      [data-marca="cliente"] {
+        --marca: #4884ba;
+      }
+    </style>
+    <script src="../dist/obsidiana.js" defer></script>
+  </head>
+  <body>
+    <a class="ob-saltar" href="#contenido">Saltar al contenido</a>
+
+    <div class="ob-app" data-ob-app>
+      <aside class="ob-lateral" aria-label="Navegación principal">
+        <div class="ob-lateral__marca">
+          <!-- ② El logo: un SVG de unos 20 px de alto. Con la barra plegada queda solo el símbolo. -->
+          <a class="ob-lateral__logo" href="#pedidos">
+            <span class="ob-lateral__simbolo" data-solo="plegada"><span data-icono="capas" data-tamano="20"></span></span>
+            <span class="ob-lateral__logo-texto">Mi herramienta</span>
+          </a>
+          <button type="button" class="ob-lateral__plegar" data-ob-plegar data-solo="desplegada" aria-label="Plegar barra lateral" data-ob-pista="Plegar" data-pista-atajo="Ctrl B" data-pista-lado="right"><span data-icono="lateral"></span></button>
+        </div>
+
+        <!-- ③ Las secciones: cada enlace abre la vista del mismo nombre -->
+        <nav class="ob-lateral__nav" aria-label="Secciones">
+          <div class="ob-lateral__grupo">
+            <a class="ob-lateral__enlace" href="#pedidos" data-ob-pista="Pedidos" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono" data-icono="inventario"></span><span class="ob-lateral__texto">Pedidos</span></a>
+            <a class="ob-lateral__enlace" href="#clientes" data-ob-pista="Clientes" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono" data-icono="usuarios"></span><span class="ob-lateral__texto">Clientes</span></a>
+          </div>
+          <div class="ob-lateral__grupo">
+            <span class="ob-lateral__separador" aria-hidden="true"></span>
+            <div class="ob-lateral__grupo-titulo">Sistema</div>
+            <a class="ob-lateral__enlace" href="#ajustes" data-ob-pista="Ajustes" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono" data-icono="ajustes"></span><span class="ob-lateral__texto">Ajustes</span></a>
+          </div>
+        </nav>
+
+        <div class="ob-lateral__pie">
+          <button type="button" class="ob-lateral__plegar" data-ob-plegar data-solo="plegada" aria-label="Desplegar barra lateral" data-ob-pista="Desplegar" data-pista-atajo="Ctrl B" data-pista-lado="right"><span data-icono="lateral"></span></button>
+        </div>
+      </aside>
+
+      <div class="ob-app__principal">
+        <header class="ob-superior">
+          <nav class="ob-miga" aria-label="Ubicación">
+            <ol>
+              <li><span class="ob-miga__actual" aria-current="page" data-ob-miga-actual>Pedidos</span></li>
+            </ol>
+          </nav>
+          <button type="button" class="ob-buscador" data-ob-paleta-abrir aria-label="Buscar o ir a… (Ctrl K)" aria-keyshortcuts="Control+K">
+            <span data-icono="buscar"></span>
+            <span class="ob-buscador__texto">Buscar o ir a…</span>
+            <span class="ob-buscador__atajo"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span>
+          </button>
+          <div class="ob-superior__acciones">
+            <div class="ob-tema" role="group" aria-label="Tema" data-ob-tema>
+              <button type="button" class="ob-tema__opcion" data-tema="claro" aria-label="Tema claro" data-ob-pista="Tema claro" data-pista-lado="bottom"><span data-icono="sol" data-tamano="14"></span></button>
+              <button type="button" class="ob-tema__opcion" data-tema="oscuro" aria-label="Tema oscuro" data-ob-pista="Tema oscuro" data-pista-lado="bottom"><span data-icono="luna" data-tamano="14"></span></button>
+            </div>
+          </div>
+        </header>
+
+        <main class="ob-app__contenido" id="contenido" tabindex="-1">
+          <div data-ob-vistas="Mi herramienta">
+            <!-- ④ Las pantallas. El orden siempre es el mismo: título y acciones, tira de cifras, tabla. -->
+            <div class="ob-pagina ob-pagina--llena" data-vista="pedidos" data-titulo="Pedidos">
+              <header class="ob-pagina__encabezado">
+                <div class="ob-pagina__titulos">
+                  <h1 class="ob-pagina__titulo">Pedidos</h1>
+                  <p class="ob-pagina__contexto" id="contexto"></p>
+                </div>
+                <div class="ob-pagina__acciones">
+                  <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono" data-icono="buscar"></span><input class="ob-entrada" type="search" placeholder="Pedido o cliente" aria-label="Buscar pedidos" id="buscar" data-ob-atajo="/"></div>
+                  <button type="button" class="ob-boton ob-boton--secundario" id="exportar" data-ob-atajo="E"><span data-icono="exportar"></span>Exportar</button>
+                  <button type="button" class="ob-boton ob-boton--primario" data-ob-abrir="nuevo" data-ob-atajo="N"><span data-icono="nuevo"></span>Nuevo pedido</button>
+                </div>
+              </header>
+              <div class="ob-pila">
+                <!-- Las cuentas las pone contar(), abajo -->
+                <div class="ob-tira" role="group" aria-label="Filtrar por estado" data-ob-tira id="tira" style="--columnas: 4">
+                  <button type="button" class="ob-tira__elemento" aria-pressed="true" data-valor=""><span class="ob-tira__etiqueta">Todos</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="0">0</span></span></button>
+                  <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="en-curso"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="cursor" style="--ob-glifo: var(--cursor)"></span>En curso</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="0">0</span></span></button>
+                  <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="pendiente"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="anillo" style="--ob-glifo: var(--ambar)"></span>Pendientes</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="0">0</span></span></button>
+                  <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="completado"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="lleno" style="--ob-glifo: var(--verde)"></span>Completados</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="0">0</span></span></button>
+                </div>
+
+                <!-- data-id es el nombre del dato en tu lista. data-suma pone el total debajo de su columna. -->
+                <div class="ob-tabla-marco" data-ob-tabla id="tabla">
+                  <div class="ob-tabla-desplazable">
+                    <table class="ob-tabla" aria-label="Pedidos">
+                      <colgroup><col style="width: 46px"><col style="width: 100px"><col><col style="width: 160px"><col style="width: 130px"><col style="width: 140px"></colgroup>
+                      <thead>
+                        <tr>
+                          <th scope="col" data-elegir></th>
+                          <th scope="col" data-id="id"><button type="button" class="ob-tabla__orden">Pedido</button></th>
+                          <th scope="col" data-id="cliente"><button type="button" class="ob-tabla__orden">Cliente</button></th>
+                          <th scope="col" data-id="estado"><button type="button" class="ob-tabla__orden">Estado</button></th>
+                          <th scope="col" data-id="valor" data-suma="USD" data-alineacion="derecha"><button type="button" class="ob-tabla__orden">Valor USD</button></th>
+                          <th scope="col" data-id="entrega"><button type="button" class="ob-tabla__orden">Entrega</button></th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                      <tfoot>
+                        <tr><td data-elegir></td><td colspan="2"><b data-ob-cuantas></b> pedidos</td><td></td><td data-alineacion="derecha" data-total></td><td></td></tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                  <div class="ob-lote" data-ob-lote hidden>
+                    <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" id="completar"><span data-icono="check"></span>Completar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ob-pagina" data-vista="clientes" data-titulo="Clientes" hidden>
+              <header class="ob-pagina__encabezado"><div class="ob-pagina__titulos"><h1 class="ob-pagina__titulo">Clientes</h1><p class="ob-pagina__contexto">Sin clientes todavía</p></div></header>
+              <div class="ob-tarjeta">
+                <div class="ob-vacio">
+                  <span class="ob-vacio__dibujo" data-ilustracion="primera-vez"></span>
+                  <div class="ob-vacio__textos"><p class="ob-vacio__titulo">Agrega el primer cliente</p><p class="ob-vacio__descripcion">Sus pedidos quedan juntos y se pueden buscar por su nombre.</p></div>
+                  <button type="button" class="ob-boton ob-boton--primario"><span data-icono="nuevo"></span>Nuevo cliente</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ob-pagina" data-vista="ajustes" data-titulo="Ajustes" hidden>
+              <header class="ob-pagina__encabezado"><div class="ob-pagina__titulos"><h1 class="ob-pagina__titulo">Ajustes</h1><p class="ob-pagina__contexto">Datos de la empresa</p></div></header>
+              <form class="ob-tarjeta" id="ajustes-forma" style="max-width: 640px">
+                <div class="ob-tarjeta__cuerpo">
+                  <div class="ob-formulario" style="--columnas: 2">
+                    <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="empresa">Empresa</label><input class="ob-entrada" id="empresa" value="Subproceso"></div>
+                    <div class="ob-campo"><label class="ob-etiqueta" for="moneda">Moneda</label><div class="ob-selector-caja"><select class="ob-selector" id="moneda" data-ob-selector><option>USD</option><option>COP</option><option>EUR</option></select></div></div>
+                    <div class="ob-campo"><label class="ob-etiqueta" for="plazo">Plazo de pago</label><div class="ob-numero" data-ob-numero><input class="ob-entrada" id="plazo" type="number" value="30" min="0" step="5"></div></div>
+                  </div>
+                </div>
+                <footer class="ob-tarjeta__pie"><div class="ob-acciones"><button type="submit" class="ob-boton ob-boton--primario ob-boton--sm" id="guardar" data-texto-cargando="Guardando" data-texto-listo="Guardado">Guardar</button></div></footer>
+              </form>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <form class="ob-dialogo" id="nuevo" novalidate hidden>
+      <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nuevo pedido</h2><p class="ob-dialogo__descripcion">Lo demás se llena después, desde la tabla.</p></div>
+      <div class="ob-dialogo__cuerpo">
+        <div class="ob-formulario" style="--columnas: 2">
+          <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="n-cliente">Cliente</label><input class="ob-entrada" id="n-cliente" required data-error="Falta el nombre del cliente" autocomplete="off"></div>
+          <div class="ob-campo"><label class="ob-etiqueta" for="n-valor">Valor USD</label><input class="ob-entrada" id="n-valor" autocomplete="off" placeholder="100 x 32,5" data-ob-cuentas></div>
+          <div class="ob-campo"><label class="ob-etiqueta" for="n-entrega">Entrega</label><div class="ob-fecha" data-ob-fecha id="n-fecha"><input class="ob-entrada" id="n-entrega" placeholder="dd/mm/aaaa"></div></div>
+        </div>
+      </div>
+      <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="submit" class="ob-boton ob-boton--primario">Crear pedido</button></div></div>
+    </form>
+
+    <script>
+      /* El comportamiento de las piezas ya viene en dist/obsidiana.js. Aquí va solo lo tuyo. */
+      document.addEventListener("DOMContentLoaded", () => {
+        const $ = (id) => document.getElementById(id);
+        const O = window.Obsidiana;
+        const { escapar, formatear, leerNumero, normalizar } = O.utilidades;
+
+        // ⑤ Tus datos, y tu servidor. enviar() hace de mentira lo que hará tu fetch(): tarda y contesta.
+        const ESTADOS = { pendiente: "Pendiente", "en-curso": "En curso", completado: "Completado" };
+        const pedidos = [
+          { id: "PE-105", cliente: "Lumen Andino", estado: "completado", valor: 17305, entrega: "2026-12-12" },
+          { id: "PE-104", cliente: "Brisa Textil", estado: "en-curso", valor: 12600, entrega: "2026-12-29" },
+          { id: "PE-103", cliente: "Arco Norte", estado: "pendiente", valor: 8940, entrega: "" },
+          { id: "PE-102", cliente: "Nordika", estado: "completado", valor: 21248, entrega: "2026-12-18" },
+          { id: "PE-101", cliente: "Altamira", estado: "en-curso", valor: 30168, entrega: "2026-12-23" }
+        ];
+        const enviar = () => new Promise((contesta) => setTimeout(contesta, 700));
+
+        // Un pedido, hecho fila
+        const dia = (iso) => (iso ? new Date(`${iso}T12:00`).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
+        const opciones = Object.entries(ESTADOS).map((e) => e.join(":")).join(",");
+        const fila = (p) => `
+          <tr data-fila data-id="${p.id}">
+            <td data-elegir></td>
+            <td data-codigo>${p.id}</td>
+            <td data-editable="texto">${escapar(p.cliente)}</td>
+            <td data-editable="estado" data-opciones="${opciones}"><span class="ob-estado" data-estado="${p.estado}"><span class="ob-glifo"></span>${ESTADOS[p.estado]}</span></td>
+            <td data-editable="numero" data-alineacion="derecha">${formatear(p.valor)}</td>
+            <td data-tono="secundario" data-valor="${p.entrega}">${dia(p.entrega)}</td>
+          </tr>`;
+        const pedidoDe = (fila) => pedidos.find((p) => p.id === fila.dataset.id);
+
+        const contar = () => {
+          const con = (estado) => pedidos.filter((p) => !estado || p.estado === estado).length;
+          $("tira").querySelectorAll("[data-valor]").forEach((b) => O.cifra(b.querySelector(".ob-tira__numero"), con(b.dataset.valor)));
+          $("contexto").textContent = `${con()} pedidos · ${con() - con("completado")} sin entregar`;
+        };
+        $("tabla").querySelector("tbody").innerHTML = pedidos.map(fila).join("");
+        O.tabla.actualizar("tabla");
+        contar();
+
+        // Buscar y filtrar por estado. Mientras se escribe, las filas no se mueven: distrae
+        let estado = "";
+        const filtrar = (quieta) => {
+          const texto = normalizar($("buscar").value);
+          O.tabla.filtrar("tabla", (f) => normalizar(f.textContent).includes(texto) && (!estado || pedidoDe(f).estado === estado), { quieta });
+        };
+        $("buscar").addEventListener("input", () => filtrar(true));
+        $("tira").addEventListener("ob:cambio", (e) => ((estado = e.detail.valor || ""), filtrar()));
+
+        // Editar una celda: con esperar(), ella misma cuenta si está subiendo, si quedó guardada o si falló
+        $("tabla").addEventListener("ob:editar", (e) => {
+          const { fila, columna, valor, opcion, esperar } = e.detail;
+          esperar(
+            enviar().then(() => {
+              pedidoDe(fila)[columna] = columna === "valor" ? leerNumero(valor) || 0 : opcion || valor;
+              contar();
+            })
+          );
+        });
+
+        // Varios a la vez: la luz recorre las filas y cada estado cambia cuando le llega
+        const pasarA = (estados) => {
+          estados.forEach((id, f) => (pedidoDe(f).estado = id));
+          O.tabla.onda("tabla", [...estados.keys()], (f) => O.estado(f.querySelector(".ob-estado"), estados.get(f), ESTADOS[estados.get(f)]));
+          contar();
+        };
+        $("completar").addEventListener("click", () => {
+          const { filas } = O.tabla.elegidas("tabla");
+          const antes = new Map(filas.map((f) => [f, pedidoDe(f).estado]));
+          pasarA(new Map(filas.map((f) => [f, "completado"])));
+          O.tabla.soltar("tabla");
+          O.aviso({ titulo: filas.length === 1 ? "1 pedido completado" : `${filas.length} pedidos completados`, tono: "exito", accion: { texto: "Deshacer", hacer: () => pasarA(antes) } });
+        });
+
+        // Crear: la fila cae arriba y la ventana se convierte en ella
+        const nuevo = $("nuevo");
+        nuevo.addEventListener("ob:abrir", () => (nuevo.reset(), O.fecha.fijar("n-fecha", "")));
+        nuevo.addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (!O.campo.revisar(nuevo)) return; // enseña lo que falta y lleva el foco al primero
+          const cliente = $("n-cliente").value.trim();
+          const numero = Math.max(...pedidos.map((p) => Number(p.id.slice(3)))) + 1;
+          const p = { id: `PE-${numero}`, cliente, estado: "pendiente", valor: leerNumero($("n-valor").value) || 0, entrega: $("n-fecha").dataset.valor || "" };
+          pedidos.unshift(p);
+          O.tabla.recibir("tabla", fila(p), { desde: nuevo });
+          contar();
+          enviar(p);
+        });
+
+        // Un trabajo largo sigue abajo mientras se hace otra cosa
+        $("exportar").addEventListener("click", (e) => {
+          const p = O.proceso({ titulo: `Exportando ${pedidos.length} pedidos`, desde: e.currentTarget, pasos: ["Reunir los datos", "Armar el archivo"] });
+          setTimeout(() => p.avanzar(), 900);
+          setTimeout(() => p.listo("Pedidos.xlsx"), 2000);
+        });
+
+        // El botón cuenta lo que va pasando
+        $("ajustes-forma").addEventListener("submit", (e) => {
+          e.preventDefault();
+          O.boton.guardar($("guardar"), enviar());
+        });
+      });
+    </script>
+  </body>
+</html>

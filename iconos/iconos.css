@@ -1,12 +1,12 @@
 /*
- * Obsidiana · iconos.css · v1.0.0
+ * Obsidiana · iconos.css · v2.0.0
  * Generado por iconos/fuente/generar.mjs. No editar a mano.
  *
  * Microanimaciones de los iconos al pasar el cursor. Cada elemento animado del icono lleva
  * style="animation: var(--ia-nombre, none)". Aquí las variables --ia-* solo se definen mientras
  * el cursor está sobre el control que contiene el icono (botón, enlace, opción de menú, pestaña
- * o cualquier elemento con .icono-vivo), así que cada animación corre una sola vez por hover.
- * .icono-reproducir fuerza la animación una vez (quítala y vuelve a ponerla para repetir).
+ * o cualquier elemento con .ob-icono-vivo), así que cada animación corre una sola vez por hover.
+ * .ob-icono-reproducir fuerza la animación una vez (quítala y vuelve a ponerla para repetir).
  * Con prefers-reduced-motion: reduce no se mueve nada; los indicadores giran más despacio.
  */
 
@@ -58,101 +58,102 @@
 @keyframes ob-aparecer { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------------------------------------------------------------- Disparadores */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(button, a, [role="menuitem"], [role="option"], [role="tab"], .icono-vivo):hover {
-    --ia-trazo-1: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-trazo-2: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
-    --ia-trazo-3: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
-    --ia-trazo-lento: ic-trazar 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-caer: ic-caer 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-subir: ic-subir 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-despegar: ic-despegar 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar: ic-empujar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-izq: ic-empujar-izq 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-arr: ic-empujar-arr 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-ab: ic-empujar-ab 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-salir: ic-salir 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-girar: ic-girar-cuarto 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-rayos: ic-rayos 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-inclinar: ic-inclinar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-inclinar-der: ic-inclinar-der 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-asomar: ic-asomar 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-navegar: ic-navegar 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-reloj: ic-reloj 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-reloj-atras: ic-reloj-atras 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-media-vuelta: ic-media-vuelta 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-barra-1: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-barra-2: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-    --ia-barra-3: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
-    --ia-ruta: ic-ruta 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-encoger-1: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-encoger-2: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-    --ia-encoger-3: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
-    --ia-encender: ic-encender 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-parpadear: ic-parpadear 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-levantar: ic-levantar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-presionar: ic-presionar 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-pulsar: ic-pulsar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-destello: ic-destello 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-aterrizar: ic-aterrizar 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-apilar: ic-apilar 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-voltear: ic-voltear 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-destellar: ic-destellar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-separar-izq: ic-separar-izq 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-separar-der: ic-separar-der 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-expandir: ic-expandir 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a, [role="menuitem"], [role="option"], [role="tab"], .ob-icono-vivo):hover {
+    --ia-trazo-1: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-trazo-2: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 90ms both;
+    --ia-trazo-3: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 180ms both;
+    --ia-trazo-lento: ic-trazar 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-caer: ic-caer 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-subir: ic-subir 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-despegar: ic-despegar 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-empujar: ic-empujar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-empujar-izq: ic-empujar-izq 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-empujar-arr: ic-empujar-arr 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-empujar-ab: ic-empujar-ab 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-salir: ic-salir 400ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-girar: ic-girar-cuarto 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-rayos: ic-rayos 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-inclinar: ic-inclinar 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-inclinar-der: ic-inclinar-der 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-asomar: ic-asomar 380ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-navegar: ic-navegar 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-reloj: ic-reloj 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-reloj-atras: ic-reloj-atras 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-media-vuelta: ic-media-vuelta 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-barra-1: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-barra-2: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 60ms both;
+    --ia-barra-3: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;
+    --ia-ruta: ic-ruta 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-encoger-1: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-encoger-2: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 60ms both;
+    --ia-encoger-3: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;
+    --ia-encender: ic-encender 380ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-parpadear: ic-parpadear 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-levantar: ic-levantar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-presionar: ic-presionar 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-pulsar: ic-pulsar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-destello: ic-destello 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-aterrizar: ic-aterrizar 460ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-apilar: ic-apilar 460ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-voltear: ic-voltear 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-destellar: ic-destellar 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-separar-izq: ic-separar-izq 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-separar-der: ic-separar-der 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    --ia-expandir: ic-expandir 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
   }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .icono-reproducir {
-    --ia-trazo-1: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-trazo-2: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
-    --ia-trazo-3: ic-trazar 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
-    --ia-trazo-lento: ic-trazar 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-caer: ic-caer 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-subir: ic-subir 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-despegar: ic-despegar 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar: ic-empujar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-izq: ic-empujar-izq 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-arr: ic-empujar-arr 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-empujar-ab: ic-empujar-ab 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-salir: ic-salir 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-girar: ic-girar-cuarto 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-rayos: ic-rayos 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-inclinar: ic-inclinar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-inclinar-der: ic-inclinar-der 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-asomar: ic-asomar 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-navegar: ic-navegar 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-reloj: ic-reloj 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-reloj-atras: ic-reloj-atras 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-media-vuelta: ic-media-vuelta 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-barra-1: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-barra-2: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-    --ia-barra-3: ic-barras 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
-    --ia-ruta: ic-ruta 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-encoger-1: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-encoger-2: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-    --ia-encoger-3: ic-encoger 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
-    --ia-encender: ic-encender 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-parpadear: ic-parpadear 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-levantar: ic-levantar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-presionar: ic-presionar 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-pulsar: ic-pulsar 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-destello: ic-destello 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-aterrizar: ic-aterrizar 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-apilar: ic-apilar 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-voltear: ic-voltear 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-destellar: ic-destellar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-separar-izq: ic-separar-izq 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-separar-der: ic-separar-der 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    --ia-expandir: ic-expandir 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
+.ob-icono-reproducir {
+  --ia-trazo-1: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-trazo-2: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 90ms both;
+  --ia-trazo-3: ic-trazar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 180ms both;
+  --ia-trazo-lento: ic-trazar 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-caer: ic-caer 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-subir: ic-subir 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-despegar: ic-despegar 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-empujar: ic-empujar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-empujar-izq: ic-empujar-izq 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-empujar-arr: ic-empujar-arr 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-empujar-ab: ic-empujar-ab 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-salir: ic-salir 400ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-girar: ic-girar-cuarto 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-rayos: ic-rayos 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-inclinar: ic-inclinar 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-inclinar-der: ic-inclinar-der 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-asomar: ic-asomar 380ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-navegar: ic-navegar 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-reloj: ic-reloj 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-reloj-atras: ic-reloj-atras 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-media-vuelta: ic-media-vuelta 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-barra-1: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-barra-2: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 60ms both;
+  --ia-barra-3: ic-barras 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;
+  --ia-ruta: ic-ruta 600ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-encoger-1: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-encoger-2: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 60ms both;
+  --ia-encoger-3: ic-encoger 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;
+  --ia-encender: ic-encender 380ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-parpadear: ic-parpadear 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-levantar: ic-levantar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-presionar: ic-presionar 360ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-pulsar: ic-pulsar 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-destello: ic-destello 520ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-aterrizar: ic-aterrizar 460ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-apilar: ic-apilar 460ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-voltear: ic-voltear 560ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-destellar: ic-destellar 480ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-separar-izq: ic-separar-izq 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-separar-der: ic-separar-der 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  --ia-expandir: ic-expandir 420ms var(--curva, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 
 /* ---------------------------------------------------------------- Movimiento reducido */
+/* data-movimiento="pleno" en <html> le gana a la preferencia del equipo */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-movimiento="pleno"]) .ob-icono [style*="--ia-"] {
+    animation: none !important;
+  }
+  :root:not([data-movimiento="pleno"]) {
     --ind-girar: ob-girar 1600ms linear infinite;
     --ind-pulso: none;
     --ind-aparecer: none;
@@ -161,3 +162,22 @@
     --ind-trazo-3: none;
   }
 }
+
+/* ---------------------------------------------------------------- Dibujos de pantallas vacías */
+.ob-ilustracion{overflow:visible}
+.ob-ilustracion .ob-il-sup{fill:var(--sup-2,rgba(128,136,152,.08));stroke:var(--linea-hover,rgba(128,136,152,.42));stroke-width:1}
+.ob-ilustracion .ob-il-frente{fill:var(--sup-1,rgba(128,136,152,.06));stroke:none}
+.ob-ilustracion .ob-il-hueco{fill:none;stroke:var(--linea-hover,rgba(128,136,152,.5));stroke-width:1.25;stroke-dasharray:4 4;stroke-linecap:round}
+.ob-ilustracion .ob-il-hueco-acento{fill:none;stroke:var(--cursor,#4884ba);stroke-width:1.25;stroke-dasharray:4 4;stroke-linecap:round}
+.ob-ilustracion .ob-il-linea{fill:none;stroke:var(--texto-3,#7a8294);stroke-opacity:.62;stroke-width:1.5;stroke-linejoin:round}
+.ob-ilustracion .ob-il-fina{fill:none;stroke:var(--linea-fuerte,rgba(128,136,152,.34));stroke-width:1;stroke-linecap:round}
+.ob-ilustracion .ob-il-acento{fill:none;stroke:var(--cursor,#4884ba);stroke-width:2.5}
+.ob-ilustracion .ob-il-acento-suave{fill:none;stroke:none}
+.ob-ilustracion .ob-il-punto-acento{fill:var(--cursor,#4884ba);stroke:none}
+.ob-ilustracion .ob-il-rojo{fill:none;stroke:var(--rojo,#e5655c);stroke-width:2}
+.ob-ilustracion .ob-il-punto-rojo{fill:var(--rojo,#e5655c);stroke:none}
+.ob-ilustracion .ob-il-t{stroke-dasharray:1;animation:ob-il-trazar 760ms cubic-bezier(0.16, 1, 0.3, 1) var(--d,0ms) backwards}
+.ob-ilustracion .ob-il-a{animation:ob-il-aparecer 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--d,0ms) backwards}
+@keyframes ob-il-trazar{from{stroke-dashoffset:1;opacity:0}12%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes ob-il-aparecer{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-movimiento=pleno]) .ob-ilustracion :is(.ob-il-t,.ob-il-a){animation:none}}

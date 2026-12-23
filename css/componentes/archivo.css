@@ -1,7 +1,7 @@
 /*
  * Obsidiana · carga de archivo con zona de arrastre.
  *
- *   <label class="ob-archivo" data-ob-archivo>
+ *   <label class="ob-archivo" data-ob-archivo data-tope="20">      (el tope, en MB; los tipos, en accept)
  *     <input type="file" class="ob-solo-lector" accept=".xlsx,.csv" multiple>
  *     <span class="ob-archivo__icono" data-icono="subir" data-tamano="20"></span>
  *     <span class="ob-archivo__titulo">Arrastra el archivo aquí o <span class="ob-archivo__enlace">elígelo</span></span>
@@ -9,6 +9,8 @@
  *   </label>
  *   <ul class="ob-archivo__lista"></ul>   (el JS la rellena con los archivos elegidos)
  *
+ * La zona es un hueco en la superficie: ahí se deja caer algo. Al arrastrar encima, el fondo se
+ * ilumina y la pieza del centro sube a recibirlo.
  * Estados: data-estado="arrastrando" (el JS lo pone al arrastrar encima), :focus-within,
  * aria-invalid="true" en el input. Evento "ob:archivos" con detail.archivos.
  */
@@ -19,24 +21,25 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 148px;
+  min-height: 156px;
   padding: var(--esp-6);
   border: 1px dashed var(--linea-hover);
   border-radius: var(--r-interno);
-  background: var(--lavado);
+  background: var(--campo);
+  box-shadow: var(--sombra-hundido);
   text-align: center;
   cursor: pointer;
   transition:
-    border-color var(--t-hover) ease,
-    background-color var(--t-hover) ease;
+    border-color var(--t-hover) var(--curva-suave),
+    background-color var(--t-hover) var(--curva-suave);
 }
 .ob-archivo:hover {
   border-color: var(--texto-3);
-  background: var(--lavado-2);
+  background: var(--campo-hover);
 }
 .ob-archivo:has(input:focus-visible) {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: var(--foco-separacion);
 }
 .ob-archivo[data-estado="arrastrando"] {
   border-style: solid;
@@ -47,28 +50,36 @@
   border-color: var(--rojo);
 }
 .ob-archivo__icono {
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   margin-bottom: var(--esp-1);
   place-items: center;
-  border: 1px solid var(--linea);
   border-radius: var(--r-interno);
-  background: var(--sup-2);
   color: var(--texto-2);
-  box-shadow: var(--sombra-control);
-  transition: transform var(--t-estado) var(--curva);
+  box-shadow: var(--sombra-tecla);
+  transition:
+    translate var(--t-morfo) var(--curva-morfo),
+    box-shadow var(--t-estado) var(--curva),
+    color var(--t-hover) var(--curva-suave);
 }
 .ob-archivo[data-estado="arrastrando"] .ob-archivo__icono {
-  color: var(--acento);
-  transform: translateY(-3px);
+  color: var(--acento-texto);
+  translate: 0 -8px;
+  box-shadow: var(--sombra-flotante);
 }
 .ob-archivo__titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-archivo__enlace {
   color: var(--acento-texto);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .ob-archivo__ayuda {
   font-size: var(--txt-etiqueta);
@@ -85,15 +96,14 @@
   display: none;
 }
 .ob-archivo__elemento {
+  --cara: var(--sup-2);
   display: flex;
   align-items: center;
   gap: var(--esp-2-5);
-  height: 40px;
+  min-height: 42px;
   padding: 0 var(--esp-1) 0 var(--esp-3);
-  border: 1px solid var(--linea);
   border-radius: var(--r-control);
-  background: var(--sup-2);
-  animation: ob-entrar-corto 220ms var(--curva) both;
+  animation: ob-entrar-corto var(--t-estado) var(--curva) backwards;
 }
 .ob-archivo__elemento > :first-child {
   color: var(--texto-3);
@@ -103,7 +113,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .ob-archivo__peso {
   margin-left: auto;

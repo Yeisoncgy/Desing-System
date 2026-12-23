@@ -1,0 +1,229 @@
+/* ---------- Fluidez ---------- */
+.cat-flu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+}
+.cat-flu__avisos {
+  display: grid;
+  gap: var(--esp-2);
+}
+.cat-flu__avisos:empty {
+  display: none;
+}
+.cat-flu__tabla td {
+  height: 40px;
+}
+.cat-flu__escena {
+  font-weight: var(--peso-medio);
+}
+.cat-flu__tabla [data-tarde] {
+  color: var(--ambar-texto);
+  font-weight: var(--peso-fuerte);
+}
+.cat-flu__tabla col:nth-child(1) {
+  width: 108px;
+}
+.cat-flu__tabla col:is(:nth-child(3), :nth-child(5)) {
+  width: 80px;
+}
+.cat-flu__tabla col:nth-child(4) {
+  width: 86px;
+}
+.cat-flu__tabla col:nth-child(6) {
+  width: clamp(200px, 23%, 340px);
+}
+.cat-flu__tira {
+  width: 100%;
+  height: 26px;
+}
+.cat-flu__abajo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-top: var(--esp-6);
+}
+.cat-flu__lado {
+  display: grid;
+  align-content: space-between;
+  gap: var(--esp-4);
+}
+.cat-flu dt > .ob-estado {
+  vertical-align: middle;
+}
+.cat-flu__efectos {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-4);
+}
+.cat-flu__informe {
+  margin: 0;
+  padding: var(--esp-4) var(--esp-4-5);
+  overflow-x: auto;
+  background-color: var(--ob-superficie);
+  border-radius: 0 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px);
+  font-family: var(--fuente-codigo);
+  font-size: var(--txt-codigo);
+  line-height: 20px;
+  color: var(--texto-2);
+}
+
+/* En alto contraste las tiras conservan sus colores: el número ya va escrito al lado */
+@media (forced-colors: active) {
+  .cat-flu canvas,
+  .cat-flu-banco__pie canvas {
+    forced-color-adjust: none;
+  }
+}
+
+/* El banco: una ventana casi del tamaño de la pantalla. Detrás no se desenfoca nada, o se mediría a sí mismo */
+.cat-flu-banco {
+  width: calc(100vw - 48px);
+  height: calc(100dvh - 48px);
+  max-height: none;
+}
+.ob-velo:has(+ .cat-flu-banco) {
+  background: var(--oscurecer-denso);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.cat-flu-banco__escena {
+  flex: 1;
+  min-height: 0;
+  padding: var(--esp-6);
+  pointer-events: none;
+}
+.cat-flu-banco__espera {
+  max-width: 40ch;
+  font-size: 19px;
+  line-height: 28px;
+  color: var(--texto-2);
+}
+.cat-flu-banco__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--esp-4);
+  height: 100%;
+}
+.cat-flu-banco__grafica {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.cat-flu-banco__grafica > .ob-grafica {
+  height: 100%;
+}
+.cat-flu-banco__buscar {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: clip;
+}
+.cat-flu-banco__buscar > p {
+  margin: var(--esp-3) 0;
+}
+/* Al pie, las nueve: la que corre lleva el guion; las que ya pasaron, su tira de cuadros */
+.cat-flu-banco__pie {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--esp-4);
+  padding: var(--esp-3) var(--esp-6) var(--esp-4);
+  border-top: 1px solid var(--linea);
+}
+.cat-flu-banco__pie li {
+  display: grid;
+  gap: var(--esp-1-5);
+  color: var(--texto-3);
+}
+.cat-flu-banco__pie [data-paso] {
+  color: var(--texto-1);
+}
+.cat-flu-banco__pie span::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.07em;
+  background: var(--cursor);
+  opacity: 0;
+}
+.cat-flu-banco__pie [data-paso="va"] span::after {
+  opacity: 1;
+}
+.cat-flu-banco__pie canvas {
+  width: 100%;
+  height: 20px;
+  opacity: 0;
+}
+.cat-flu-banco__pie [data-paso="hecho"] canvas {
+  opacity: 1;
+}
+
+/* A media pantalla la explicación se lee entera; la tira de cuadros cede el ancho */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .cat-flu__tabla.ob-tabla {
+    table-layout: fixed;
+  }
+  .cat-flu__tabla col:nth-child(2) {
+    width: 320px;
+  }
+  .cat-flu__tabla col:nth-child(6) {
+    width: auto;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .cat-flu__tabla :is(col, th, td):nth-child(3) {
+    display: none;
+  }
+  .cat-flu__tabla col:nth-child(1) {
+    width: 94px;
+  }
+  .cat-flu__tabla col:nth-child(2) {
+    width: 312px;
+  }
+}
+@media (max-width: 900px) {
+  .cat-flu__abajo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cat-flu__tabla [data-ancho] {
+    display: none;
+  }
+  .cat-flu__tabla.ob-tabla {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .cat-flu__tabla col:nth-child(1) {
+    width: 94px;
+  }
+  .cat-flu__tabla col:nth-child(4) {
+    width: 80px;
+  }
+  .cat-flu__tabla col:nth-child(5) {
+    width: 78px;
+  }
+  .cat-flu__tabla col:nth-child(6) {
+    width: auto;
+  }
+  .cat-flu__tabla th:last-child {
+    font-size: 0;
+  }
+}
+@media (max-width: 640px) {
+  .cat-flu-banco {
+    width: 100%;
+  }
+  .cat-flu-banco__tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cat-flu-banco__pie {
+    gap: var(--esp-1);
+    padding-inline: var(--esp-4);
+  }
+  .cat-flu-banco__pie span {
+    display: none;
+  }
+}

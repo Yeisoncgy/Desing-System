@@ -1,0 +1,89 @@
+<!--{ "id": "estados", "titulo": "Estados", "grupo": "Piezas", "icono": "etiqueta", "claves": "estado insignia contador ficha avatar persona conectado tecla vacio codigo", "contexto": "Cada estado tiene su forma, su color y su palabra. En blanco y negro también se entiende" }-->
+<muestra titulo="Los seis estados" ancha texto="La forma lo dice primero y el color lo confirma. Quita el color: los seis se siguen distinguiendo." escena="tarjeta seis">
+  <span class="ob-estado" data-estado="pendiente" data-cat-rotulo="Nadie lo ha empezado"><span class="ob-glifo"></span>Pendiente</span>
+  <span class="ob-estado" data-estado="en-proceso" data-cat-rotulo="Se está preparando"><span class="ob-glifo"></span>En proceso</span>
+  <span class="ob-estado" data-estado="en-curso" data-vivo data-cat-rotulo="Está pasando ahora"><span class="ob-glifo"></span>En curso</span>
+  <span class="ob-estado" data-estado="completado" data-cat-rotulo="Ya se entregó"><span class="ob-glifo"></span>Completado</span>
+  <span class="ob-estado" data-estado="vencido" data-cat-rotulo="Se pasó de la fecha"><span class="ob-glifo"></span>Vencido</span>
+  <span class="ob-estado" data-estado="anulado" data-cat-rotulo="Ya no va"><span class="ob-glifo"></span>Anulado</span>
+</muestra>
+<muestra titulo="Cuando cambia" media texto="La forma vieja se aplasta hasta ser el guion y de ese guion se levanta la nueva." escena="tarjeta pie">
+  <span class="ob-estado" data-estado="en-curso" id="es-pedido"><span class="ob-glifo"></span>En curso</span>
+  <guion>
+// Cambian juntas la forma, el color y la palabra
+Obsidiana.estado("es-pedido", "completado", "Completado");
+  </guion>
+</muestra>
+<muestra titulo="En una lista" media texto="Sin caja. En una tabla de cincuenta filas, cincuenta cajas de color son ruido." escena="tarjeta pie">
+  <div class="ob-lista ob-lista--lineas">
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Altamira</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></div></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Nordika</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></div></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Brisa Textil</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></div></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Lumen Andino</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="en-proceso"><span class="ob-glifo"></span>En proceso</span></div></div>
+  </div>
+</muestra>
+<muestra titulo="Insignias y contadores" media texto="Un dato corto al lado de un nombre. Hay ocho tonos y casi siempre basta el gris." escena="tarjeta rotulos">
+  <span class="ob-insignia" data-cat-rotulo="Neutro|Todavía no sale">Borrador</span>
+  <span class="ob-insignia" data-tono="acento" data-cat-rotulo="Acento|Llegó hoy">Nuevo</span>
+  <span class="ob-insignia" data-tono="ambar" data-cat-rotulo="Ámbar|Pide atención">Vence hoy</span>
+  <span class="ob-insignia" data-tono="borde" data-cat-rotulo="Borde|Un dato, no un aviso">v2.0</span>
+  <span class="ob-contador" data-cat-rotulo="Contador|Falta por ver">3</span>
+  <span class="ob-contador ob-contador--suave" data-cat-rotulo="Contador suave|Cuántos hay">128</span>
+</muestra>
+<muestra titulo="Fichas" media texto="Lo que está filtrando la pantalla. Se quitan una por una, y la cuenta cambia con ellas." escena="tarjeta pie">
+  <div class="ob-acciones">
+    <span class="ob-ficha"><span class="ob-ficha__categoria">Cliente</span><span class="ob-ficha__valor">Altamira</span><button type="button" class="ob-ficha__cerrar" aria-label="Quitar filtro Cliente">{i:cerrar:12}</button></span>
+    <span class="ob-ficha"><span class="ob-ficha__categoria">Estado</span><span class="ob-ficha__valor">En curso y 2 más</span><button type="button" class="ob-ficha__cerrar" aria-label="Quitar filtro Estado">{i:cerrar:12}</button></span>
+  </div>
+  <guion>
+document.querySelectorAll(".ob-ficha__cerrar").forEach((x) =>
+  x.addEventListener("click", () => {
+    const [ficha, caja] = [x.closest(".ob-ficha"), x.closest(".ob-acciones")];
+    Obsidiana.movimiento.deslizar([...caja.children].filter((f) => f !== ficha), () => ficha.remove());
+  })
+);
+  </guion>
+</muestra>
+<muestra titulo="Personas y empresas" media texto="Las personas en círculo, las empresas en cuadro. Tres tamaños: 40, 28 y 24." escena="tarjeta col justa">
+  <div class="ob-lista">
+    <div class="ob-lista__elemento"><span class="ob-avatar-caja"><span class="ob-avatar ob-avatar--lg">AN</span><span class="ob-avatar__estado" role="img" aria-label="Conectada"></span></span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Ana Navarro</p><p class="ob-lista__subtitulo">Lleva 14 pedidos</p></div></div>
+    <div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--lg ob-avatar--empresa" data-tono="1">AL</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Altamira</p><p class="ob-lista__subtitulo">5 pedidos en diciembre</p></div><div class="ob-lista__fin"><span class="ob-avatares" role="img" aria-label="La siguen Bruno, Carla y 2 más"><span class="ob-avatar" data-tono="2">BS</span><span class="ob-avatar" data-tono="3">CR</span><span class="ob-avatar" data-tono="5">+2</span></span></div></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Responsable</p></div><div class="ob-lista__fin"><span class="ob-avatar ob-avatar--sm" data-tono="2" aria-hidden="true">BS</span>Bruno Salas</div></div>
+  </div>
+</muestra>
+<muestra titulo="Teclas" media texto="Estas cuatro funcionan en todo el catálogo. En un Mac, Ctrl se lee ⌘." escena="tarjeta col justa">
+  <div class="ob-lista">
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo">Buscar o ir a</div><span class="ob-teclas"><kbd class="ob-tecla" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla">K</kbd></span></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo">Plegar la barra lateral</div><span class="ob-teclas"><kbd class="ob-tecla" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla">B</kbd></span></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo">Todas las teclas</div><kbd class="ob-tecla">?</kbd></div>
+    <div class="ob-lista__elemento"><div class="ob-lista__cuerpo">Cerrar lo que está encima</div><kbd class="ob-tecla">Esc</kbd></div>
+  </div>
+</muestra>
+<muestra titulo="Todavía no hay nada" media texto="El dibujo se traza una vez y el título termina en el cursor: aquí empieza lo que viene." escena="tarjeta centro justa">
+  <div class="ob-vacio ob-vacio--compacto">
+    <span class="ob-vacio__dibujo" data-ilustracion="sin-datos"></span>
+    <div class="ob-vacio__textos"><p class="ob-vacio__titulo">Aún no hay pedidos</p><p class="ob-vacio__descripcion">Importa un archivo o crea el primero.</p></div>
+    <div class="ob-vacio__accion"><button type="button" class="ob-boton ob-boton--primario" data-texto-cargando="Importando" data-texto-listo="Importado" data-cat-guardar>{i:importar}Importar archivo</button></div>
+  </div>
+</muestra>
+<muestra titulo="Código" media texto="En línea, o en un bloque que se pliega y se copia." escena="libre">
+  <p>La referencia viaja en <code class="ob-codigo-linea">pedido.referencia</code> y nunca cambia.</p>
+  <details class="ob-bloque-codigo" open>
+    <summary class="ob-bloque-codigo__cabeza"><span class="ob-bloque-codigo__chevron" data-icono="chevron-derecha" data-tamano="14"></span>Respuesta<button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm ob-bloque-codigo__copiar" data-ob-copiar>Copiar</button></summary>
+    <pre class="ob-bloque-codigo__pre" tabindex="0"><code>{
+  "referencia": "PE-26014",
+  "cliente": "Altamira",
+  "estado": "en-curso",
+  "unidades": 412,
+  "valor": 12480,
+  "moneda": "USD",
+  "entrega": "2026-12-23"
+}</code></pre>
+  </details>
+</muestra>
+<uso>
+Sí | La misma palabra para el mismo estado en toda la herramienta
+Sí | Que parpadee solo lo que está pasando ahora mismo
+No | Un estado que dependa del color para entenderse
+No | Más de seis estados distintos en una pantalla
+</uso>

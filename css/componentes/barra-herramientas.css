@@ -26,6 +26,11 @@
  *   </div>
  * El JS añade la búsqueda (desde 6 opciones), "Seleccionar todo" (con estado intermedio), el
  * conteo por categoría, las fichas de filtros activos con cierre y el evento "ob:filtros".
+ *
+ * Obsidiana.filtros.poner("filtros", "cliente", "Altamira", { desde: celda }) lo hace desde el código: el dato
+ * que se tocó viaja hasta volverse la ficha. En el menú contextual de una tabla no hay que escribir nada:
+ * <div role="group" data-ob-filtrar="filtros"></div> se llena con «Solo Altamira» y «Todos menos Altamira».
+ * Un botón fuera del popover que los quita todos: data-ob-filtros-limpiar="filtros".
  */
 .ob-barra-herramientas {
   display: flex;
@@ -33,9 +38,33 @@
   gap: var(--esp-2);
   min-height: var(--alto-control);
 }
+/* Dentro de una tarjeta de tabla: la barra es su cabecera */
+.ob-tabla-marco > .ob-barra-herramientas {
+  flex: none;
+  padding: var(--esp-2-5) var(--esp-2-5) var(--esp-2-5) var(--esp-3);
+  border-bottom: 1px solid var(--linea);
+}
 .ob-barra-herramientas__busqueda {
   flex: none;
   width: var(--ancho-busqueda-barra);
+}
+/* También va en la cabecera de la página, junto a sus acciones: la tabla gana el renglón de la barra */
+.ob-pagina__acciones > .ob-barra-herramientas__busqueda {
+  width: 240px;
+}
+/* Ahí el número de filtros toma el sitio del dibujo: el botón no crece y la búsqueda no se corre */
+.ob-pagina__acciones > .ob-boton[data-filtrando] > :is(svg, [data-icono]) {
+  display: none;
+}
+.ob-pagina__acciones > .ob-boton > .ob-boton__contador {
+  order: -1;
+  min-width: 16px;
+  padding: 0 4px;
+}
+/* Las fichas que no caben bajan de renglón: ninguna se recorta */
+.ob-barra-herramientas > .ob-fichas {
+  flex-wrap: wrap;
+  overflow: visible;
 }
 .ob-barra-herramientas__derecha {
   display: flex;
@@ -58,11 +87,11 @@
   padding: 0 var(--esp-2);
   border-radius: var(--r-elemento);
   font-size: var(--txt-etiqueta);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-3);
   transition:
-    background-color var(--t-hover) ease,
-    color var(--t-hover) ease;
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
 }
 .ob-barra-herramientas__limpiar:hover {
   background: var(--lavado-2);
@@ -79,7 +108,25 @@
 .ob-filtros__cuerpo {
   display: grid;
   grid-template-columns: var(--ancho-categorias-filtro) minmax(0, 1fr);
-  min-height: 300px;
+  min-height: 308px;
+}
+/* Con poco alto, lo que cede es la lista: «Limpiar» y «Listo» siempre a la vista */
+.ob-filtros[style*="max-height"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.ob-filtros[style*="max-height"] > .ob-filtros__cuerpo {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.ob-filtros[style*="max-height"] .ob-filtros__panel {
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .ob-filtros[style*="max-height"] > .ob-filtros__cuerpo {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
 }
 .ob-filtros__categorias {
   display: flex;
@@ -87,27 +134,30 @@
   gap: 2px;
   padding: 6px;
   border-right: 1px solid var(--linea);
+  border-radius: calc(var(--r-tarjeta) - 1px) 0 0 0;
+  background: var(--carril);
 }
 .ob-filtros__categoria {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--esp-2-5);
-  height: 32px;
+  height: var(--alto-elemento-menu);
   padding: 0 var(--esp-2-5);
   border-radius: var(--r-elemento);
   text-align: left;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
   transition:
-    background-color var(--t-hover) ease,
-    color var(--t-hover) ease;
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
 }
 .ob-filtros__categoria:hover {
-  background: var(--lavado);
   color: var(--texto-1);
 }
 .ob-filtros__categoria[aria-selected="true"] {
-  background: var(--lavado-2);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-tecla);
   color: var(--texto-1);
 }
 .ob-filtros__categoria > :is(svg, [data-icono]) {
@@ -132,6 +182,7 @@
 .ob-filtros__buscar input {
   width: 100%;
   height: 40px;
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--texto-1);
@@ -140,7 +191,8 @@
 .ob-filtros__lista {
   flex: 1;
   min-height: 0;
-  max-height: 240px;
+  max-height: 272px;
+  /* obsidiana-permitir: mide menos de 300 px */
   overflow: auto;
   padding: 6px;
 }
@@ -148,17 +200,16 @@
   display: flex;
   align-items: center;
   gap: var(--esp-2-5);
-  height: 32px;
+  height: var(--alto-elemento-menu);
   padding: 0 var(--esp-2-5);
   border-radius: var(--r-elemento);
   cursor: pointer;
-  transition: background-color var(--t-hover) ease;
 }
 .ob-filtros__opcion:hover {
-  background: var(--lavado);
+  background: var(--lavado-3);
 }
 .ob-filtros__opcion--todo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .ob-filtros__opcion-texto {
   min-width: 0;
@@ -196,4 +247,50 @@
 }
 .ob-filtros__pie > .ob-boton:first-of-type {
   margin-left: auto;
+}
+/* Vistas guardadas: nombre de la vista y aviso de cambios sin guardar (el cursor quieto) */
+.ob-vista-guardada {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ob-vista-guardada[data-cambiada]::after {
+  content: "";
+  width: 7px;
+  height: 3px;
+  margin-top: 8px;
+  background: var(--cursor);
+}
+@media (max-width: 760px) {
+  .ob-barra-herramientas {
+    flex-wrap: wrap;
+  }
+  .ob-barra-herramientas__busqueda,
+  .ob-pagina__acciones > .ob-barra-herramientas__busqueda {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  /* Los botones se reparten el renglón de abajo de la búsqueda */
+  .ob-pagina__acciones > .ob-barra-herramientas__busqueda ~ .ob-boton {
+    flex: 1 1 auto;
+    padding-inline: var(--esp-2-5);
+  }
+  .ob-barra-herramientas .ob-fichas {
+    flex: 1 1 100%;
+    order: 5;
+  }
+  .ob-barra-herramientas .ob-fichas:empty {
+    display: none;
+  }
+  .ob-filtros__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ob-filtros__categorias {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px) 0 0;
+    scrollbar-width: none;
+  }
 }

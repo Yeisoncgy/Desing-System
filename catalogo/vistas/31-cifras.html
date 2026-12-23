@@ -1,0 +1,101 @@
+<!--{ "id": "cifras", "titulo": "Cifras", "grupo": "Datos", "icono": "calculadora", "claves": "kpi numero grande indicador tira delta sparkline recordar rodillo", "contexto": "Una manda y las demás acompañan. La unidad va pequeña y lo que cambió va en palabras" }-->
+<muestra titulo="La que manda" texto="Una pantalla responde una pregunta. Esa cifra ocupa el doble y su línea, lo que sobra. Las demás se apoyan en la misma base." escena="libre" ancha>
+<section class="ob-grupo-cifras" aria-label="Resumen de diciembre">
+  <div class="ob-cifra" data-principal>
+    <div class="ob-cifra__etiqueta">Entregado en diciembre</div>
+    <div class="ob-cifra__fila">
+      <div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="13009">13.009</span><span class="ob-cifra__unidad">unidades</span></div>
+      <div class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-nombre="Diciembre" data-valores="1384,3643,4726,5254,7155,9183,9302,10605,12332,12685,13009" data-comparacion-nombre="Noviembre" data-comparacion="402,3833,7569,8658,11653,14744,16989,17801,19944,22747,24696,27185,29493,30574,30574" data-etiquetas="2,4,6,8,10,12,14,16,18,20,22,24,26,28,30" data-eje="Día" data-unidad="unidades" aria-label="Lo entregado día a día, contra noviembre"></span></div>
+    </div>
+    <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="rojo">−11.687</span>frente al 22 de noviembre</div>
+  </div>
+  <div class="ob-cifra">
+    <div class="ob-cifra__etiqueta">Pedidos abiertos</div>
+    <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="18">18</span></div></div>
+    <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="rojo">3</span>vencidos</div>
+  </div>
+  <div class="ob-cifra">
+    <div class="ob-cifra__etiqueta">Por cobrar</div>
+    <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" data-ob-cifra="130065">130.065</span></div></div>
+    <div class="ob-cifra__contexto">6 clientes</div>
+  </div>
+</section>
+</muestra>
+<muestra titulo="Tira que filtra" texto="Una bandeja hundida. La elegida sube y la tabla se queda con lo suyo: las filas que siguen se corren a su puesto." escena="libre" ancha>
+<div class="ob-pila">
+  <div class="ob-tira" id="estados" role="group" aria-label="Filtrar por estado" data-ob-tira style="--columnas: 5">
+    <button type="button" class="ob-tira__elemento" aria-pressed="true" data-valor="todos"><span class="ob-tira__etiqueta">Todos</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="5">5</span><span class="ob-tira__secundario">USD 76.705</span></span></button>
+    <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="pendiente"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="anillo" style="--ob-glifo: var(--ambar)"></span>Pendientes</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="1">1</span><span class="ob-tira__secundario">USD 8.315</span></span></button>
+    <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="en-proceso"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="medio" style="--ob-glifo: var(--acento)"></span>En proceso</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="1">1</span><span class="ob-tira__secundario">USD 4.260</span></span></button>
+    <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="en-curso"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="cursor" style="--ob-glifo: var(--cursor)"></span>En curso</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="1">1</span><span class="ob-tira__secundario">USD 12.480</span></span></button>
+    <button type="button" class="ob-tira__elemento" aria-pressed="false" data-valor="completado"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="lleno" style="--ob-glifo: var(--verde)"></span>Completados</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="2">2</span><span class="ob-tira__secundario">USD 51.650</span></span></button>
+  </div>
+  <div class="ob-tabla-marco" id="pedidos" data-ob-tabla style="min-height: 270px">
+    <div class="ob-tabla-desplazable">
+      <table class="ob-tabla" aria-label="Pedidos">
+        <colgroup><col style="width: 120px"><col style="width: 190px"><col style="width: 150px"><col style="width: 120px"><col style="width: 130px"><col style="width: 130px"></colgroup>
+        <thead><tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Estado</th><th scope="col" data-alineacion="derecha">Cantidad</th><th scope="col" data-alineacion="derecha">Valor USD</th><th scope="col">Entrega</th></tr></thead>
+        <tbody>
+          <tr data-fila data-estado="en-curso"><td data-codigo>PE-26014</td><td>Altamira</td><td><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></td><td data-alineacion="derecha">412</td><td data-alineacion="derecha">12.480</td><td data-tono="secundario">23 dic 2026</td></tr>
+          <tr data-fila data-estado="pendiente"><td data-codigo>PE-26015</td><td>Nordika</td><td><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></td><td data-alineacion="derecha">260</td><td data-alineacion="derecha">8.315</td><td data-tono="secundario">29 dic 2026</td></tr>
+          <tr data-fila data-estado="completado"><td data-codigo>PE-26016</td><td>Brisa Textil</td><td><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></td><td data-alineacion="derecha">940</td><td data-alineacion="derecha">31.900</td><td data-tono="secundario">11 dic 2026</td></tr>
+          <tr data-fila data-estado="en-proceso"><td data-codigo>PE-26017</td><td>Lumen Andino</td><td><span class="ob-estado" data-estado="en-proceso"><span class="ob-glifo"></span>En proceso</span></td><td data-alineacion="derecha">180</td><td data-alineacion="derecha">4.260</td><td data-tono="secundario">28 dic 2026</td></tr>
+          <tr data-fila data-estado="completado"><td data-codigo>PE-26018</td><td>Ferrovía Sur</td><td><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></td><td data-alineacion="derecha">655</td><td data-alineacion="derecha">19.750</td><td data-tono="secundario">16 dic 2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+  <guion>
+const cuerpo = document.querySelector("#pedidos tbody");
+const filas = [...cuerpo.rows];
+document.querySelector("#estados").addEventListener("ob:cambio", ({ detail: { valor } }) => {
+  const quedan = filas.filter((f) => valor === "todos" || f.dataset.estado === valor);
+  filas.forEach((f) => f.classList.toggle("ob-aparecer", !f.isConnected)); // las que vuelven entran suave
+  Obsidiana.movimiento.deslizar(cuerpo.rows, () => cuerpo.replaceChildren(...quedan));
+});
+  </guion>
+</muestra>
+<muestra titulo="La que recuerda" texto="Con <code class='ob-codigo-linea'>data-recordar</code> rueda desde la última que viste y dice cuánto cambió. <code class='ob-codigo-linea'>data-bueno</code> dice hacia dónde es buena noticia." escena="tarjeta col" media>
+<div class="ob-cifra">
+  <div class="ob-cifra__etiqueta">Pedidos abiertos</div>
+  <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" id="abiertos" data-ob-cifra="18" data-recordar="abiertos" data-bueno="baja">18</span></div></div>
+  <div class="ob-cifra__contexto">3 vencidos</div>
+</div>
+</muestra>
+<muestra titulo="La que cambia" texto="Baja si bajó y sube si subió. Si llega otro número a mitad de camino, sigue desde el que se está viendo." escena="tarjeta col" media>
+<div class="ob-cifra">
+  <div class="ob-cifra__etiqueta">Por cobrar</div>
+  <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" id="por-cobrar" data-ob-cifra="130065">130.065</span></div></div>
+  <div class="ob-cifra__contexto" id="por-cobrar-contexto">6 clientes</div>
+</div>
+  <guion>
+Obsidiana.cifra("#por-cobrar", 85250);
+  </guion>
+</muestra>
+<muestra titulo="Secundaria" texto="En una tarjeta o al lado de una gráfica. La línea dice de dónde viene." escena="libre" ancha>
+<div class="ob-rejilla" style="--columnas: 3; --columna-min: 200px">
+  <section class="ob-tarjeta"><div class="ob-tarjeta__cuerpo"><div class="ob-cifra ob-cifra--secundaria">
+    <div class="ob-cifra__etiqueta">Valor medio por pedido</div>
+    <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" data-ob-cifra="19999">19.999</span></div><div class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-valores="21240,22980,22310,24150,23620,24890,23528,19999" data-etiquetas="may,jun,jul,ago,sep,oct,nov,dic" data-eje="Mes" data-prefijo="USD" aria-label="Valor medio por mes"></span></div></div>
+    <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="rojo">−15 %</span>frente a noviembre</div>
+  </div></div></section>
+  <section class="ob-tarjeta"><div class="ob-tarjeta__cuerpo"><div class="ob-cifra ob-cifra--secundaria">
+    <div class="ob-cifra__etiqueta">Unidades por pedido</div>
+    <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="539">539</span></div><div class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-valores="588,612,604,655,640,672,651,539" data-etiquetas="may,jun,jul,ago,sep,oct,nov,dic" data-eje="Mes" data-unidad="u" aria-label="Unidades por pedido, por mes"></span></div></div>
+    <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="rojo">−112</span>frente a noviembre</div>
+  </div></div></section>
+  <section class="ob-tarjeta"><div class="ob-tarjeta__cuerpo"><div class="ob-cifra ob-cifra--secundaria">
+    <div class="ob-cifra__etiqueta">Vencidos</div>
+    <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="3">3</span><span class="ob-cifra__unidad">pedidos</span></div><div class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-tono="rojo" data-valores="0,0,0,0,0,1,3,3" data-etiquetas="S45,S46,S47,S48,S49,S50,S51,S52" data-eje="Semana" aria-label="Pedidos vencidos al cerrar cada semana"></span></div></div>
+    <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="rojo">+3</span>frente a noviembre</div>
+  </div></div></section>
+</div>
+</muestra>
+<uso>
+Sí | Decir contra qué se compara: «frente al 22 de noviembre»
+Sí | Rojo o verde según si es bueno o malo, no según si sube o baja
+Sí | Recordar la última vista en lo que se mira todos los días
+No | Seis cifras del mismo tamaño: si todas gritan, ninguna dice nada
+No | Decimales que nadie usa
+</uso>

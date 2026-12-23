@@ -2,7 +2,7 @@
 /*
  * Obsidiana · generador del juego de iconos e ilustraciones.
  *
- *   node docs/design-system/iconos/fuente/generar.mjs
+ *   node iconos/fuente/generar.mjs
  *
  * Sin dependencias. Lee iconos.mjs e ilustraciones.mjs (la única fuente de verdad) y escribe:
  *   iconos/svg/<nombre>.svg        iconos sueltos
@@ -32,7 +32,9 @@ import { ESTILO_ILUSTRACION, ILUSTRACIONES } from './ilustraciones.mjs';
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const DIR_ICONOS = join(AQUI, '..');
 const DIR_ILUS = join(AQUI, '..', '..', 'ilustraciones');
-const VERSION = '1.0.0';
+const VERSION = '2.0.0';
+// En la hoja del sistema la curva sale del token; en un archivo suelto, del valor de siempre
+const CURVA_CSS = `var(--curva, ${CURVA})`;
 const AVISO = 'Generado por iconos/fuente/generar.mjs. No editar a mano.';
 
 /* ------------------------------------------------------------------------------------------ */
@@ -88,9 +90,10 @@ const RAIZ_ICONO =
 const svgIcono = (c) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" ${RAIZ_ICONO}>${c.cuerpo}</svg>\n`;
 const svgGlifo = (g) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10">${g.cuerpo}</svg>\n`;
-const svgIlustracion = (il) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" class="ob-ilustracion" data-ilustracion="${il.nombre}" aria-hidden="true" focusable="false"><style>${ESTILO_ILUSTRACION}</style>${il.cuerpo}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12">${g.cuerpo}</svg>\n`;
+// El archivo suelto lleva su estilo dentro; en la página ya lo pone iconos.css
+const svgIlustracion = (il, suelta) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" class="ob-ilustracion" data-ilustracion="${il.nombre}" aria-hidden="true" focusable="false">${suelta ? `<style>${ESTILO_ILUSTRACION}</style>` : ''}${il.cuerpo}</svg>`;
 
 function escribir(ruta, contenido) {
   mkdirSync(dirname(ruta), { recursive: true });
@@ -113,14 +116,14 @@ vaciar(join(DIR_ICONOS, 'glifos'), '.svg');
 for (const g of glifos) escribir(join(DIR_ICONOS, 'glifos', `${g.forma}.svg`), svgGlifo(g));
 
 vaciar(DIR_ILUS, '.svg');
-for (const il of ilustraciones) escribir(join(DIR_ILUS, `${il.nombre}.svg`), `${svgIlustracion(il)}\n`);
+for (const il of ilustraciones) escribir(join(DIR_ILUS, `${il.nombre}.svg`), `${svgIlustracion(il, true)}\n`);
 
 escribir(
   join(DIR_ICONOS, 'sprite.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n<!-- ${AVISO} -->\n${iconos
     .map((c) => `<symbol id="ob-${c.nombre}" viewBox="0 0 24 24" ${RAIZ_ICONO}>${c.cuerpo}</symbol>`)
     .join('\n')}\n${glifos
-    .map((g) => `<symbol id="ob-glifo-${g.forma}" viewBox="0 0 10 10">${g.cuerpo}</symbol>`)
+    .map((g) => `<symbol id="ob-glifo-${g.forma}" viewBox="0 0 12 12">${g.cuerpo}</symbol>`)
     .join('\n')}\n</svg>\n`,
 );
 
@@ -134,11 +137,11 @@ const fmtKeyframes = (obj) =>
     .join('\n');
 
 const declaraciones = Object.entries(ANIMACIONES)
-  .map(([v, [kf, ms, retraso]]) => `    --ia-${v}: ${kf} ${ms}ms ${CURVA}${retraso ? ` ${retraso}ms` : ''} both;`)
+  .map(([v, [kf, ms, retraso]]) => `    --ia-${v}: ${kf} ${ms}ms ${CURVA_CSS}${retraso ? ` ${retraso}ms` : ''} both;`)
   .join('\n');
 
 const DISPARADORES =
-  ':is(button, a, [role="menuitem"], [role="option"], [role="tab"], .icono-vivo):hover';
+  ':is(button, a, [role="menuitem"], [role="option"], [role="tab"], .ob-icono-vivo):hover';
 
 const css = `/*
  * Obsidiana · iconos.css · v${VERSION}
@@ -147,8 +150,8 @@ const css = `/*
  * Microanimaciones de los iconos al pasar el cursor. Cada elemento animado del icono lleva
  * style="animation: var(--ia-nombre, none)". Aquí las variables --ia-* solo se definen mientras
  * el cursor está sobre el control que contiene el icono (botón, enlace, opción de menú, pestaña
- * o cualquier elemento con .icono-vivo), así que cada animación corre una sola vez por hover.
- * .icono-reproducir fuerza la animación una vez (quítala y vuelve a ponerla para repetir).
+ * o cualquier elemento con .ob-icono-vivo), así que cada animación corre una sola vez por hover.
+ * .ob-icono-reproducir fuerza la animación una vez (quítala y vuelve a ponerla para repetir).
  * Con prefers-reduced-motion: reduce no se mueve nada; los indicadores giran más despacio.
  */
 
@@ -164,21 +167,22 @@ ${fmtKeyframes(KEYFRAMES)}
 ${fmtKeyframes(KEYFRAMES_INDICADORES)}
 
 /* ---------------------------------------------------------------- Disparadores */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   ${DISPARADORES} {
 ${declaraciones}
   }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .icono-reproducir {
-${declaraciones}
-  }
+.ob-icono-reproducir {
+${declaraciones.replace(/^ {2}/gm, '')}
 }
 
 /* ---------------------------------------------------------------- Movimiento reducido */
+/* data-movimiento="pleno" en <html> le gana a la preferencia del equipo */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-movimiento="pleno"]) .ob-icono [style*="--ia-"] {
+    animation: none !important;
+  }
+  :root:not([data-movimiento="pleno"]) {
     --ind-girar: ob-girar 1600ms linear infinite;
     --ind-pulso: none;
     --ind-aparecer: none;
@@ -187,6 +191,9 @@ ${declaraciones}
     --ind-trazo-3: none;
   }
 }
+
+/* ---------------------------------------------------------------- Dibujos de pantallas vacías */
+${ESTILO_ILUSTRACION.replace(/}(?=[.@])/g, '}\n')}
 `;
 escribir(join(DIR_ICONOS, 'iconos.css'), css);
 
@@ -237,7 +244,7 @@ const js = `/*
  *   Obsidiana.iconos                       { nombre: { categoria, etiquetas, animado } }
  *   Obsidiana.icono(nombre, opciones)      → cadena SVG. Opciones: tamano (16), titulo, clase, progreso
  *   Obsidiana.glifos                       { forma: { etiquetas } }
- *   Obsidiana.glifo(forma, opciones)       → cadena SVG de 10 px. Opciones: tamano (10), clase
+ *   Obsidiana.glifo(forma, opciones)       → cadena SVG de 12 px. Opciones: tamano (12), clase
  *   Obsidiana.hidratarIconos(raiz)         sustituye <span data-icono> y <span data-glifo>
  *   Obsidiana.reproducirIcono(elemento)    reproduce una vez las animaciones de los iconos internos
  *
@@ -279,7 +286,7 @@ const js = `/*
   }
 
   function icono(nombre, op) {
-    op = op || {};
+    op = typeof op === 'number' ? { tamano: op } : op || {};
     var d = D[nombre];
     if (!d) {
       avisar('icono', nombre);
@@ -302,10 +309,10 @@ const js = `/*
       avisar('glifo', forma);
       return '';
     }
-    var t = Number(op.tamano) || 10;
-    var clase = 'ob-glifo' + (op.clase ? ' ' + esc(op.clase) : '');
+    var t = Number(op.tamano) || 12;
+    var clase = 'ob-glifo-dibujo' + (op.clase ? ' ' + esc(op.clase) : '');
     return (
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="' + t + '" height="' + t +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="' + t + '" height="' + t +
       '" class="' + clase + '" data-glifo="' + forma + '" focusable="false"' +
       accesible(op.titulo) + g[1] + '</svg>'
     );
@@ -345,12 +352,12 @@ const js = `/*
 
   function reproducirIcono(el) {
     if (!el) return;
-    el.classList.remove('icono-reproducir');
+    el.classList.remove('ob-icono-reproducir');
     void el.getBoundingClientRect();
-    el.classList.add('icono-reproducir');
+    el.classList.add('ob-icono-reproducir');
     clearTimeout(el.__obReproducir);
     el.__obReproducir = setTimeout(function () {
-      el.classList.remove('icono-reproducir');
+      el.classList.remove('ob-icono-reproducir');
     }, 1000);
   }
 
@@ -394,13 +401,13 @@ const jsIlus = `/*
  * Script clásico (sin módulos): funciona con <script src> y desde file://.
  *
  *   Obsidiana.ilustraciones                    { nombre: { titulo, uso } }
- *   Obsidiana.ilustracion(nombre, opciones)    → cadena SVG (la misma del archivo .svg).
+ *   Obsidiana.ilustracion(nombre, opciones)    → cadena SVG para poner en la página.
  *                                                Opciones: titulo, clase, ancho (160)
  *   Obsidiana.hidratarIlustraciones(raiz)      sustituye <span data-ilustracion="nombre">
  *   Obsidiana.reproducirIlustracion(svg)       repite la animación de entrada
  *
- * Las ilustraciones usan variables del sistema (--sup-2, --linea-fuerte, --acento…): van en línea
- * para seguir el tema del contenedor. La entrada se anima una sola vez al insertarse.
+ * Las ilustraciones usan variables del sistema (--sup-2, --linea-fuerte, --cursor…): van en línea
+ * para seguir el tema del contenedor. Su estilo está en iconos/iconos.css. La entrada se anima una sola vez al insertarse.
  */
 (function () {
   'use strict';
@@ -434,7 +441,7 @@ const jsIlus = `/*
     if (op.titulo) {
       s = s
         .replace(' aria-hidden="true"', ' role="img"')
-        .replace('<style>', '<title>' + esc(op.titulo) + '</title><style>');
+        .replace(/^(<svg[^>]*>)/, '$1<title>' + esc(op.titulo) + '</title>');
     }
     return s;
   }
@@ -563,7 +570,7 @@ export const RELLENO = { fill: 'currentColor', fillOpacity: 0.12 } as const;
 
 /**
  * Animación que se activa al pasar el cursor por el control que contiene el icono.
- * Las variables \`--ia-*\` se definen en iconos.css solo durante el hover (o con .icono-reproducir).
+ * Las variables \`--ia-*\` se definen en iconos.css solo durante el hover (o con .ob-icono-reproducir).
  */
 export function anim(nombre: string, origen?: string): CSSProperties {
   return {
@@ -627,7 +634,7 @@ ${porCategoria
   .map(
     ([cat, lista]) =>
       `/* ---------------------------------------------------------------- ${cat} */\n\n${lista
-        .map((c) => `export const ${c.componente} = crearIcono(\n  '${c.nombre}',\n  <>${aJsx(c.cuerpo)}</>,\n);`)
+        .map((c) => `export const ${c.componente} = /* @__PURE__ */ crearIcono(\n  '${c.nombre}',\n  <>${aJsx(c.cuerpo)}</>,\n);`)
         .join('\n\n')}`,
   )
   .join('\n\n')}
@@ -665,7 +672,7 @@ const glifosTsx = `/*
  * Obsidiana · glifos de estado en React.
  * ${AVISO}
  *
- * Glifos de 10 px: una forma distinta por estado, para que una píldora se distinga sin depender
+ * Glifos de 12 px: una forma distinta por estado, para que una píldora se distinga sin depender
  * del color.
  */
 import type { SVGProps } from 'react';
@@ -676,12 +683,12 @@ export const FORMAS_GLIFO: readonly FormaGlifo[] = [${glifos.map((g) => `'${g.fo
 
 export function GlifoEstado({
   forma,
-  tamano = 10,
+  tamano = 12,
   ...resto
 }: { forma: FormaGlifo; tamano?: number } & Omit<SVGProps<SVGSVGElement>, 'children'>) {
   return (
     <svg
-      viewBox="0 0 10 10"
+      viewBox="0 0 12 12"
       width={tamano}
       height={tamano}
       aria-hidden

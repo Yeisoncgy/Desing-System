@@ -9,9 +9,9 @@ export function focoEnCampo(destino: EventTarget | null): boolean {
 }
 
 export interface Atajo {
-  /** Tecla en minúscula, por ejemplo 'k' o '\\'. */
+  /** En minúscula: 'k', '/'. */
   tecla: string;
-  /** Ctrl (o Cmd en macOS). */
+  /** Con Ctrl, o ⌘ en un Mac. */
   mod?: boolean;
   /** Se permite aunque el foco esté en un campo de texto. */
   enCampos?: boolean;
@@ -27,7 +27,8 @@ export function useAtajo(atajo: Atajo, accion: (e: KeyboardEvent) => void, activ
     const manejar = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== tecla) return;
       const conMod = e.ctrlKey || e.metaKey;
-      if (mod !== conMod) return;
+      // Con Mayús o Alt ya es otro atajo; sin Ctrl, Mayús puede hacer falta para escribir la tecla
+      if (mod !== conMod || e.altKey || (mod && e.shiftKey)) return;
       if (!enCampos && !mod && focoEnCampo(e.target)) return;
       e.preventDefault();
       ejecutar(e);

@@ -1,8 +1,7 @@
 /*
  * Obsidiana · base.
- * Reinicio mínimo, lienzo con luz ambiental y grano, tipografía, foco, barras de desplazamiento,
- * selección y recetas de superficie compartidas por todos los componentes.
- * Todo lee tokens de tokens.css; ningún color ni medida escrito a mano.
+ * Reinicio mínimo, letra, foco, barras de desplazamiento, selección y utilidades tipográficas.
+ * El material (caras, cantos y luz) vive en luz.css. Todo lee tokens; ningún color a mano.
  */
 
 /* ------------------------------------------------------------------------------------------ */
@@ -12,7 +11,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
-  /* Prohibición de cursivas (DISENO.md): gana a cualquier estilo. */
+  /* Sin cursivas: gana a cualquier estilo. */
   font-style: normal !important;
   border: 0 solid var(--linea);
 }
@@ -28,12 +27,12 @@ address {
 
 html {
   height: 100%;
-  background: var(--lienzo);
+  background: var(--marco);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   tab-size: 4;
   /* Detalles del navegador con el tono del sistema: cursor de texto, controles nativos, comillas */
-  caret-color: var(--acento);
+  caret-color: var(--cursor);
   accent-color: var(--acento);
   quotes: "«" "»" "“" "”";
   /* Los controles dibujan su propio estado pulsado: sin destello gris al tocar */
@@ -48,14 +47,19 @@ body {
   font-family: var(--fuente-texto);
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  font-weight: 400;
-  /* Eje óptico de Inter: a 13 px usa el corte de texto; títulos y cifras, el de exhibición */
-  font-optical-sizing: auto;
+  /* Grado: sobre oscuro la letra engorda a la vista, así que pesa un punto menos que en claro */
+  font-weight: var(--peso-texto);
+  font-stretch: var(--ancho-texto);
   font-feature-settings: var(--rasgos-texto);
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+/* La densidad también cambia la letra: sin esto, lo de adentro hereda la del body, que ya está calculada */
+[data-densidad]:where(:not(html)) {
+  font-size: var(--txt-cuerpo);
+  line-height: var(--txt-cuerpo-alto);
 }
 
 /* Títulos: líneas equilibradas (sin una palabra suelta al final) */
@@ -77,7 +81,7 @@ figcaption {
   overflow-wrap: break-word;
 }
 
-/* Código y teclas: Geist Mono, sin los rasgos de Inter ni ligaduras */
+/* Código y teclas: JetBrains Mono, sin ligaduras (en una referencia cada signo cuenta) */
 code,
 kbd,
 samp,
@@ -119,7 +123,8 @@ h4,
 h5,
 h6 {
   font-size: inherit;
-  font-weight: 600;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
 }
 
 ol,
@@ -141,10 +146,8 @@ svg {
   flex: none;
 }
 
-button,
-input,
-select,
-textarea {
+/* Con :where() para no ganarle al material (luz.css), que también vale cero */
+:where(button, input, select, textarea) {
   margin: 0;
   font: inherit;
   font-feature-settings: inherit;
@@ -154,8 +157,7 @@ textarea {
   border-radius: 0;
 }
 
-button,
-[role="button"] {
+:where(button, [role="button"]) {
   padding: 0;
   text-align: inherit;
 }
@@ -173,7 +175,7 @@ a {
 
 b,
 strong {
-  font-weight: 600;
+  font-weight: var(--peso-fuerte);
 }
 
 hr {
@@ -209,7 +211,7 @@ table {
  */
 :is(input, textarea, select):is(:-webkit-autofill, :autofill) {
   -webkit-text-fill-color: var(--texto-1);
-  caret-color: var(--acento);
+  caret-color: var(--cursor);
   transition:
     background-color 0s var(--espera-autocompletado),
     color 0s var(--espera-autocompletado) !important;
@@ -225,7 +227,7 @@ table {
   outline: none;
 }
 :focus-visible {
-  outline: var(--foco-grosor) solid var(--acento);
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
   outline-offset: var(--foco-separacion);
 }
 
@@ -252,11 +254,17 @@ table {
   border-radius: var(--r-pildora);
   background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover {
+::-webkit-scrollbar-thumb:is(:hover, :active) {
   background-color: var(--barra-desplazamiento-hover);
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* Windows deja abrir un archivo desde dentro de un .zip, y sale solo, sin sus hojas. Este aviso va de
+   primero en la página: si se lee, es que falta el resto de la carpeta */
+.ob-falta {
+  display: none;
 }
 
 /* Campos del navegador sin adornos propios */
@@ -307,7 +315,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Lienzo: luz ambiental superior y grano del 2 %                                               */
+/* Lienzo: la luz de arriba y un grano finísimo que evita las bandas del degradado               */
 /* ------------------------------------------------------------------------------------------ */
 .ob-lienzo {
   position: relative;
@@ -328,7 +336,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 .ob-lienzo::after {
   background-image: var(--grano);
-  background-size: 180px 180px;
+  background-size: var(--grano-lado);
   opacity: var(--grano-opacidad);
 }
 
@@ -340,79 +348,15 @@ input[type="search"]::-webkit-search-decoration {
 .ob-grano {
   pointer-events: none;
   background-image: var(--grano);
-  background-size: 180px 180px;
+  background-size: var(--grano-lado);
   opacity: var(--grano-opacidad);
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* Recetas de superficie                                                                        */
-/* ------------------------------------------------------------------------------------------ */
-
-/* Tarjeta: sup-1 + degradado vertical + borde de 1 px + realce interior (claro: sombra suave) */
-.ob-superficie {
-  background-color: var(--sup-1);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea);
-  border-radius: var(--r-tarjeta);
-  box-shadow: var(--sombra-tarjeta);
-}
-
-/* Elemento elevado dentro de una tarjeta */
-.ob-superficie-2 {
-  background-color: var(--sup-2);
-  border: 1px solid var(--linea);
-  border-radius: var(--r-interno);
-}
-
-/* Flotantes: menús, popovers, ventanas, paleta */
-.ob-flotante {
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea-fuerte);
-  box-shadow: var(--sombra-flotante);
-}
-
-/*
- * Filo de luz: borde de 1 px en degradado (acento a transparente, 135°) recortado al contorno con
- * mask-composite. Se enciende con data-filo="encendido" o al recibir foco visible. Hereda el radio.
- * Aparece con un fundido de 240 ms (nunca un borde plano de color).
- */
-.ob-filo {
-  position: relative;
-}
-.ob-filo::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--filo-luz);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  opacity: 0;
-  transition: opacity var(--t-estado) var(--curva);
-}
-.ob-filo[data-filo="encendido"]::before,
-.ob-filo:focus-visible::before,
-.ob-filo:has(> :focus-visible)::before {
-  opacity: 1;
-}
-.ob-filo:focus-visible {
-  outline: none;
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Utilidades tipográficas                                                                      */
 /* ------------------------------------------------------------------------------------------ */
 
-/* Cifras: numerales tabulares (no en códigos con guiones: "tnum" ensancha el guion en Inter) */
+/* Cifras: numerales tabulares, para columnas que se comparan */
 .ob-cifras {
   font-feature-settings: var(--rasgos-cifras);
   font-variant-numeric: tabular-nums;
@@ -426,12 +370,22 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: var(--txt-codigo-peso);
   letter-spacing: 0;
   font-feature-settings: normal;
+  font-variant-ligatures: none; /* los dos guiones de un token se ven los dos */
 }
 
+.ob-t-portada {
+  font-size: var(--txt-portada);
+  line-height: var(--txt-portada-alto);
+  font-weight: var(--txt-portada-peso);
+  font-stretch: var(--ancho-cifra);
+  letter-spacing: var(--txt-portada-espacio);
+  text-wrap: balance;
+}
 .ob-t-titulo {
   font-size: var(--txt-titulo);
   line-height: var(--txt-titulo-alto);
   font-weight: var(--txt-titulo-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-espacio);
   text-wrap: balance;
 }
@@ -439,6 +393,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: var(--txt-titulo-ventana);
   line-height: var(--txt-titulo-ventana-alto);
   font-weight: var(--txt-titulo-ventana-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-ventana-espacio);
   text-wrap: balance;
 }
@@ -446,6 +401,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: var(--txt-titulo-tarjeta);
   line-height: var(--txt-titulo-tarjeta-alto);
   font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-tarjeta-espacio);
   text-wrap: balance;
 }
@@ -453,12 +409,14 @@ input[type="search"]::-webkit-search-decoration {
   font-size: var(--txt-cifra);
   line-height: var(--txt-cifra-alto);
   font-weight: var(--txt-cifra-peso);
+  font-stretch: var(--ancho-cifra);
   letter-spacing: var(--txt-cifra-espacio);
 }
 .ob-t-cifra-2 {
   font-size: var(--txt-cifra-2);
   line-height: var(--txt-cifra-2-alto);
   font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
   letter-spacing: var(--txt-cifra-2-espacio);
 }
 .ob-t-cuerpo {
@@ -468,7 +426,7 @@ input[type="search"]::-webkit-search-decoration {
 .ob-t-destacado {
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .ob-t-etiqueta {
   font-size: var(--txt-etiqueta);
@@ -479,7 +437,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: var(--txt-columna);
   line-height: var(--txt-columna-alto);
   letter-spacing: var(--txt-columna-espacio);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-3);
 }
 .ob-t-mini {
@@ -521,7 +479,7 @@ input[type="search"]::-webkit-search-decoration {
 /* El subrayado existe siempre (transparente) y solo cambia de color: aparece sin saltos */
 .ob-enlace {
   color: var(--acento-texto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   border-radius: var(--r-mini);
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -572,7 +530,7 @@ p .ob-enlace:focus-visible {
   border-radius: var(--r-control);
   background: var(--acento-relleno);
   color: var(--sobre-acento);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   transform: translateY(-160%);
   transition: transform var(--t-menu) var(--curva);
 }

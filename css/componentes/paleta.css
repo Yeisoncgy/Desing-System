@@ -1,53 +1,67 @@
 /*
- * Obsidiana · paleta de comandos (Ctrl K) y conmutador de tema.
+ * Obsidiana · paleta de comandos (Ctrl K, ⌘ K en Mac) y conmutador de tema.
  *
- * Paleta: la crea el JS (Obsidiana.paleta). Grande, centrada, con resultados agrupados,
- * navegación por teclado y búsqueda sin mayúsculas ni tildes. Se abre y se cierra sin
- * animación: se usa decenas de veces al día y debe sentirse instantánea.
+ * Paleta: la crea el JS (Obsidiana.paleta). Grande, centrada, con resultados agrupados, lo usado
+ * hace poco arriba, navegación por teclado y búsqueda que perdona tildes, mayúsculas y letras
+ * salteadas («pedalt» encuentra «Pedidos de Altamira»). Se abre y se cierra sin animación: se usa
+ * decenas de veces al día y debe sentirse instantánea.
  *
  * Tema: <div class="ob-tema" role="group" aria-label="Tema" data-ob-tema>
  *         <button class="ob-tema__opcion" data-tema="claro" aria-label="Tema claro">…sol…</button>
  *         <button class="ob-tema__opcion" data-tema="oscuro" aria-label="Tema oscuro">…luna…</button>
  *       </div>
- * El pulgar se desliza al tema elegido y el icono hace su gesto (los rayos giran, la luna se inclina).
+ * El pulgar se desliza al tema elegido, el icono hace su gesto y la luz barre la pantalla.
  */
 .ob-paleta {
+  --cara: var(--sup-ventana);
+  --canto-p: var(--canto-flotante);
+  --piel-p: var(--piel-corta);
   position: fixed;
-  top: 14vh;
-  left: 50%;
-  z-index: var(--z-modal);
+  top: 13vh;
+  right: 0;
+  left: 0;
+  z-index: calc(var(--z-flotante) - 1); /* sobre las ventanas, bajo los menús */
   width: min(var(--ancho-paleta), calc(100vw - 32px));
+  margin-inline: auto;
   overflow: hidden;
-  border: 1px solid var(--linea-fuerte);
   border-radius: var(--r-ventana);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
-  box-shadow: var(--sombra-flotante);
+  box-shadow: var(--sombra-ventana);
   color: var(--texto-1);
-  translate: -50% 0;
   outline: none;
+}
+.ob-paleta[data-estatico] {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: auto;
+  margin-inline: 0;
 }
 .ob-paleta__buscar {
   display: flex;
   align-items: center;
-  gap: var(--esp-3);
-  padding: 0 var(--esp-4-5);
-  border-bottom: 1px solid var(--linea);
+  gap: 13px;
+  padding: 0 var(--esp-4-5) 0 22px; /* la lupa, sobre la columna de iconos; lo escrito, sobre los títulos */
+  border-bottom: 1px solid var(--linea-fuerte);
   color: var(--texto-3);
 }
 .ob-paleta__entrada {
   width: 100%;
-  height: 56px;
+  height: 60px;
   border: 0;
   background: transparent;
-  font-size: var(--txt-paleta);
+  font-size: 18px;
   line-height: var(--txt-paleta-alto);
   color: var(--texto-1);
+  caret-color: var(--cursor);
+  caret-shape: underscore;
   outline: none;
 }
 .ob-paleta__lista {
-  max-height: min(var(--alto-paleta-lista), 60vh);
+  position: relative;
+  max-height: min(var(--alto-paleta-lista), 58dvh);
   overflow: auto;
+  background-color: var(--sup-ventana); /* maciza: se desplaza con la tarjeta gráfica también en Windows */
   padding: var(--esp-2);
   scroll-padding: var(--esp-2) 0;
   overscroll-behavior: contain;
@@ -56,10 +70,9 @@
   margin-top: var(--esp-1);
 }
 .ob-paleta__grupo-titulo {
-  padding: var(--esp-2-5) var(--esp-3) 6px;
+  padding: var(--esp-2-5) var(--esp-3) 6px 15px;
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
   color: var(--texto-3);
 }
 .ob-paleta__elemento {
@@ -68,21 +81,26 @@
   gap: var(--esp-3);
   height: var(--alto-elemento-paleta);
   padding: 0 var(--esp-3);
+  border: 1px solid transparent;
   border-radius: var(--r-control);
   color: var(--texto-1);
   cursor: pointer;
   user-select: none;
 }
+/* El elemento elegido se levanta: es la tecla que va a pulsar Enter */
 .ob-paleta__elemento[aria-selected="true"] {
-  background: var(--lavado-2);
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--carril-indicador), var(--carril-indicador)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
 }
 .ob-paleta__icono {
   display: grid;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   place-items: center;
-  border-radius: var(--r-elemento);
   color: var(--texto-3);
 }
 .ob-paleta__elemento[aria-selected="true"] .ob-paleta__icono {
@@ -93,15 +111,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
+/* Letras encontradas: subrayadas con el cursor */
 .ob-paleta__titulo mark {
   background: none;
   color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--acento);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  box-shadow: inset 0 -2px 0 var(--cursor);
 }
 .ob-paleta__subtitulo {
   min-width: 0;
@@ -114,6 +130,7 @@
 }
 .ob-paleta__detalle {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--esp-1);
   margin-left: auto;
@@ -132,7 +149,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  padding: var(--esp-2-5) var(--esp-4-5);
+  padding: var(--esp-2-5) var(--esp-4-5) var(--esp-2-5) 23px;
   border-top: 1px solid var(--linea);
   background: var(--lavado);
   font-size: var(--txt-etiqueta);
@@ -147,6 +164,21 @@
 .ob-paleta__pie > span:last-child {
   margin-left: auto;
 }
+@media (max-width: 640px) {
+  .ob-paleta {
+    top: 10px;
+    width: calc(100vw - 20px);
+  }
+  .ob-paleta__pie {
+    display: none;
+  }
+}
+/* Con el dedo no hay tecla Enter que enseñar: ese sitio es del nombre */
+@media (pointer: coarse) {
+  .ob-paleta__detalle {
+    display: none;
+  }
+}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Conmutador de tema                                                                           */
@@ -155,13 +187,15 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
   height: var(--alto-control);
   margin: 0;
-  padding: 2px;
-  border: 1px solid var(--linea);
-  border-radius: var(--r-control);
-  background: var(--carril);
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--r-control) + 1px);
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    var(--canto-hundido) border-box;
+  box-shadow: var(--sombra-hundido);
   isolation: isolate;
 }
 .ob-tema__opcion {
@@ -173,7 +207,7 @@
   place-items: center;
   border-radius: var(--r-elemento);
   color: var(--texto-3);
-  transition: color var(--t-estado) ease;
+  transition: color var(--t-estado) var(--curva-suave);
 }
 .ob-tema__opcion:hover {
   color: var(--texto-2);
@@ -190,7 +224,7 @@
   height: 14px;
 }
 .ob-tema__opcion[data-gesto] > * {
-  animation: ob-tema-gesto 420ms var(--curva);
+  animation: ob-tema-gesto 520ms var(--curva);
 }
 .ob-tema__opcion[data-tema="oscuro"][data-gesto] > * {
   animation-name: ob-tema-gesto-luna;
@@ -198,13 +232,13 @@
 @keyframes ob-tema-gesto {
   from {
     opacity: 0.4;
-    transform: rotate(-45deg) scale(0.8);
+    transform: rotate(-70deg) scale(0.7);
   }
 }
 @keyframes ob-tema-gesto-luna {
   from {
     opacity: 0.4;
-    transform: rotate(20deg) scale(0.8);
+    transform: rotate(40deg) scale(0.7);
   }
 }
 .ob-tema__pulgar {
@@ -212,13 +246,17 @@
   top: 0;
   left: 0;
   z-index: 0;
-  border-radius: var(--r-elemento);
-  background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  border: 1px solid transparent;
+  border-radius: calc(var(--r-control) - 2px);
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--carril-indicador), var(--carril-indicador)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
   pointer-events: none;
   transform-origin: 0 0;
 }
 .ob-tema:not([data-ob-listo]) .ob-tema__opcion[aria-pressed="true"] {
   background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  box-shadow: var(--sombra-tecla);
 }

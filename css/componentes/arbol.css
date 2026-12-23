@@ -1,0 +1,196 @@
+/*
+ * Obsidiana · árbol: carpetas, cuentas, centros de costo, lo que tenga hijos.
+ *
+ *   <ul class="ob-arbol" role="tree" aria-label="Centros de costo" data-ob-arbol>
+ *     <li role="treeitem" aria-expanded="true">
+ *       <div class="ob-arbol__fila"><span data-icono="carpeta"></span>
+ *         <span class="ob-arbol__texto">Operación</span><span class="ob-arbol__meta">3</span></div>
+ *       <ul role="group">
+ *         <li role="treeitem"><div class="ob-arbol__fila"><span class="ob-arbol__texto">Bodega norte</span></div></li>
+ *       </ul>
+ *     </li>
+ *   </ul>
+ *
+ * A la derecha de una fila (.ob-arbol__meta) cabe una cuenta, un valor o una barra fina con su número:
+ *   <span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.65">
+ *     <span class="ob-progreso__barra"></span></span><span>65 %</span></span>
+ *
+ * Con --bandeja el árbol va hundido y es su propia caja; sin ella, va sobre lo que haya debajo.
+ *
+ * Teclado: derecha abre o baja al primer hijo; izquierda cierra o sube al padre; arriba y abajo
+ * recorren lo visible; Inicio y Fin; escribir salta al nombre; Enter elige; * abre los hermanos.
+ * El JS pone la flecha, el nivel (aria-level), la sangría y la pieza que marca lo elegido.
+ * Evento "ob:elegir" con { nodo, id, texto }; al abrir o cerrar una rama, "ob:abrir".
+ */
+.ob-arbol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  isolation: isolate; /* la marca va detrás del texto y delante del fondo */
+  interpolate-size: allow-keywords; /* las ramas van de 0 a su alto natural; donde no se pueda, abren de una */
+}
+/* --bandeja: hundido, para que lo elegido sobresalga. Las filas encajan: 14 de afuera menos 8 de aire son 6 */
+.ob-arbol--bandeja {
+  min-height: 100%;
+  padding: calc(var(--esp-2) - 1px);
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    var(--canto-bandeja) border-box;
+  box-shadow: var(--sombra-hundido);
+}
+.ob-arbol [role="treeitem"] {
+  outline: none;
+}
+/* Una rama se abre cambiando de alto: empuja lo de abajo en vez de pasarle por encima */
+.ob-arbol [role="group"] {
+  position: relative;
+  transition:
+    height var(--t-cajon) var(--curva),
+    opacity var(--t-estado) var(--curva-suave);
+  animation: ob-arbol-rama var(--t-cajon);
+}
+.ob-arbol [role="treeitem"][aria-expanded="false"] > [role="group"] {
+  height: 0;
+  overflow: clip;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    height var(--t-cajon) var(--curva),
+    opacity var(--t-estado) var(--curva-suave),
+    visibility 0s linear var(--t-cajon);
+  animation: none;
+}
+/* Se recorta solo mientras se abre: después, la marca tiene que poder salir de su rama */
+@keyframes ob-arbol-rama {
+  from,
+  to {
+    overflow: clip;
+  }
+}
+/* Guía del nivel: baja desde la flecha del padre */
+.ob-arbol [role="group"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 6px;
+  left: calc(var(--ob-sangria, 0) * 20px + 13px);
+  width: 1px;
+  background: var(--linea);
+  z-index: -2; /* por debajo de la marca: un hilo del fondo no cruza una pieza que sobresale */
+}
+.ob-arbol__fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--alto-elemento-menu);
+  padding: 0 var(--esp-2-5) 0 calc(6px + var(--ob-nivel, 0) * 20px);
+  border-radius: var(--r-elemento);
+  color: var(--texto-2);
+  cursor: pointer;
+  user-select: none;
+}
+.ob-arbol__fila:hover {
+  background: var(--lavado);
+  color: var(--texto-1);
+}
+.ob-arbol__fila > :is(svg, [data-icono]):not(.ob-arbol__flecha) {
+  flex: none;
+  color: var(--texto-3);
+}
+.ob-arbol__flecha {
+  display: grid;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  color: var(--texto-3);
+  transition: rotate var(--t-estado) var(--curva);
+}
+.ob-arbol__flecha:empty {
+  visibility: hidden;
+}
+[role="treeitem"][aria-expanded="true"] > .ob-arbol__fila > .ob-arbol__flecha {
+  rotate: 90deg;
+}
+.ob-arbol__texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-arbol__meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-left: auto;
+  padding-left: var(--esp-3);
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-arbol__meta > .ob-progreso {
+  width: 40px;
+}
+/* Los números acaban todos en la misma vertical y las barras empiezan en otra */
+.ob-arbol__meta > .ob-progreso + * {
+  min-width: 4.6ch;
+  text-align: right;
+}
+
+/* Al cerrar la junta se va primero la barra: el nombre y su número dicen lo mismo */
+@container ob-panel (max-width: 270px) {
+  .ob-arbol__meta > .ob-progreso {
+    display: none;
+  }
+}
+
+/* Lo elegido: una pieza que sobresale y se desliza hasta su fila. El nombre termina en el cursor */
+.ob-arbol__marca {
+  --cara: var(--carril-indicador);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 100%;
+  border-radius: var(--r-elemento);
+  box-shadow: var(--sombra-tecla);
+  pointer-events: none;
+}
+[role="treeitem"][aria-selected="true"] > .ob-arbol__fila {
+  background: none;
+  color: var(--texto-1);
+  font-weight: var(--peso-medio);
+}
+/* Sin JS, la fila elegida pinta su propio fondo */
+[role="treeitem"][aria-selected="true"] > .ob-arbol__fila:not(:has(> .ob-arbol__marca)) {
+  background: var(--lavado-2);
+}
+[role="treeitem"][aria-selected="true"] > .ob-arbol__fila > .ob-arbol__meta {
+  color: var(--texto-1);
+}
+[role="treeitem"][aria-selected="true"] > .ob-arbol__fila .ob-arbol__texto::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.09em;
+  background: var(--cursor);
+  vertical-align: baseline;
+}
+.ob-arbol [role="treeitem"]:focus-visible > .ob-arbol__fila {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .ob-arbol__marca {
+    border-color: Highlight;
+  }
+}

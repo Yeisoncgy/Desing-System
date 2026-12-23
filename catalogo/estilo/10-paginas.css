@@ -1,0 +1,880 @@
+/* ---------- Páginas ---------- */
+.cat-pagina {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--esp-10);
+  align-content: start;
+  max-width: 1360px;
+}
+.cat-pagina > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.cat-pagina > .ob-pagina__encabezado {
+  margin-bottom: var(--esp-8);
+}
+.cat-pagina__contexto {
+  max-width: 78ch;
+  font-size: 15px;
+  line-height: 22px;
+}
+.cat-pagina__titulo {
+  font-size: 34px;
+  line-height: 40px;
+}
+.cat-lectura {
+  max-width: 70ch;
+}
+.cat-lectura--cierre {
+  margin-top: var(--esp-8);
+}
+.cat-parte {
+  margin: var(--esp-14) 0 var(--esp-4);
+  scroll-margin-top: var(--esp-6);
+}
+.ob-pagina__encabezado + .cat-parte {
+  margin-top: 0;
+}
+.cat-parte__titulo {
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-parte__texto {
+  max-width: 68ch;
+  margin-top: 2px;
+  color: var(--texto-2);
+}
+
+/*
+ * Una muestra: a la izquierda qué es, a la derecha la pieza viva. Sin cajas; una línea las separa.
+ *   ancha   la pieza ocupa todo el ancho: tablas, pantallas, escenarios
+ *   media   media página, con el texto encima: piezas chicas que en una caja grande se ven perdidas
+ */
+.cat-muestra {
+  display: grid;
+  grid-template-columns: minmax(200px, 264px) minmax(0, 1fr);
+  gap: var(--esp-5) var(--esp-10);
+  padding: var(--esp-7) 0;
+  border-top: 1px solid var(--linea);
+  scroll-margin-top: var(--esp-4);
+}
+.cat-muestra[data-ancha] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/*
+ * Dos en una fila: los títulos quedan a la misma altura y las cajas también. El código tiene su propia
+ * fila, así que al abrirlo en una la de al lado no se estira.
+ */
+.cat-pagina > .cat-muestra[data-media] {
+  grid-column: span 1;
+  grid-row: span 3;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.cat-muestra[data-media] .cat-muestra__cuerpo {
+  display: contents;
+}
+.cat-muestra[data-media] .cat-muestra__escena {
+  align-content: center;
+  min-height: 96px;
+  margin-top: var(--esp-4);
+}
+.cat-muestra[data-media] .cat-muestra__codigo {
+  margin-top: var(--esp-3);
+}
+.cat-muestra[data-media] .cat-muestra__escena[data-escena~="col"] {
+  justify-content: center;
+}
+/* A 1280 media página son 461 px: dos columnas de 226 no caben por 3 */
+.cat-muestra[data-media] .ob-tablero {
+  grid-auto-columns: minmax(200px, 1fr);
+}
+.cat-muestra[data-media] .ob-formulario {
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 176px), var(--ob-col)), 1fr));
+}
+.cat-muestra[data-media] .cat-muestra__escena > .ob-calor {
+  flex: 1;
+  align-self: stretch;
+  grid-template-rows: auto repeat(6, minmax(26px, 1fr)) auto;
+}
+/* La pieza suelta llega hasta el pie de su vecina */
+.cat-muestra[data-media] .cat-muestra__escena[data-escena~="libre"] > :last-child,
+.cat-muestra[data-media] .cat-muestra__escena > .ob-lista--tarjetas > * {
+  flex: 1;
+}
+.cat-muestra__cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: var(--esp-1) var(--esp-3);
+}
+.cat-muestra__titulo {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-muestra__texto {
+  grid-column: 1 / -1;
+  max-width: 62ch;
+  color: var(--texto-2);
+}
+/* «Código» va en la línea del título: así debajo de cada muestra queda siempre el mismo aire */
+.cat-muestra__ver {
+  grid-area: 1 / 2;
+  margin: -1px max(-11px, -1 * var(--relleno-derecho, var(--relleno-pagina))) -2px 0;
+  color: var(--texto-3);
+}
+/* A todo el ancho, el nombre y su texto van en el mismo renglón */
+@media (min-width: 901px) {
+  .cat-muestra[data-ancha] > .cat-muestra__cabeza {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--esp-4);
+  }
+  .cat-muestra[data-ancha] .cat-muestra__texto {
+    grid-area: 1 / 2;
+    max-width: none;
+  }
+  .cat-muestra[data-ancha] .cat-muestra__ver {
+    position: relative;
+    top: 4px;
+    grid-area: 1 / 3;
+    margin-block: -3px 0;
+  }
+}
+@media (pointer: coarse) and (max-width: 900px) {
+  .cat-muestra__ver {
+    margin-block: -5px;
+  }
+}
+.cat-pagina__contexto,
+.cat-parte__texto,
+.cat-muestra__texto {
+  text-wrap: balance;
+}
+.cat-muestra__ver[aria-expanded="true"] {
+  background: var(--lavado-2);
+  color: var(--texto-1);
+}
+.cat-muestra__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+.cat-muestra__escena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-3-5);
+  min-width: 0;
+}
+.cat-muestra__escena[data-escena~="tarjeta"] {
+  padding: var(--esp-6);
+}
+.cat-muestra__escena[data-escena~="justa"] {
+  padding: var(--esp-2);
+}
+/* Una bandeja: lo hundido grande, donde se posa una pieza para mirarla */
+.cat-muestra__escena[data-escena~="bandeja"],
+.cat-bandeja {
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    var(--canto-bandeja) border-box;
+  box-shadow: var(--sombra-hundido-fuerte);
+}
+.cat-muestra__escena[data-escena~="bandeja"] {
+  padding: var(--esp-7) var(--esp-6);
+}
+.cat-muestra__escena[data-escena~="centro"] {
+  justify-content: center;
+}
+.cat-muestra__escena[data-escena~="col"],
+.cat-muestra__escena[data-escena~="libre"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.cat-muestra__escena[data-escena~="col"] {
+  gap: var(--esp-4);
+}
+.cat-muestra__escena[data-escena~="col"] > .ob-segmentado {
+  align-self: flex-start;
+}
+.cat-muestra__escena > .ob-formulario {
+  width: 100%;
+}
+.cat-muestra__escena:has(> .ob-grupo-controles) {
+  align-items: flex-start;
+  gap: var(--esp-5) var(--esp-12);
+}
+
+/* Estampas: la pieza abierta y quieta, en el sitio donde aparece. Tocarla abre la de verdad. */
+.cat-estampa {
+  position: relative;
+  max-width: 100%;
+  cursor: pointer;
+}
+.cat-estampa > * {
+  user-select: none;
+}
+.cat-estampa .ob-ventana__pestana[aria-selected="true"] {
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--carril-indicador), var(--carril-indicador)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
+}
+.cat-estampa .ob-ventana__indicador {
+  display: none;
+}
+/* Mientras la de verdad está abierta en el mismo sitio, la estampa se aparta */
+.cat-muestra__escena:has([aria-expanded="true"]:not(.cat-estampa *)) > .cat-estampa {
+  visibility: hidden;
+}
+/* Un botón y, debajo, lo que abre */
+.cat-muestra__escena[data-escena~="abierta"] {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: center;
+  align-items: start;
+  gap: 6px 4px;
+}
+.cat-muestra__escena[data-escena~="abierta"] > :first-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+/* Un diálogo entero, achicado para que quepa en su caja: cuánto, lo dice el guion */
+.cat-estampa--dialogo {
+  display: grid;
+  justify-items: center;
+}
+.cat-estampa--dialogo > * {
+  zoom: var(--achica, 0.58);
+}
+.cat-estampa--dialogo > .ob-dialogo {
+  width: 480px;
+}
+.cat-estampa--lista > .ob-lista-flotante {
+  width: 100%;
+  max-width: none;
+}
+.cat-estampa--lista .ob-lista-flotante__opciones {
+  overflow: hidden; /* quieta no se desplaza con la rueda: sin capa propia */
+}
+.cat-muestra__codigo {
+  position: relative;
+  animation: ob-aparecer var(--t-vista) var(--curva);
+}
+.cat-muestra__codigo > .ob-bloque-codigo__copiar,
+.cat-bloque-codigo > .ob-bloque-codigo__copiar {
+  position: absolute;
+  top: calc(24px - var(--alto-control-compacto) / 2); /* a la altura del primer renglón, también con el dedo */
+  right: 7px;
+  z-index: 1;
+  background: var(--campo);
+  /* La primera línea se desvanece antes de llegar y no vuelve a asomar por el otro lado */
+  box-shadow:
+    7px 0 0 var(--campo),
+    -10px 0 10px 4px var(--campo);
+}
+.cat-muestra__codigo > .ob-bloque-codigo__pre > code,
+.cat-bloque-codigo > .ob-bloque-codigo__pre > code {
+  display: flow-root;
+  width: max-content;
+}
+.cat-muestra__codigo > .ob-bloque-codigo__pre,
+.cat-bloque-codigo > .ob-bloque-codigo__pre {
+  border-top: 0;
+  border-radius: calc(var(--r-interno) - 1px);
+}
+.cat-bloque-codigo {
+  position: relative;
+}
+/* Si algún renglón no cabe al lado del botón, el código empieza debajo de él; si caben todos, no se gasta un renglón */
+.cat-muestra__codigo > .ob-bloque-codigo__pre::before,
+.cat-bloque-codigo > .ob-bloque-codigo__pre::before {
+  content: "";
+  float: right;
+  width: 66px;
+  height: calc(var(--alto-control-compacto) / 2 + 14px);
+}
+.ob-bloque-codigo__pre .k {
+  color: var(--acento-texto);
+}
+.ob-bloque-codigo__pre .n {
+  color: var(--ambar-texto);
+}
+.cat-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2-5);
+}
+
+/* Una página larga en pequeño, para ver avanzar las secciones */
+.cat-larga {
+  height: 300px;
+  overflow-y: auto;
+  background-color: var(--ob-superficie);
+}
+.cat-seccion {
+  padding: var(--esp-5) var(--esp-4-5) var(--esp-2);
+  outline: none;
+}
+.cat-seccion:last-child {
+  min-height: 200px;
+}
+
+/* Uso y teclado */
+.cat-apuntes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--esp-8) var(--esp-10);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linea);
+}
+.cat-pagina > .cat-apunte {
+  margin-top: var(--esp-10);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linea);
+}
+.cat-muestra + .cat-apunte {
+  margin-top: 0;
+}
+.cat-apunte__titulo {
+  margin-bottom: var(--esp-3);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-uso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  max-width: 74ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cat-uso li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  color: var(--texto-2);
+}
+.cat-uso b {
+  font-weight: var(--peso-fuerte);
+  color: var(--verde-texto);
+}
+.cat-uso [data-si="no"] b {
+  color: var(--rojo-texto);
+}
+/* Sin teclado al lado: lo que sí a la izquierda y lo que no a la derecha, en las mismas dos mitades de la página */
+.cat-pagina > .cat-apunte > .cat-uso {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: var(--esp-10);
+  max-width: none;
+}
+.cat-pagina > .cat-apunte > .cat-uso > [data-si="si"] {
+  grid-column: 1;
+}
+.cat-pagina > .cat-apunte > .cat-uso > [data-si="no"] {
+  grid-column: 2;
+}
+.cat-teclas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+}
+.cat-teclas > div {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-3);
+}
+.cat-teclas dt {
+  display: flex;
+  gap: 2px;
+}
+.cat-teclas dd {
+  margin: 0;
+  color: var(--texto-2);
+}
+
+/* ---------- Piezas: botones, campos, elegir, estados y tarjetas ---------- */
+
+/*
+ * Un rótulo dice para qué es la pieza que tiene encima. Lo pone el guion desde data-cat-rotulo, así el
+ * código que se copia queda limpio.
+ */
+.cat-muestra__escena[data-escena~="rotulos"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  align-items: stretch;
+  gap: var(--esp-5) var(--esp-4);
+}
+.cat-rotulado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--esp-3);
+}
+.cat-rotulo {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-rotulo b {
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+/* Lo que va en una fila se apoya abajo: la etiqueta de un campo no mueve al botón de al lado */
+.cat-muestra__escena[data-escena~="fila"] {
+  align-content: center;
+  align-items: flex-end;
+}
+.cat-muestra__escena[data-escena~="fila"] > .ob-texto-3 {
+  line-height: var(--alto-control);
+}
+
+/* Un campo que se está llenando solo se ve igual que con el foco */
+.cat-muestra .ob-entrada[data-ver="foco"] {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
+}
+.cat-muestra[data-media] .cat-muestra__escena > .ob-archivo {
+  flex: 1;
+}
+
+/* Un selector con su lista abierta debajo */
+.cat-muestra__escena[data-escena~="lista"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+}
+/* Según cuántas son: a la izquierda la regla, a la derecha la pieza que le toca */
+.cat-muestra__escena[data-escena~="cuantas"] {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+.cat-cuantas__reglas {
+  justify-content: center;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+}
+.cat-cuantas__reglas > .ob-lista__elemento {
+  align-items: baseline;
+  padding-block: var(--esp-3-5);
+}
+.cat-cuantas__cuantas {
+  width: 76px;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
+  color: var(--texto-3);
+}
+[aria-current="true"] > .cat-cuantas__cuantas {
+  color: var(--texto-1);
+}
+.cat-cuantas__lugar {
+  display: grid;
+  min-height: 318px;
+  padding: var(--esp-5) var(--esp-6) var(--esp-6);
+  border-radius: 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px) 0;
+  background: var(--carril);
+  box-shadow: var(--sombra-hundido-fuerte);
+}
+.cat-cuantas__pieza {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: min(420px, 100%);
+  justify-self: center;
+}
+.cat-cuantas__pieza > .cat-estampa {
+  width: 100%;
+}
+.cat-cuantas__pieza:has([aria-expanded="true"]:not(.cat-estampa *)) > .cat-estampa {
+  visibility: hidden;
+}
+/* Quieta enseña las cinco primeras, enteras */
+.cat-cuantas__pieza .ob-lista-flotante__buscar + .ob-lista-flotante__opciones {
+  max-height: calc(5 * var(--alto-elemento-menu) + 2 * var(--esp-1));
+}
+/* Una opción mientras vuela de una pieza a otra */
+.cat-palabra {
+  position: fixed;
+  z-index: var(--z-flotante);
+  white-space: nowrap;
+  color: var(--texto-1);
+  pointer-events: none;
+  will-change: transform; /* existe solo mientras vuela */
+}
+.cat-dos-vistas {
+  height: 132px;
+}
+.cat-dos-vistas > * {
+  display: grid;
+  gap: var(--esp-1-5);
+  height: 100%;
+}
+.cat-dos-vistas__tablero {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cat-dos-vistas [data-id] {
+  --ob-viaje: color-mix(in oklab, var(--gris-estado) 60%, var(--sup-2));
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: var(--esp-2-5) var(--esp-3);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-control);
+  background: var(--sup-2);
+  line-height: 18px;
+}
+.cat-dos-vistas__tablero [data-id] {
+  flex-direction: column;
+}
+.cat-dos-vistas b {
+  font-weight: var(--peso-medio);
+}
+.cat-dos-vistas span {
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+
+/* La tabla de los botones: cada fila es la misma tecla en sus siete estados */
+.cat-muestra__escena[data-escena~="siete"] {
+  padding: var(--esp-3) var(--esp-4) var(--esp-4);
+}
+.cat-siete {
+  --nombre: 152px;
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--carril);
+}
+.cat-siete table {
+  position: relative;
+  width: 100%;
+  min-width: 860px;
+  table-layout: fixed;
+}
+.cat-siete th {
+  text-align: left;
+  font-weight: var(--peso-medio);
+}
+.cat-siete thead :is(td, th) {
+  height: 36px;
+  padding: 0 5px;
+  font-size: var(--txt-columna);
+  line-height: var(--txt-columna-alto);
+  color: var(--texto-3);
+  transition: color var(--t-hover) var(--curva-suave);
+}
+.cat-siete :is(th, td):first-child {
+  width: var(--nombre);
+  padding: 0 var(--esp-2);
+}
+.cat-siete td {
+  height: 50px;
+  padding: 0 5px;
+}
+.cat-siete .ob-boton {
+  width: 100%;
+  padding-inline: var(--esp-1);
+}
+.cat-siete tbody th b {
+  display: block;
+  font-weight: var(--peso-medio);
+}
+.cat-siete tbody th small {
+  display: block;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-texto);
+  color: var(--texto-3);
+}
+/* Una escena con pie: arriba la pieza y abajo, tras una línea, con qué probarla. El pie no sale en el código */
+.cat-muestra__escena[data-escena~="pie"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--esp-5);
+  padding-bottom: 0;
+}
+.cat-muestra__escena[data-escena~="pie"] > :first-child {
+  margin-top: auto;
+}
+.cat-muestra__escena[data-escena~="pie"] > :nth-last-child(2) {
+  margin-bottom: auto;
+}
+/* Dos campos vecinos tienen sus etiquetas en la misma línea, midan lo que midan */
+.cat-muestra__escena[data-escena~="pie"] > .ob-campo:first-child {
+  margin-top: 0;
+}
+.cat-prueba {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 56px;
+  margin: 0 calc(var(--esp-6) * -1);
+  padding: var(--esp-2) var(--esp-6);
+  border-top: 1px solid var(--linea);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-prueba > .ob-control {
+  white-space: nowrap;
+}
+.cat-prueba > span {
+  text-wrap: balance;
+}
+.cat-prueba > .ob-boton--fantasma:last-child {
+  margin: 0 calc(var(--esp-2-5) * -1) 0 auto;
+}
+.cat-muestra__escena > .ob-pagina__encabezado {
+  margin-bottom: 0;
+}
+/* La columna encendida: una sola banda que se desliza, y el guion en su nombre */
+.cat-siete__banda {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--nombre);
+  width: calc((100% - var(--nombre)) / 7);
+  border-radius: var(--r-interno);
+  background: var(--lateral-lavado);
+  opacity: 0;
+  translate: calc(var(--col, 0) * 100%) 0;
+  transition:
+    translate var(--t-resorte) var(--curva-resorte),
+    opacity var(--t-estado) var(--curva-suave);
+}
+.cat-siete__banda[data-encendida] {
+  opacity: 1;
+}
+.cat-siete thead th::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.1em;
+  background: var(--cursor);
+  opacity: 0;
+}
+.cat-siete thead th[data-aqui] {
+  color: var(--texto-1);
+}
+.cat-siete thead th[data-aqui]::after {
+  opacity: 1;
+}
+/* Quietos en un estado: lo mismo que hace la hoja del botón cuando de verdad pasa */
+.cat-siete [data-ver] {
+  pointer-events: none;
+}
+.cat-siete [data-ver="encima"] {
+  --cara: var(--boton-2-hover);
+}
+.cat-siete [data-ver="pulsado"] {
+  --cara: var(--boton-2-pulsado);
+  box-shadow: var(--sombra-tecla-pulsada);
+  translate: 0 1px;
+}
+.cat-siete [data-ver="foco"] {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: var(--foco-separacion);
+  animation: ob-foco-posar var(--t-foco) var(--curva);
+}
+.cat-siete :is([data-ver="encima"], [data-ver="pulsado"]):is(.ob-boton--primario, .ob-boton--destructivo)::after {
+  opacity: 1;
+}
+.cat-siete [data-ver="pulsado"]:is(.ob-boton--primario, .ob-boton--destructivo)::after {
+  background: var(--boton-hundido);
+}
+.cat-siete [data-ver="encima"].ob-boton--fantasma {
+  --cara: var(--lavado-3);
+  color: var(--texto-1);
+}
+.cat-siete [data-ver="pulsado"].ob-boton--fantasma {
+  --cara: var(--lavado-2);
+  color: var(--texto-1);
+  box-shadow: none;
+}
+.cat-siete :is([data-ver="encima"], [data-ver="pulsado"]).ob-boton--destructivo-suave {
+  --canto-p: linear-gradient(var(--borde-rojo), var(--borde-rojo));
+}
+/* En la tabla el cursor dice su parte tres veces y se queda quieto */
+.cat-siete [data-ver] .ob-cursor[data-vivo] {
+  animation-iteration-count: 3;
+}
+/* Los seis estados: una casilla por cada uno, con la forma a tres veces su tamaño */
+.cat-muestra__escena[data-escena~="seis"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+.cat-seis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: clip;
+}
+.cat-seis > * {
+  padding: var(--esp-6) var(--esp-2) var(--esp-6) var(--esp-6);
+  box-shadow:
+    -1px 0 0 var(--linea),
+    0 -1px 0 var(--linea);
+}
+.cat-seis .ob-estado {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-4);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-seis .ob-glifo {
+  width: 36px;
+  height: 36px;
+  transition: color var(--t-vista) var(--curva-suave) calc(var(--i, 0) * 70ms);
+}
+.cat-seis p {
+  margin-top: 2px;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-muestra__escena[data-sin-color] .cat-seis .ob-estado {
+  --ob-glifo: var(--texto-1);
+}
+.cat-muestra__escena[data-escena~="seis"] > .cat-prueba {
+  margin-inline: 0;
+}
+/* Parpadea tres veces y se queda: aquí no está pasando nada de verdad */
+.cat-seis .ob-estado[data-vivo] .ob-glifo {
+  animation-iteration-count: 3;
+}
+/* El mismo estado de cerca y, debajo, en la fila donde vive */
+.cat-de-cerca {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+  gap: var(--esp-4);
+}
+.cat-de-cerca .ob-glifo {
+  width: 36px;
+  height: 36px;
+}
+
+@media (max-width: 1060px) {
+  .cat-pagina > .cat-muestra[data-media] {
+    grid-column: 1 / -1;
+  }
+  .cat-seis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .cat-muestra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cat-muestra__escena[data-escena~="abierta"] {
+    grid-template-columns: minmax(0, max-content);
+    justify-items: start;
+  }
+  .cat-seis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cat-muestra__escena[data-escena~="cuantas"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-cuantas__lugar {
+    padding-inline: var(--esp-4);
+    border-radius: 0 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px);
+  }
+  /* La tabla se desliza de lado hasta el borde y el nombre se queda */
+  .cat-muestra__escena[data-escena~="siete"] {
+    padding: var(--esp-3) 0 var(--esp-3) var(--esp-2);
+  }
+  .cat-siete {
+    --nombre: 104px;
+  }
+  .cat-siete table {
+    min-width: 836px;
+  }
+  .cat-siete :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--carril);
+  }
+  .cat-siete tbody th small {
+    display: none;
+  }
+  .cat-pagina > .cat-apunte > .cat-uso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-pagina > .cat-apunte > .cat-uso > [data-si] {
+    grid-column: 1;
+  }
+}
+
+/* En papel cada muestra va una debajo de otra y no se parte: una rejilla no corre lo de abajo cuando algo pasa a la hoja siguiente */
+@media print {
+  .cat-pagina,
+  .cat-pagina > .cat-muestra[data-media] {
+    display: block;
+  }
+  .cat-muestra {
+    break-inside: avoid;
+  }
+}
+@media (max-width: 520px) {
+  .cat-muestra__escena[data-escena~="rotulos"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Tres tarjetas a media pantalla: dos y una entera, no una sola junto a un hueco */
+@media (min-width: 521px) and (max-width: 760px) {
+  .cat-muestra__escena[data-escena~="bandeja"] > .ob-rejilla:not([role]) > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+/* El cursor que dice en cuál casilla vas parpadea tres veces y espera */
+.cat-muestra .ob-codigo-pin:not(:focus-within) .ob-codigo-pin__casilla[data-activa]:empty::after {
+  animation-iteration-count: 3;
+}
+/* La de sesenta días necesita ancho: cuando ya no caben las tres, va entera y las otras dos quedan debajo */
+@media (max-width: 933px) {
+  [data-vista="graficas"] .ob-rejilla > :first-child {
+    grid-column: 1 / -1;
+  }
+}

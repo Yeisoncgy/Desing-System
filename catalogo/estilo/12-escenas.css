@@ -1,0 +1,679 @@
+/* ---------- Escenas: lo que flota, en la pantalla de donde sale ---------- */
+/*
+ * Van por capas, como en la herramienta: al fondo la pantalla, quieta; encima el velo; y encima la
+ * pieza a su tamaño. Lo que la llamó queda por encima del velo, y de ahí sale el rastro: tres
+ * contornos, uno por cada tramo del camino. Las arma escenasDeCapas, en guion/90-vistas.js.
+ *
+ * Cada escena se acomoda a su propio ancho (@container escena), no al de la ventana: la misma va
+ * a todo el ancho o a media página. Las alturas salen de las filas, que con el dedo son más altas.
+ */
+.cat-muestra__escena[data-escena~="capa"] {
+  --barra: calc(var(--alto-control) + var(--esp-3-5) * 2);
+  container: escena / inline-size;
+  position: relative;
+  display: block;
+  overflow: clip;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    var(--canto-bandeja) border-box;
+}
+/* En claro la pantalla es blanca: un labio blanco no se ve */
+[data-theme="claro"] .cat-muestra__escena[data-escena~="capa"] {
+  background:
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    linear-gradient(var(--linea-fuerte), var(--linea) 40%, var(--linea-fuerte)) border-box;
+}
+/* La sombra del hueco va por encima de lo que hay adentro: la pantalla se mira a través de él */
+.cat-muestra__escena[data-escena~="capa"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: calc(var(--r-tarjeta) - 1px);
+  box-shadow: var(--sombra-hundido-fuerte);
+  pointer-events: none;
+}
+/* Debajo de la barra, filas enteras: siete a todo el ancho y cinco a media página */
+.cat-muestra__escena:is([data-escena~="menus"], [data-escena~="creada"], [data-escena~="campana"]) {
+  height: calc(var(--barra) + var(--alto-encabezado-tabla) + var(--alto-fila) * 7 + 2px);
+}
+.cat-muestra[data-media] .cat-muestra__escena:is([data-escena~="columnas"], [data-escena~="popover"], [data-escena~="proceso"], [data-escena~="avisos"]) {
+  min-height: calc(var(--barra) + var(--alto-encabezado-tabla) + var(--alto-fila) * 5 + 2px);
+}
+
+/* La página que abre con una escena la pone cuanto antes. Las marcas data-con-escena las pone el guion:
+   preguntarlo con :has() obligaría a revisar la página entera en cada cambio */
+.cat-pagina[data-con-escena] > .ob-pagina__encabezado {
+  margin-bottom: var(--esp-4-5);
+}
+.ob-pagina__encabezado + .cat-muestra[data-con-escena] {
+  gap: var(--esp-3);
+  padding-top: var(--esp-4);
+}
+
+/* --- La pantalla de atrás --- */
+.cat-muestra__escena[data-escena~="capa"] > .cat-estampa.cat-estampa--fondo {
+  position: absolute;
+  inset: 0;
+  cursor: auto;
+  visibility: visible; /* las demás estampas se apartan cuando se abre la de verdad; la pantalla no */
+}
+.cat-capa__barra {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2-5);
+  height: var(--barra);
+  padding: var(--esp-4-5) var(--esp-4-5) 0;
+}
+.cat-capa__tabla {
+  position: absolute;
+  inset: var(--barra) 0 0;
+}
+.cat-capa__tabla .ob-tabla-desplazable {
+  overflow: clip;
+}
+/* La lista no se desplaza: si su encabezado se quedara pegajoso, seguiría a la página */
+[data-escena~="capa"] .ob-tabla th {
+  position: static;
+}
+/* Y enseña las columnas que caben: ningún dato a medias */
+@container escena (max-width: 1030px) {
+  :is([data-cat-fondo], [data-ob-menu-contextual]) :is(col, th, td):nth-child(4) {
+    display: none;
+  }
+}
+@container escena (max-width: 860px) {
+  :is([data-cat-fondo], [data-ob-menu-contextual]) :is(col, th, td):nth-child(7) {
+    display: none;
+  }
+}
+@container escena (max-width: 716px) {
+  :is([data-cat-fondo], [data-ob-menu-contextual]) :is(col, th, td):nth-child(n + 4) {
+    display: none;
+  }
+  :is([data-cat-fondo], [data-ob-menu-contextual]) col {
+    width: 36% !important; /* el de cada columna viene escrito para la lista entera */
+  }
+  :is([data-cat-fondo], [data-ob-menu-contextual]) col:first-child {
+    width: 28% !important;
+  }
+}
+@container escena (max-width: 600px) {
+  .cat-capa__barra > :is(.ob-texto-3, .ob-barra-herramientas__texto) {
+    display: none;
+  }
+}
+.cat-capa__hoja {
+  padding: var(--esp-5) var(--esp-5) 0;
+}
+.cat-capa__hoja > .ob-t-titulo-tarjeta {
+  margin-bottom: var(--esp-3);
+}
+
+/* --- El velo, el rastro y la pieza --- */
+/* Sin desenfoque lo de atrás se leería entero: el velo lleva un poco del color de la hoja, como bruma */
+.cat-capa__velo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: color-mix(in oklab, var(--oscurecer), var(--sup-1) 32%);
+}
+/* Cada contorno es una hoja casi transparente: tapa un poco lo de atrás y el filo no cruza ningún texto */
+.cat-capa__rastro {
+  position: absolute;
+  z-index: 3;
+  border: 1px solid color-mix(in oklab, var(--acento) var(--filo), transparent);
+  border-radius: var(--r-ventana);
+  background: color-mix(in oklab, var(--sup-ventana) var(--cuerpo), transparent);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .cat-capa__rastro {
+    display: none; /* sin transparencias serían tres marcos encima de los datos */
+  }
+}
+.cat-estampa.cat-estampa--capa {
+  position: absolute;
+  z-index: 5;
+}
+/* Las que solo se miran */
+:is([data-escena~="pista"], [data-escena~="campana"]) > .cat-estampa--capa:not([data-toca]) {
+  cursor: default;
+}
+.cat-estampa--capa > * {
+  width: 100%;
+}
+/* Una copia no se desplaza por dentro: si pudiera, el navegador le guardaría una capa aparte */
+.cat-estampa--capa > :is(.ob-menu, .ob-popover),
+.cat-estampa--capa :is(.ob-ventana__contenido, .ob-ventana__pestanas, .ob-dialogo__cuerpo, .ob-cajon__cuerpo, .ob-area) {
+  overflow: clip;
+}
+/* Antes de que se vea no está puesta; con la de verdad abierta, se aparta. En papel van todas */
+@media screen {
+  .cat-muestra__escena:is([data-espera], [data-fuera]) > :is(.cat-capa__velo, .cat-capa__rastro, .cat-capa__puntero, .cat-estampa--capa),
+  [data-espera] .cat-capa__fecha > .ob-fecha {
+    visibility: hidden;
+  }
+}
+@media print {
+  .cat-muestra__escena[data-escena~="capa"] {
+    break-inside: avoid;
+  }
+  .cat-muestra__escena[data-escena~="capa"]::after,
+  .cat-capa__velo,
+  .cat-capa__rastro {
+    display: none;
+  }
+  /* La hoja se corta sin contar los traslados: centrado con translate, un diálogo saldría partido */
+  .cat-muestra__escena:is([data-escena~="dialogo"], [data-escena~="creada"]) > .cat-estampa--capa.cat-estampa--capa {
+    top: 72px;
+    translate: -50% 0;
+  }
+  /* En la hoja una sombra sería una mancha: la pieza se separa con una línea */
+  .cat-estampa--capa > :not(.ob-avisos),
+  .cat-estampa--capa .ob-aviso {
+    outline: 1px solid var(--linea-fuerte);
+    box-shadow: none;
+  }
+}
+/* El botón que la llama */
+.cat-muestra__escena > .cat-capa__boton {
+  position: absolute;
+  top: var(--esp-3-5);
+  right: var(--esp-5);
+  z-index: 6;
+}
+.cat-muestra__escena > .cat-capa__boton--izquierda {
+  right: auto;
+  left: var(--esp-3-5);
+}
+/* Mientras el menú está pintado abierto, la flecha del botón también */
+[data-escena~="capa"]:not([data-espera], [data-fuera]) [data-ob-menu] > .ob-boton__chevron {
+  rotate: 180deg;
+}
+/* Los botones de la barra, cuando son varios */
+.cat-capa__acciones,
+.cat-capa__mandos {
+  position: absolute;
+  top: var(--esp-3-5);
+  right: var(--esp-3-5);
+  z-index: 6;
+  display: flex;
+  gap: var(--esp-2);
+}
+.cat-capa__mandos {
+  left: var(--esp-3-5);
+  flex-wrap: wrap;
+}
+
+/* --- Ventana de detalle: la llama una fila --- */
+.cat-muestra__escena[data-escena~="ventana"] {
+  height: 630px;
+}
+/* La fila queda por encima de todo, así que la ventana sale de debajo de ella */
+[data-escena~="ventana"] tr[aria-selected="true"] > td {
+  position: relative;
+  z-index: 6;
+}
+/* Transparente sobre la fila, el botón que de verdad la abre */
+.cat-muestra__escena > .cat-capa__fila {
+  position: absolute;
+  top: var(--alto-encabezado-tabla);
+  left: 0;
+  z-index: 7;
+  width: 100%;
+  height: var(--alto-fila);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0; /* su nombre lo dice el lector de pantalla; a la vista ya está escrito en la fila */
+}
+.cat-muestra__escena > .cat-capa__fila:active {
+  translate: none;
+  scale: none;
+}
+.cat-muestra__escena > .cat-capa__fila:focus-visible {
+  outline-offset: -2px;
+}
+.cat-muestra__escena > .cat-capa__fila:hover,
+.cat-muestra__escena[data-encima] > .cat-capa__fila {
+  background: var(--lavado-2);
+}
+.cat-muestra__escena > .cat-capa__fila[data-pulsada] {
+  background: var(--lavado-3);
+}
+.cat-muestra__escena[data-escena~="ventana"] > .cat-estampa--capa {
+  top: calc(var(--alto-encabezado-tabla) + var(--alto-fila) + 24px);
+  bottom: 22px;
+  left: 50%;
+  width: min(var(--ancho-ventana), 100% - 36px);
+  translate: -50% 0;
+}
+.cat-estampa--capa > .ob-ventana {
+  height: 100%;
+}
+.cat-estampa--capa .ob-area {
+  min-height: 64px;
+}
+/* En un portátil cabe entera, con su botón principal: la copia deja por fuera los últimos campos */
+@media (max-height: 760px) and (min-width: 901px) {
+  .cat-muestra__escena[data-escena~="ventana"] {
+    height: 418px;
+  }
+  .cat-muestra__escena[data-escena~="ventana"] > .cat-estampa--capa {
+    top: calc(var(--alto-encabezado-tabla) + var(--alto-fila) + 8px);
+    bottom: 10px;
+  }
+  [data-escena~="ventana"] .cat-estampa--capa .ob-ventana__resumen,
+  [data-escena~="ventana"] .cat-estampa--capa .ob-formulario > :nth-child(n + 4) {
+    display: none;
+  }
+}
+/* En el celular la ventana es una hoja que sube desde abajo */
+@media (max-width: 640px) {
+  .cat-muestra__escena[data-escena~="ventana"] {
+    height: 560px;
+  }
+  .cat-muestra__escena[data-escena~="ventana"] > .cat-estampa--capa {
+    bottom: 0;
+    width: 100%;
+  }
+  .cat-estampa--capa > .ob-ventana {
+    border-radius: var(--r-ventana) var(--r-ventana) 0 0;
+  }
+  [data-escena~="ventana"] > .cat-capa__rastro {
+    display: none;
+  }
+}
+
+/* --- Diálogos, lo que se crea y el panel --- */
+.cat-muestra[data-media] .cat-muestra__escena[data-escena~="dialogo"] {
+  min-height: 380px;
+}
+.cat-muestra__escena:is([data-escena~="dialogo"], [data-escena~="creada"]) > .cat-estampa--capa {
+  top: 57%;
+  left: 50%;
+  width: min(var(--ancho-dialogo), 100% - 40px);
+  translate: -50% -50%;
+}
+.cat-muestra__escena[data-escena~="creada"] > .cat-estampa--capa {
+  top: 54%;
+}
+/* El rastro baja en escalera: si el botón y el diálogo terminan en la misma vertical, sus contornos se vuelven una raya */
+@container escena (min-width: 440px) {
+  .cat-muestra__escena[data-escena~="dialogo"] > .cat-estampa--capa {
+    width: min(var(--ancho-dialogo), 100% - 88px);
+  }
+}
+@container escena (max-width: 439px) {
+  .cat-muestra__escena[data-escena~="dialogo"] > .cat-estampa--capa {
+    width: calc(100% - 24px);
+  }
+  [data-escena~="dialogo"] > .cat-estampa--capa .ob-dialogo__pie {
+    padding-inline: var(--esp-4);
+  }
+  [data-escena~="dialogo"] > .cat-estampa--capa .ob-dialogo__pie .ob-boton {
+    padding-inline: var(--esp-2-5);
+  }
+}
+@media (max-width: 640px) {
+  [data-escena~="dialogo"] > .cat-capa__rastro {
+    display: none; /* en el celular entra desde abajo */
+  }
+}
+.cat-estampa--capa .ob-dialogo__descripcion {
+  text-wrap: balance;
+}
+.cat-muestra__escena[data-escena~="cajon"] {
+  height: calc(var(--barra) + var(--alto-encabezado-tabla) + var(--alto-fila) * 8 + 2px);
+}
+.cat-muestra__escena[data-escena~="cajon"] > .cat-estampa--capa {
+  top: var(--esp-2);
+  right: var(--esp-2);
+  bottom: var(--esp-2);
+  width: min(var(--ancho-cajon), 100% - 16px);
+}
+.cat-estampa--capa > .ob-cajon {
+  height: 100%;
+}
+@container escena (max-width: 640px) {
+  [data-escena~="cajon"] > .cat-estampa--capa.cat-estampa--capa {
+    top: calc(var(--barra) - 4px); /* deja ver el botón que lo llama */
+  }
+}
+
+/* --- Lo que cuelga: sin velo, sobre una tabla que también responde --- */
+@media (max-width: 1257px) {
+  .cat-muestra__escena[data-escena~="menus"] {
+    height: calc(var(--barra) + var(--alto-encabezado-tabla) + var(--alto-fila) * 9 + 2px); /* el de clic derecho baja */
+  }
+}
+[data-escena~="menus"] .cat-capa__barra {
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: 0;
+}
+.cat-capa__mandos > .ob-entrada-caja {
+  flex: 1 1 120px;
+  max-width: min(288px, 27cqi); /* a su derecha tienen que caber los tres menús */
+}
+@container escena (max-width: 716px) {
+  .cat-capa__mandos > .ob-entrada-caja {
+    max-width: 288px;
+  }
+}
+/* La flecha del ratón: ahí se hizo el clic derecho */
+.cat-capa__puntero {
+  position: absolute;
+  z-index: 6;
+  fill: var(--texto-1);
+  stroke: var(--sup-1);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* Las columnas que se prenden y se apagan: cada una del ancho de lo que trae */
+[data-cat-columnas] > .ob-tabla {
+  table-layout: auto;
+}
+[data-cat-columnas] col {
+  width: auto !important;
+}
+@container escena (max-width: 490px) {
+  [data-cat-columnas] :is(th, td):not(:first-child) {
+    padding-inline: var(--esp-2);
+  }
+}
+@container escena (max-width: 450px) {
+  [data-cat-columnas] :is(col, th, td):nth-child(2) {
+    display: none;
+  }
+}
+.cat-muestra[data-media] .cat-muestra__escena:is([data-escena~="pista"], [data-escena~="emergente"]) {
+  min-height: 250px;
+}
+/* Arriba, el aire que necesita la pista para salir */
+[data-escena~="pista"] .cat-capa__hoja {
+  padding-top: 62px;
+}
+.cat-capa__iconos {
+  position: absolute;
+  top: 56px;
+  right: var(--esp-5);
+}
+.cat-estampa--capa > .ob-pista {
+  position: relative;
+  width: max-content;
+}
+.cat-estampa--capa > .ob-tarjeta-emergente {
+  width: min(320px, 100vw - 60px);
+}
+.cat-capa__mensaje {
+  display: flex;
+  gap: var(--esp-3);
+}
+.cat-capa__dicho {
+  position: absolute;
+  top: 42px;
+  left: 57px;
+}
+
+/* --- Fechas: dos campos con su calendario colgando --- */
+.cat-muestra__escena[data-escena~="fechas"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp-6) var(--esp-14);
+  min-height: 445px; /* lo que ocupan los calendarios: al llegar no empujan nada */
+  padding: var(--esp-3-5) var(--esp-4) var(--esp-5);
+}
+.cat-capa__fecha {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.cat-capa__fecha > .ob-campo {
+  grid-area: 1 / 1;
+}
+.cat-capa__fecha > .ob-fecha {
+  grid-area: 2 / 1 / auto / -1;
+  margin-top: 6px; /* lo mismo que separa al flotante de su campo: si se abre, cae justo encima */
+}
+.cat-capa__dato {
+  grid-area: 1 / 2;
+  align-self: end;
+  justify-self: end;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--alto-control);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+  white-space: nowrap;
+}
+/* El campo ocupa casi todo: el dato sube al renglón de la etiqueta */
+@media (max-width: 760px) {
+  .cat-capa__dato {
+    grid-area: 1 / 1 / auto / -1;
+    align-self: start;
+    line-height: var(--txt-etiqueta-alto);
+  }
+}
+/* Las notas caen en las mismas dos columnas que las muestras de media página */
+.cat-pagina[data-con-escena] > .cat-apuntes {
+  column-gap: var(--esp-10);
+}
+.cat-apuntes + .cat-apuntes {
+  margin-top: var(--esp-8);
+}
+.cat-escribir > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+.cat-escribir > div + div {
+  border-top: 1px solid var(--linea);
+}
+.cat-escribir button {
+  margin-left: calc(var(--esp-2) * -1);
+  padding: 3px var(--esp-2);
+  border-radius: var(--r-elemento);
+  font-weight: var(--peso-medio);
+  color: var(--acento-texto);
+}
+.cat-escribir button:hover {
+  background: var(--lavado-2);
+}
+.cat-escribir dd {
+  color: var(--texto-2);
+  font-feature-settings: var(--rasgos-cifras);
+}
+
+/* --- La paleta, viva, encima de cualquier pantalla --- */
+.cat-muestra__escena[data-escena~="paleta"] {
+  height: calc(var(--barra) + var(--alto-elemento-paleta) * 4 + 204px);
+}
+.cat-muestra__escena[data-escena~="paleta"] > .ob-buscador {
+  position: absolute;
+  top: var(--esp-3-5);
+  left: 50%;
+  z-index: 6;
+  max-width: calc(100% - 28px);
+  translate: -50% 0;
+}
+.cat-muestra__escena > .cat-capa__paleta {
+  position: absolute;
+  top: var(--barra);
+  left: 50%;
+  z-index: 5;
+  width: min(var(--ancho-paleta), 100% - 28px);
+  translate: -50% 0;
+}
+/* Está abierta desde el principio: lo que espera es la primera letra */
+[data-escena~="paleta"][data-espera] > .cat-capa__velo.cat-capa__velo {
+  visibility: visible;
+}
+/* Siempre del mismo alto: lo que se mueve son los resultados, no la caja */
+.cat-capa__paleta > .ob-paleta__lista {
+  height: calc(var(--alto-elemento-paleta) * 4 + 84px);
+  overflow: clip;
+  overscroll-behavior: auto; /* está en una página: la rueda sigue de largo */
+}
+.cat-capa__paleta:not([data-sola]) > .ob-paleta__lista[data-larga] {
+  overflow-y: auto; /* solo si no caben, y no mientras escribe sola: la barra aparecería y se iría */
+}
+.cat-capa__escribe {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+/* El cursor del sistema detrás de lo escrito, hasta que alguien pone ahí el suyo */
+.cat-capa__escrito {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.cat-capa__escrito > b {
+  font-weight: inherit;
+  white-space: pre;
+  visibility: hidden;
+}
+.cat-capa__escrito > .ob-cursor {
+  translate: 0 8px;
+}
+.cat-capa__escribe > input:is(:focus, :placeholder-shown) + .cat-capa__escrito {
+  visibility: hidden;
+}
+@container escena (max-width: 640px) {
+  [data-escena~="paleta"] .cat-capa__barra > * {
+    visibility: hidden; /* el buscador ocupa toda la barra */
+  }
+}
+@container escena (max-width: 440px) {
+  .cat-capa__paleta .ob-paleta__subtitulo {
+    display: none; /* el nombre va entero */
+  }
+}
+
+/* --- Avisos y procesos --- */
+/* Cada cosa donde vive en la herramienta: el proceso abajo al centro, el aviso a la derecha, la bandeja bajo la campana */
+[data-escena~="campana"] > .cat-estampa--capa {
+  bottom: var(--esp-5);
+  left: 50%;
+  width: min(330px, 100% - 28px);
+  translate: -50% 0;
+}
+[data-escena~="campana"] > .cat-estampa--capa ~ .cat-estampa--capa {
+  right: var(--esp-3-5);
+  bottom: var(--esp-3-5);
+  left: auto;
+  width: 316px;
+  translate: none;
+}
+[data-escena~="campana"] > .cat-estampa--capa ~ .cat-estampa--capa ~ .cat-estampa--capa {
+  top: calc(var(--barra) - 8px);
+  bottom: auto;
+  width: min(380px, 100% - 28px);
+}
+@container escena (max-width: 700px) {
+  .cat-capa__acciones + .cat-estampa--capa.cat-estampa--capa {
+    bottom: 76px; /* no caben lado a lado: el proceso, encima del aviso */
+  }
+}
+@container escena (max-width: 520px) {
+  [data-escena~="campana"] .cat-capa__barra > *,
+  .cat-capa__resto {
+    display: none;
+  }
+}
+.cat-estampa--capa > .ob-proceso {
+  width: 100%;
+  max-width: none;
+}
+[data-escena~="proceso"] > .cat-estampa--capa {
+  bottom: var(--esp-3);
+  left: 50%;
+  width: min(var(--ancho-proceso), 100% - 28px);
+  translate: -50% 0;
+}
+[data-escena~="avisos"] > .cat-estampa--capa {
+  right: var(--esp-3-5);
+  bottom: var(--esp-3-5);
+  width: min(340px, 100% - 28px);
+}
+.cat-estampa--capa > .ob-avisos {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  max-width: none;
+}
+/* Los cuatro botones ya no caben en un renglón */
+@container escena (max-width: 400px) {
+  [data-escena~="avisos"] .cat-capa__barra {
+    height: calc(var(--barra) + var(--alto-control) + var(--esp-2));
+  }
+}
+@media (max-width: 640px), (min-width: 1061px) and (max-width: 1200px) {
+  .cat-muestra[data-media] .cat-muestra__escena[data-escena~="avisos"] {
+    min-height: calc(var(--barra) + var(--alto-control) + var(--esp-2) + var(--alto-encabezado-tabla) + var(--alto-fila) * 5 + 2px);
+  }
+}
+/* Lo que no tiene final corre solo con el cursor encima: una página quieta no gasta */
+.cat-muestra__escena:not(:hover) .ob-progreso[data-estado="indeterminado"] > .ob-progreso__barra {
+  transform: translateX(46%);
+  animation: none;
+}
+.cat-muestra__escena:not(:hover) .ob-indicador::after {
+  animation: none;
+}
+.cat-anillos {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2-5);
+}
+.cat-anillos > .ob-texto-2 {
+  margin-right: auto;
+}
+/* El hueco y lo que llega, lado a lado */
+.cat-muestra__escena[data-escena~="llega"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4) var(--esp-8);
+}
+[data-escena~="llega"] > .cat-fila {
+  grid-column: 1 / -1;
+}
+
+/* --- Navegación --- */
+/* Se desplaza por dentro: fondo macizo, y sin la barra que saca el filo de la tarjeta */
+.ob-tarjeta.cat-larga {
+  overflow-x: hidden;
+  overscroll-behavior: auto;
+  background-color: var(--sup-1);
+}
+.cat-etapa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-6);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--linea);
+}
+.cat-etapa > p {
+  flex: 1 1 240px;
+}
+/* Cambiar de pestaña no cambia el alto de la caja */
+.cat-pestanas > .ob-panel-pestana {
+  min-height: 112px;
+}
+.cat-pie.ob-tabla__pie {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border-top: 0;
+}

@@ -1,0 +1,40 @@
+/* ---------- Pedidos ---------- */
+/* Los avisos salen encima del renglón de totales, no sobre él */
+@media (min-width: 761px) {
+  [data-cat-con-totales] :is(.ob-avisos, .ob-procesos) {
+    bottom: max(calc(var(--margen-hoja) + var(--esp-5) + var(--alto-fila) + var(--esp-2)), var(--ob-sube, 0px));
+  }
+}
+/* Un estado que con estos filtros no tiene ninguno se apaga: se ve sin leer dónde hay algo */
+.ob-tira__elemento[data-cat-cero] .ob-tira__numero {
+  color: var(--texto-3);
+}
+
+/* ---------- Tablas: las muestras a media página llenan su caja ---------- */
+.cat-muestra[data-media] [data-cat-dato],
+.cat-muestra[data-media] [data-cat-dato] > .ob-tabla-marco {
+  flex: 1;
+}
+.cat-muestra[data-media] [data-cat-dato] > .ob-tabla-marco {
+  flex-basis: 224px;
+}
+#tabla-completa .cat-muestra__escena {
+  container-type: inline-size;
+}
+@media screen and (hover: hover) and (pointer: fine) {
+  @container (max-width: 951px) {
+    #tabla-completa .ob-tabla-marco {
+      height: calc(456px + var(--ancho-barra-desplazamiento)) !important;
+    }
+  }
+}
+/* Las muestras largas no pesan mientras no se ven. Solo donde el alto ya está dicho: en una tabla de alto libre brincaría */
+:is([data-cat-miles], [data-cat-dato], [data-cat-llegan]) .ob-tabla-desplazable {
+  content-visibility: auto;
+}
+/* En la hoja las siete casillas quedan justas */
+@media print {
+  [data-cat-pedidos] .ob-tira__etiqueta {
+    font-size: 11px;
+  }
+}

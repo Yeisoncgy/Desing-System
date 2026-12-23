@@ -1,0 +1,6495 @@
+/*! Generado por herramientas/empaquetar.mjs desde js/fuente/, sin lo que ya hacen los componentes. No editar aquí. */
+(function () {
+"use strict";
+
+/* ========================================================================================== */
+/* Núcleo: ayudantes, números, preferencias, iconos, foco y avisos por voz                       */
+/* ========================================================================================== */
+const O = (window.Obsidiana = window.Obsidiana || {});
+O.version = "2.0.0";
+O.config = O.config || {};
+const doc = document;
+const raiz = doc.documentElement;
+const $ = (sel, ctx = doc) => ctx.querySelector(sel);
+const $$ = (sel, ctx = doc) => Array.from(ctx.querySelectorAll(sel));
+const elemento = (x) => (typeof x === "string" ? doc.getElementById(x) || $(x) : x);
+/** accion: { texto, hacer }, igual en un aviso, un proceso y la campana. alHacer y alPulsar son los nombres de antes. */
+const loQueHace = (accion) => accion?.hacer || accion?.alHacer || accion?.alPulsar;
+const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
+function crear(etiqueta, clase, html) {
+  const e = doc.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+let contadorId = 0;
+const uid = (prefijo = "ob") => `${prefijo}-${(++contadorId).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+function asegurarId(el, prefijo) {
+  if (!el.id) el.id = uid(prefijo);
+  return el.id;
+}
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escapar = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ESCAPES[c]);
+/** Texto sin mayúsculas ni tildes, para buscar como en las listas. */
+const normalizar = (t) =>
+  String(t ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+/** Lanza "ob:nombre" en un elemento. Con `cancelable`, quien escucha puede impedir la acción. */
+function emitir(el, nombre, detail, cancelable = false) {
+  const ev = new CustomEvent(`ob:${nombre}`, { bubbles: true, cancelable, detail });
+  el.dispatchEvent(ev);
+  return ev;
+}
+/* --- Movimiento ---------------------------------------------------------------------------- */
+const consultaReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
+/** Manda lo que diga la herramienta (data-movimiento="reducido" o "pleno"). Si no dice nada, el equipo. */
+const reducido = () => (raiz.getAttribute("data-movimiento") || (consultaReducido.matches ? "reducido" : "pleno")) === "reducido";
+const visible = (el) => !!(el && el.getClientRects && el.getClientRects().length);
+const reflujo = (el) => el.offsetWidth;
+/* Píxeles del monitor. En Windows lo normal es 125 o 150 %: una pieza que cae en medio píxel reparte su
+   canto de luz entre dos y se ve apagada. Lo que se coloca por código se redondea con esto. */
+const pixel = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+/** Corre `fn` cuando la ventana pasa a un monitor con otra escala o cambia el zoom. */
+function alCambiarEscala(fn) {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => (fn(), alCambiarEscala(fn)), { once: true });
+}
+/* Los tiempos y las curvas se leen una vez: leer un token en medio de un cambio obliga al navegador a
+   calcular el estilo de la página entera en ese instante. Se olvidan si cambia el tema, la marca o la densidad */
+let leidos = {};
+const leerToken = (token) => (leidos[token] ??= getComputedStyle(raiz).getPropertyValue(token).trim());
+const olvidarTokens = () => (leidos = {});
+/** Una duración de los tokens, en milisegundos: tiempo("--t-vista", 240). */
+function tiempo(token, respaldo = 0) {
+  const v = leerToken(token);
+  const n = parseFloat(v);
+  if (!isFinite(n)) return respaldo;
+  return /ms$/.test(v) ? n : n * 1000;
+}
+/** Una curva de los tokens (incluidas las de linear()). */
+const curva = (token) => leerToken(token) || "cubic-bezier(0.16, 1, 0.3, 1)";
+function animar(el, fotogramas, opciones) {
+  if (!el.animate) return null;
+  try {
+    return el.animate(fotogramas, opciones);
+  } catch {
+    try {
+      return el.animate(fotogramas, { ...opciones, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    } catch {
+      return null;
+    }
+  }
+}
+const cuadro = () => new Promise(requestAnimationFrame);
+/** Cada cuánto dibuja este equipo en reposo, en ms: 16,7 a 60 Hz; 33 si el navegador ahorra batería. */
+async function ritmo() {
+  const saltos = [];
+  let antes = await cuadro();
+  for (let i = 0; i < 40; i++) {
+    const t = await cuadro();
+    saltos.push(t - antes);
+    antes = t;
+  }
+  return saltos.sort((a, b) => a - b)[20];
+}
+/** Cuenta los cuadros que se pierden mientras corre `hacer`. Devuelve { cuadros, perdidos, peor, saltos }. */
+async function medir(hacer, periodo) {
+  const cada = periodo || (await ritmo());
+  const saltos = [];
+  let vivo = true;
+  let antes = await cuadro();
+  requestAnimationFrame(function tic(t) {
+    saltos.push(t - antes);
+    antes = t;
+    if (vivo) requestAnimationFrame(tic);
+  });
+  await hacer();
+  vivo = false;
+  const cuadros = saltos.reduce((s, d) => s + Math.max(1, Math.round(d / cada)), 0);
+  return { cuadros, perdidos: cuadros - saltos.length, peor: Math.round(Math.max(0, ...saltos)), saltos };
+}
+O.movimiento = {
+  reducido,
+  tiempo,
+  /** Reordena: cada elemento va de su sitio viejo al nuevo. deslizar(elementos, () => cambiar) */
+  deslizar: (elementos, cambio) => flip(elementos, cambio),
+  /** Una cara lisa va de un rectángulo a otro. viajar(de, a, { cara, llega, radio, retraso, duracion }) */
+  viajar: (de, a, op) => viajar(de, a, op),
+  /** La misma cosa en otra vista: lo que tenga el mismo data-id se convierte en lo otro. await mudar(desde, hacia, () => cambiar) */
+  mudar: (desde, hacia, cambio) => mudar(desde, hacia, cambio),
+  ritmo,
+  medir
+};
+/* --- Preferencias guardadas ------------------------------------------------------------------ */
+const almacen = {
+  leer(clave) {
+    try {
+      return localStorage.getItem(clave);
+    } catch {
+      return null;
+    }
+  },
+  guardar(clave, valor) {
+    try {
+      localStorage.setItem(clave, valor);
+    } catch {
+      /* almacenamiento bloqueado: la preferencia vive solo en esta sesión */
+    }
+  }
+};
+/* --- Números ----------------------------------------------------------------------------------- */
+const LOCALE = raiz.getAttribute("data-locale") || "es-CO";
+const formatos = {};
+/** Los decimales se fijan siempre: cada navegador usa un valor por defecto distinto. */
+function formatear(valor, decimales = -1) {
+  const f = (formatos[decimales] ??= new Intl.NumberFormat(
+    LOCALE,
+    decimales < 0
+      ? { minimumFractionDigits: 0, maximumFractionDigits: 2 }
+      : { minimumFractionDigits: decimales, maximumFractionDigits: decimales }
+  ));
+  return f.format(valor).replace(/^-/, "−");
+}
+/** Lee un número escrito en formato colombiano ("1.234,5") o internacional ("1234.5"). */
+function leerNumero(texto) {
+  let t = String(texto ?? "").replace(/[−–]/g, "-").replace(/[^\d,.\-]/g, "");
+  if (t === "" || t === "-") return null;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if ((t.match(/\./g) || []).length > 1 || /^-?\d{1,3}\.\d{3}$/.test(t)) t = t.replace(/\./g, "");
+  const n = Number(t);
+  return isFinite(n) ? n : null;
+}
+/** Una cuenta escrita en un campo: «1200+300», «12.480 + 19 %», «3 x 40». Da null si no es una cuenta. */
+function calcular(texto) {
+  const t = String(texto ?? "").trim().replace(/^=/, "").replace(/[×x]/gi, "*").replace(/÷/g, "/").replace(/[−–]/g, "-").replace(/\s/g, "");
+  const piezas = t.match(/\d[\d.,]*|[-+*/()%]/g);
+  if (!piezas || piezas.join("") !== t || !/[\d%)][-+*/]/.test(t)) return null;
+  let i = 0;
+  const atomo = () => {
+    if (piezas[i] === "-") return i++, { v: -atomo().v };
+    if (piezas[i] === "(") {
+      i++;
+      const v = suma();
+      if (piezas[i++] !== ")") throw 0;
+      return { v };
+    }
+    const v = leerNumero(piezas[i++]);
+    if (v == null) throw 0;
+    return piezas[i] === "%" ? (i++, { v: v / 100, pct: true }) : { v };
+  };
+  const producto = () => {
+    let a = atomo();
+    while (piezas[i] === "*" || piezas[i] === "/") a = piezas[i++] === "*" ? { v: a.v * atomo().v } : { v: a.v / atomo().v };
+    return a;
+  };
+  const suma = () => {
+    let a = producto().v;
+    while (piezas[i] === "+" || piezas[i] === "-") {
+      const signo = piezas[i++] === "+" ? 1 : -1;
+      const b = producto();
+      a += signo * (b.pct ? a * b.v : b.v); // «12.480 + 19 %» suma el 19 % de lo que va
+    }
+    return a;
+  };
+  try {
+    const r = suma();
+    return i === piezas.length && isFinite(r) ? Math.round(r * 1e6) / 1e6 : null;
+  } catch {
+    return null;
+  }
+}
+/* --- Teclas: en un Mac, Ctrl se lee ⌘ --------------------------------------------------------- */
+const esMac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+const TECLAS_MAC = { Ctrl: "⌘", Alt: "⌥", Mayús: "⇧" };
+const tecla = (t) => (esMac && TECLAS_MAC[t]) || t;
+// Los símbolos (⌘, ⇧, flechas) no están en la letra de código: van con la del sistema y un punto más grandes
+const esSimbolo = (t) => t.length === 1 && !/[\p{L}\p{N}]/u.test(t);
+const htmlTeclas = (lista) =>
+  `<span class="ob-teclas">${lista
+    .map(tecla)
+    .map((t) => `<kbd class="ob-tecla ob-tecla--sm"${esSimbolo(t) ? " data-simbolo" : ""}>${escapar(t)}</kbd>`)
+    .join("")}</span>`;
+/* --- Iconos internos: mismo trazo que el juego del sistema, por si iconos.js no está ---------- */
+const TRAZOS = {
+  "chevron-abajo": '<path d="M7.5 10 12 14.5 16.5 10"/>',
+  "chevron-arriba": '<path d="M7.5 14 12 9.5l4.5 4.5"/>',
+  "chevron-izquierda": '<path d="M14 7.5 9.5 12 14 16.5"/>',
+  "chevron-derecha": '<path d="M10 7.5 14.5 12 10 16.5"/>',
+  check: '<path d="M5 12.5 10 17.5 19 7"/>',
+  cerrar: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  menos: '<path d="M5 12h14"/>',
+  mas: '<path d="M12 5.5v13M5.5 12h13"/>',
+  menu: '<path d="M4 7.5h16M4 12h16M4 16.5h10"/>',
+  "mas-opciones": '<g fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></g>',
+  buscar: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  flechas: '<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',
+  calendario: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  exito: '<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/><path d="m8.25 12.25 2.5 2.5 5-5.25"/>',
+  error: '<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/><path d="m9.25 9.25 5.5 5.5M14.75 9.25l-5.5 5.5"/>',
+  alerta: '<path d="M10.27 4.5a2 2 0 0 1 3.46 0l7.02 12.05A2 2 0 0 1 19.02 19.5H4.98a2 2 0 0 1-1.73-2.95Z" fill="currentColor" fill-opacity="0.12"/><path d="M12 9.5v4"/><path d="M12 16.5h.01" stroke-width="2"/>',
+  info: '<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/><path d="M12 11v5"/><path d="M12 7.75h.01" stroke-width="2"/>',
+  flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  "flecha-arriba": '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke-width="1.9"/>',
+  documento: '<path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
+  tabla: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M9.5 10v9"/>',
+  sol: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3"/>',
+  luna: '<path d="M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1Z"/>',
+  lateral: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/>'
+};
+const iconoInterno = (nombre, tamano = 16) =>
+  `<svg viewBox="0 0 24 24" width="${tamano}" height="${tamano}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${TRAZOS[nombre] || TRAZOS.info}</svg>`;
+const iconoPublico = (nombre, op) => iconoInterno(nombre, op?.tamano);
+/** SVG de un icono: el del juego del sistema si está cargado; si no, el interno. */
+function icono(nombre, tamano = 16) {
+  return O.iconos?.[nombre] ? O.icono(nombre, { tamano }) : iconoInterno(nombre, tamano);
+}
+// iconos.js sustituye esta función al cargar.
+if (typeof O.icono !== "function") O.icono = iconoPublico;
+/* --- Foco ------------------------------------------------------------------------------------- */
+const ENFOCABLES =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"], summary';
+const enfocables = (ctx) => $$(ENFOCABLES, ctx).filter((el) => visible(el) && !el.closest("[inert], [hidden]") && el.tabIndex >= 0);
+function enfocar(el) {
+  if (el) el.focus({ preventScroll: true });
+}
+const conFocoVisible = (el) => {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+};
+/** Mueve el foco dentro de una lista con las flechas. Devuelve el elemento de destino o null. */
+function destinoFlechas(e, lista, { vertical = true, horizontal = false, ciclo = true } = {}) {
+  const i = lista.indexOf(doc.activeElement);
+  const n = lista.length;
+  if (!n) return null;
+  const mover = (d) => (ciclo ? lista[(i + d + n) % n] : lista[limitar(i + d, 0, n - 1)]);
+  if ((vertical && e.key === "ArrowDown") || (horizontal && e.key === "ArrowRight")) return mover(1);
+  if ((vertical && e.key === "ArrowUp") || (horizontal && e.key === "ArrowLeft")) return i < 0 ? lista[n - 1] : mover(-1);
+  if (e.key === "Home") return lista[0];
+  if (e.key === "End") return lista[n - 1];
+  return null;
+}
+/* Documento inerte detrás de una capa modal (se apilan) */
+const pilaInerte = [];
+function inertizarFuera(conservar) {
+  const cambiados = Array.from(doc.body.children).filter(
+    (h) => !conservar.includes(h) && !h.matches(".ob-avisos, .ob-pista, .ob-procesos, .ob-voz, script, style, [inert]")
+  );
+  cambiados.forEach((h) => h.setAttribute("inert", ""));
+  pilaInerte.push(cambiados);
+  luz.invalidar();
+}
+function restaurarInerte() {
+  (pilaInerte.pop() || []).forEach((h) => h.removeAttribute("inert"));
+  luz.invalidar();
+}
+/* --- Avisos por voz: lo que se ve cambiar también se oye con un lector de pantalla ----------- */
+let voz = null;
+function anunciar(texto) {
+  if (!voz) {
+    voz = crear("div", "ob-voz ob-solo-lector");
+    voz.setAttribute("role", "status");
+    voz.setAttribute("aria-live", "assertive");
+    doc.body.appendChild(voz);
+  }
+  voz.textContent = "";
+  setTimeout(() => (voz.textContent = texto), 30);
+}
+O.anunciar = anunciar;
+/* ========================================================================================== */
+/* La luz: sigue al cursor y enciende los cantos de lo que tiene cerca                           */
+/* ========================================================================================== */
+/*
+ * Una sola lámpara para toda la pantalla: un lienzo pequeño que viaja con el cursor y dibuja encima,
+ * de un píxel, el tramo de canto que le toca a cada pieza cercana. Las piezas no se tocan ni se
+ * repintan, así que cuesta lo mismo con diez tarjetas que con doscientas, y lo mismo en una pantalla
+ * de portátil que en una 4K.
+ *
+ * El relieve manda: en lo que sobresale brilla el canto que mira a la luz; en lo que se hunde, la
+ * pared del otro lado. Por eso dos tarjetas vecinas se encienden por donde se miran, y un campo se
+ * ilumina por dentro al acercarse.
+ *
+ * Cuándo trabaja: solo mientras algo se mueve cerca del cursor. Quieta no gasta nada. Al desplazar se
+ * apaga, para no competir con el desplazamiento, y vuelve al terminar. Con el dedo, con movimiento
+ * reducido o detrás de una ventana no existe. data-ob-sin-luz en un contenedor lo deja por fuera;
+ * data-ob-tapa en una pieza dice que está encima de las otras y les tapa la luz.
+ */
+const luz = (() => {
+  const SALIENTES =
+    ".ob-material, .ob-superficie, .ob-superficie-2, .ob-tarjeta, .ob-tarjeta-interna, .ob-grupo-cifras, .ob-tabla-marco, .ob-cronograma, .ob-ficha-kanban, .ob-permiso, " +
+    ".ob-boton:not(.ob-boton--fantasma, .ob-boton--icono:not(.ob-boton--borde)), .ob-tira__indicador, .ob-segmentado__indicador, .ob-lateral__indicador, .ob-lateral__nota, .ob-app__contenido";
+  const HUNDIDAS = ".ob-hundido, .ob-arbol--bandeja, .ob-entrada, .ob-area, .ob-selector__disparador, .ob-buscador, .ob-segmentado, .ob-tira, .ob-etiquetas, .ob-redactor, .ob-columna, .ob-bloque-codigo";
+  // Lo que flota tapa la luz de lo que tiene debajo
+  const ENCIMA =
+    ".ob-menu, .ob-popover, .ob-calendario-flotante, .ob-lista-flotante, .ob-tarjeta-emergente, .ob-pista, .ob-ventana, .ob-dialogo, .ob-cajon, .ob-paleta, .ob-aviso, .ob-proceso, .ob-lote, .ob-subnav, [data-arrastrada], [data-ob-tapa]";
+  const PIEZAS = `${SALIENTES}, ${HUNDIDAS}, ${ENCIMA}`;
+  const ALTURA = 70; // a qué altura va la lámpara: cuanto más alta, más pareja la luz
+  const INERCIA = 52; // ms que tarda en acercarse: igual a 60, 120 o 144 Hz
+  const fino = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+  const aLaVista = new Set();
+  const fichas = new WeakMap(); // lo que no cambia de una pieza: relieve, radios, quién la recorta y quién la tapa
+  const recorta = new WeakMap();
+  let mapa = []; // lo que está cerca ahora: capas de abajo arriba, con sus medidas
+  let vencido = true;
+  let medido = 0;
+  let despierta = 0; // hasta cuándo hay que volver a medir en cada cuadro (algo se está moviendo)
+  let lienzo = null;
+  let ctx = null;
+  let escala = 1;
+  let lado = 0;
+  let radio = 300; // hasta dónde llega: --luz-radio
+  let brillos = null;
+  let firma = null; // lo último que se dibujó: si nada cambió, no se vuelve a dibujar
+  let x = 0;
+  let y = 0;
+  let destinoX = 0;
+  let destinoY = 0;
+  let antes = 0;
+  let cuadro = 0;
+  let viva = false;
+  let quieta = 0;
+
+  const ojo = new IntersectionObserver((entradas) => {
+    for (const e of entradas) {
+      if (e.isIntersecting) aLaVista.add(e.target);
+      else aLaVista.delete(e.target);
+    }
+    vencido = true;
+    if (viva) pedir();
+  });
+
+  /* --- El lienzo ---------------------------------------------------------------------------- */
+  function preparar() {
+    if (!lienzo) {
+      lienzo = crear("canvas", "ob-lampara");
+      lienzo.setAttribute("aria-hidden", "true");
+      ctx = lienzo.getContext("2d");
+      doc.body.appendChild(lienzo);
+    }
+    const nueva = Math.min(window.devicePixelRatio || 1, 3);
+    const alcance = brillos ? radio : parseFloat(getComputedStyle(raiz).getPropertyValue("--luz-radio")) || 300;
+    if (nueva !== escala || alcance !== radio || !lado) {
+      escala = nueva;
+      radio = alcance;
+      lado = Math.round(radio * 2 * escala);
+      lienzo.width = lienzo.height = lado;
+      lienzo.style.width = lienzo.style.height = `${lado / escala}px`;
+      brillos = null;
+      firma = null;
+    }
+    if (!brillos) {
+      // Los colores salen de los tokens: se leen una vez por tema y por marca
+      const estilo = getComputedStyle(lienzo);
+      const c = lado / 2;
+      const caida = (color, pasos) => {
+        const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+        pasos.forEach(([donde, cuanto]) => g.addColorStop(donde, `color-mix(in srgb, ${color} ${cuanto}%, transparent)`));
+        return g;
+      };
+      brillos = {
+        canto: caida(estilo.color, [[0, 100], [0.34, 80], [0.68, 34], [1, 0]]),
+        // En el tema claro no hay: una cara blanca no puede brillar más
+        piel: /[/,]\s*0\)$/.test(estilo.outlineColor) ? null : caida(estilo.outlineColor, [[0, 100], [0.5, 45], [1, 0]])
+      };
+    }
+  }
+
+  /* --- Qué hay cerca ------------------------------------------------------------------------ */
+  const recortan = (el) => {
+    const lista = [];
+    for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
+      let si = recorta.get(p);
+      if (si === undefined) {
+        const e = getComputedStyle(p);
+        si = e.overflowX !== "visible" || e.overflowY !== "visible";
+        recorta.set(p, si);
+      }
+      if (si) lista.push(p);
+    }
+    return lista;
+  };
+  const fichaDe = (el) => {
+    let f = fichas.get(el);
+    if (f) return f;
+    const e = getComputedStyle(el);
+    const r = (v) => parseFloat(v) || 0;
+    f = {
+      hundida: el.matches(HUNDIDAS),
+      soloTapa: el.matches(".ob-subnav, .ob-pista"),
+      afuera: el.matches(".ob-app__contenido") ? 1 : 0, // el canto de la hoja va un píxel por fuera de lo que se desplaza
+      radios: [r(e.borderTopLeftRadius), r(e.borderTopRightRadius), r(e.borderBottomRightRadius), r(e.borderBottomLeftRadius)],
+      recortan: recortan(el),
+      naci: performance.now()
+    };
+    fichas.set(el, f);
+    return f;
+  };
+  function medir() {
+    const cerca = new Map(); // quién la tapa → piezas
+    const cajas = new Map();
+    const cajaDe = (el) => {
+      let c = cajas.get(el);
+      if (!c) cajas.set(el, (c = el.getBoundingClientRect()));
+      return c;
+    };
+    for (const el of aLaVista) {
+      if (!el.isConnected) {
+        aLaVista.delete(el);
+        continue;
+      }
+      const c = cajaDe(el);
+      if (!c.width || c.left > x + radio || c.right < x - radio || c.top > y + radio || c.bottom < y - radio) continue;
+      // Ni lo que llega ni lo que se va: su caja no es lo que se ve. Ni un borde de error: dice algo y la luz lo taparía
+      if (el.closest("[inert], [data-ob-sin-luz], [data-llega], [data-nace=''], [data-estado='cerrando'], [data-estado='saliendo'], [data-estado='recogiendo']") || el.getAttribute("aria-invalid") === "true") continue;
+      const f = fichaDe(el);
+      let [i, a, d, b] = [-1e5, -1e5, 1e5, 1e5];
+      // La que va en la mano ya salió de su columna: no la recorta nadie
+      for (const p of el.hasAttribute("data-arrastrada") ? [] : f.recortan) {
+        const q = cajaDe(p);
+        if (q.left > i) i = q.left;
+        if (q.top > a) a = q.top;
+        if (q.right < d) d = q.right;
+        if (q.bottom < b) b = q.bottom;
+      }
+      if (c.right <= i || c.left >= d || c.bottom <= a || c.top >= b) continue;
+      const pieza = { el, f, c, corte: c.left < i || c.top < a || c.right > d || c.bottom > b ? [i, a, d, b] : null, apagada: el.matches(":disabled, [aria-disabled='true']") };
+      const encima = el.closest(ENCIMA);
+      const capa = cerca.get(encima) || [];
+      if (!capa.length) cerca.set(encima, capa);
+      capa.push(pieza);
+    }
+    // Abajo la página; encima, lo que flota, en el orden en que se apila
+    const altura = (e) => (e ? Number(getComputedStyle(e).zIndex) || 0 : -1);
+    mapa = [...cerca].map(([encima, piezas]) => ({ encima, piezas, z: altura(encima) })).sort((p, q) => p.z - q.z);
+    mapa.forEach((k) => k.piezas.sort((p, q) => (p.el.compareDocumentPosition(q.el) & 4 ? -1 : 1)));
+    vencido = false;
+    medido = performance.now();
+  }
+
+  /* --- Dibujar ------------------------------------------------------------------------------ */
+  const TENSA = 0.5523; // con esta tensión, una curva de Bézier es un cuarto de círculo
+  const redondear = (l, t, d, b, r) => {
+    const k = 1 - TENSA;
+    ctx.beginPath();
+    ctx.moveTo(l + r[0], t);
+    ctx.lineTo(d - r[1], t);
+    ctx.bezierCurveTo(d - r[1] * k, t, d, t + r[1] * k, d, t + r[1]);
+    ctx.lineTo(d, b - r[2]);
+    ctx.bezierCurveTo(d, b - r[2] * k, d - r[2] * k, b, d - r[2], b);
+    ctx.lineTo(l + r[3], b);
+    ctx.bezierCurveTo(l + r[3] * k, b, l, b - r[3] * k, l, b - r[3]);
+    ctx.lineTo(l, t + r[0]);
+    ctx.bezierCurveTo(l, t + r[0] * k, l + r[0] * k, t, l + r[0], t);
+    ctx.closePath();
+  };
+  // Solo se dibuja el tramo que de verdad alcanza la luz: de una tarjeta grande, casi siempre uno o dos
+  const alcanza = (x0, y0, x1, y1) => {
+    const c = lado / 2;
+    const dx = Math.max(Math.min(x0, x1) - c, 0, c - Math.max(x0, x1));
+    const dy = Math.max(Math.min(y0, y1) - c, 0, c - Math.max(y0, y1));
+    return dx * dx + dy * dy < c * c;
+  };
+  const recto = (cuanto, x0, y0, x1, y1) => {
+    if (cuanto < 0.02 || !alcanza(x0, y0, x1, y1)) return;
+    ctx.globalAlpha = cuanto;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  };
+  /** Una esquina: sale de (x0, y0), dobla en (ex, ey) y llega a (x1, y1). */
+  const esquina = (cuanto, x0, y0, ex, ey, x1, y1) => {
+    if (cuanto < 0.02 || !alcanza(x0, y0, x1, y1)) return;
+    ctx.globalAlpha = cuanto;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.bezierCurveTo(x0 + (ex - x0) * TENSA, y0 + (ey - y0) * TENSA, x1 + (ex - x1) * TENSA, y1 + (ey - y1) * TENSA, x1, y1);
+    ctx.stroke();
+  };
+  function dibujar(ox, oy) {
+    const grosor = Math.max(1, Math.floor(escala)); // un borde de 1 px, como lo pinta el navegador
+    const m = grosor / 2;
+    const c = lado / 2;
+    const lejos = ALTURA * escala;
+    const px = (v, o) => Math.round(v * escala) - o;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, lado, lado);
+    ctx.lineWidth = grosor;
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = brillos.canto;
+
+    const ahora = performance.now();
+    const recortar = ([i, a, d, b]) => {
+      ctx.beginPath();
+      ctx.rect(px(i, ox), px(a, oy), px(d, ox) - px(i, ox), px(b, oy) - px(a, oy));
+      ctx.clip();
+    };
+    for (const { encima, piezas } of mapa) {
+      let cara = null; // la pieza saliente de más adentro que tiene el cursor encima recibe la luz en la cara
+      for (const { el, f, c: caja, corte, apagada } of piezas) {
+        const [L, T, D, B] = [px(caja.left - f.afuera, ox), px(caja.top - f.afuera, oy), px(caja.right + f.afuera, ox), px(caja.bottom + f.afuera, oy)];
+        const tope = Math.min(D - L, B - T) / 2;
+        const r = f.radios.map((v) => Math.min(tope, (v + f.afuera) * escala));
+        if (el === encima) {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#000"; // borra tanto como opaco sea: con el color de la piel casi no borraba
+          redondear(L, T, D, B, r);
+          ctx.fill();
+          ctx.globalCompositeOperation = "source-over";
+        }
+        if (f.soloTapa) continue;
+        if (corte) {
+          ctx.save();
+          recortar(corte);
+        }
+        // Recién llegada, se enciende poco a poco
+        const fuerza = Math.min(1, (ahora - f.naci) / 220) * (apagada ? 0.4 : 1);
+        const signo = f.hundida ? -1 : 1;
+        // Cuánto mira a la luz cada lado: d es la distancia hacia afuera de ese lado
+        const mira = (d) => (0.44 + 0.56 * (0.5 + (0.5 * signo * d) / (Math.abs(d) + lejos))) * fuerza;
+        const [arriba, derecha, abajo, izquierda] = [mira(T - c), mira(c - D), mira(c - B), mira(L - c)];
+        const [l, t, d, b] = [L + m, T + m, D - m, B - m];
+        const [si, sd, id, ii] = r.map((v) => Math.max(0, v - m));
+        recto(arriba, l + si, t, d - sd, t);
+        recto(derecha, d, t + sd, d, b - id);
+        recto(abajo, d - id, b, l + ii, b);
+        recto(izquierda, l, b - ii, l, t + si);
+        if (sd) esquina((arriba + derecha) / 2, d - sd, t, d, t, d, t + sd);
+        if (id) esquina((derecha + abajo) / 2, d, b - id, d, b, d - id, b);
+        if (ii) esquina((abajo + izquierda) / 2, l + ii, b, l, b, l, b - ii);
+        if (si) esquina((izquierda + arriba) / 2, l, t + si, l, t, l + si, t);
+        if (corte) ctx.restore();
+        if (brillos.piel && !f.hundida && !apagada && L < c && D > c && T < c && B > c && !el.matches(".ob-app__contenido")) cara = { caja: [L, T, D, B, r], fuerza, corte };
+      }
+      if (cara) {
+        ctx.save();
+        if (cara.corte) recortar(cara.corte);
+        ctx.globalAlpha = cara.fuerza;
+        ctx.fillStyle = brillos.piel;
+        redondear(...cara.caja);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* --- El ciclo: solo mientras algo se mueve ------------------------------------------------- */
+  function pintar(ahora) {
+    cuadro = 0;
+    if (!viva) return;
+    // La lámpara tiene inercia: se queda un poco atrás de la mano
+    const paso = Math.min(64, ahora - (antes || ahora - 16));
+    antes = ahora;
+    const parte = 1 - Math.exp(-paso / INERCIA);
+    x += (destinoX - x) * parte;
+    y += (destinoY - y) * parte;
+    const llego = Math.abs(destinoX - x) + Math.abs(destinoY - y) < 0.4;
+    if (llego) [x, y] = [destinoX, destinoY];
+    // Mientras una ventana cruza la pantalla la lámpara descansa: ella tapa lo de atrás y todavía no está en su sitio
+    if (doc.querySelector(":is(.ob-ventana, .ob-dialogo, .ob-cajon):is([data-nace=''], [data-estado='cerrando'])")) {
+      lienzo?.removeAttribute("data-encendida");
+      ctx?.clearRect(0, 0, lado, lado); // de una vez: lo ya dibujado no se queda atrás mientras la pieza se va
+      firma = null;
+      vencido = true;
+      return pedir();
+    }
+    const moviendose = ahora < despierta;
+    if (vencido || moviendose || ahora - medido > 240) medir();
+    preparar();
+    // El lienzo cae siempre en un píxel entero: el canto dibujado coincide con el de la pieza
+    const ox = Math.round((x - radio) * escala);
+    const oy = Math.round((y - radio) * escala);
+    let nueva = ox * 31 + oy;
+    for (const { piezas } of mapa) for (const { c } of piezas) nueva = ((nueva * 31 + c.left * 7 + c.top * 5 + c.right * 3 + c.bottom) * 16) | 0;
+    if (nueva !== firma || moviendose) {
+      firma = nueva;
+      dibujar(ox, oy);
+      lienzo.style.transform = `translate3d(${ox / escala}px, ${oy / escala}px, 0)`;
+    }
+    if (!quieta) lienzo.setAttribute("data-encendida", "");
+    if (!llego || moviendose) pedir();
+    else antes = 0;
+  }
+  const pedir = () => {
+    if (!cuadro && viva) cuadro = requestAnimationFrame(pintar);
+  };
+  /** Algo cambió de sitio, apareció o se fue: hay que mirar de nuevo durante un momento. */
+  function despertar(ms = 420) {
+    despierta = Math.max(despierta, performance.now() + ms);
+    vencido = true;
+    pedir();
+  }
+  function apagar() {
+    viva = false;
+    cancelAnimationFrame(cuadro);
+    cuadro = antes = 0;
+    lienzo?.removeAttribute("data-encendida");
+  }
+  function encender(px, py) {
+    if (!viva) {
+      viva = true;
+      [x, y] = [px, py];
+      vencido = true;
+    }
+    [destinoX, destinoY] = [px, py];
+    pedir();
+  }
+
+  doc.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch" || !fino.matches || reducido()) return viva && apagar();
+      if (e.buttons) vencido = true; // arrastrando: las piezas cambian de sitio
+      encender(e.clientX, e.clientY);
+    },
+    { passive: true }
+  );
+  // Al desplazar se apaga de una vez: el desplazamiento va por otro lado y los cantos quedarían atrás
+  doc.addEventListener(
+    "scroll",
+    () => {
+      if (!viva) return;
+      lienzo?.removeAttribute("data-encendida");
+      clearTimeout(quieta);
+      quieta = setTimeout(() => {
+        quieta = 0;
+        vencido = true;
+        pedir();
+      }, 140);
+    },
+    { passive: true, capture: true }
+  );
+  ["pointerdown", "pointerup", "keydown", "transitionrun", "animationstart"].forEach((t) => doc.addEventListener(t, () => viva && despertar(), { passive: true, capture: true }));
+  window.addEventListener("resize", () => despertar());
+  raiz.addEventListener("pointerleave", apagar);
+  window.addEventListener("blur", apagar);
+
+  return {
+    observar(ctxDom) {
+      if (ctxDom.matches?.(PIEZAS)) ojo.observe(ctxDom);
+      ctxDom.querySelectorAll?.(PIEZAS).forEach((el) => ojo.observe(el));
+      if (viva) despertar();
+    },
+    /** Cambió quién está inerte o qué tapa qué. */
+    invalidar: () => viva && despertar(),
+    /** Cambiaron los colores o los radios: tema, marca, densidad. */
+    renovar() {
+      brillos = null;
+      firma = null;
+      aLaVista.forEach((el) => fichas.delete(el));
+      if (viva) despertar();
+    },
+    /** Lleva la luz a un punto por código. */
+    llevar: (px, py) => !reducido() && encender(px, py),
+    apagar
+  };
+})();
+O.luz = { llevar: luz.llevar, apagar: luz.apagar, renovar: luz.renovar };
+/* ========================================================================================== */
+/* Indicadores: la pieza que se desliza hasta lo elegido                                        */
+/* ========================================================================================== */
+/*
+ * El borde de delante sale primero y el de atrás lo alcanza: la pieza se estira hacia donde va y
+ * recupera su tamaño al llegar. Modo "caja": toma sitio y tamaño. Modo "linea": sitio y ancho.
+ */
+let indicadores = [];
+const observadorTam = new ResizeObserver((entradas) => {
+  for (const e of entradas) if (e.target.__obIndicador) colocarIndicador(e.target.__obIndicador, false);
+});
+function indicador(cont, clase, activo, modo = "caja") {
+  if (cont.__obIndicador) return cont.__obIndicador;
+  let ind = cont.querySelector(`:scope > .${clase}`);
+  if (!ind) {
+    ind = crear("span", clase);
+    cont.insertBefore(ind, cont.firstChild);
+  }
+  ind.setAttribute("aria-hidden", "true");
+  const g = { cont, ind, activo, modo, r: null, anim: null };
+  cont.__obIndicador = g;
+  cont.setAttribute("data-ob-listo", "");
+  colocarIndicador(g, false);
+  observadorTam.observe(cont);
+  indicadores = indicadores.filter((x) => x.cont.isConnected);
+  indicadores.push(g);
+  return g;
+}
+const frenar = (t) => 1 - Math.pow(1 - limitar(t, 0, 1), 4);
+/** Fotogramas del recorrido de un eje: [inicio, largo] en cada paso. */
+function recorrido(a0, a1, b0, b1, t) {
+  const adelante = b0 + b1 >= a0 + a1;
+  const rapido = frenar(t * 1.12);
+  const lento = frenar((t - 0.14) / 0.86);
+  const inicio = a0 + (b0 - a0) * (adelante ? lento : rapido);
+  const fin = a0 + a1 + (b0 + b1 - a0 - a1) * (adelante ? rapido : lento);
+  // Estira, pero no tanto como para tapar a los vecinos
+  const tope = Math.max(a1, b1) + Math.min(36, Math.abs(b0 - a0) * 0.35);
+  const largo = Math.min(fin - inicio, tope);
+  return [adelante ? fin - largo : inicio, largo];
+}
+/** Dónde va a quedar una pieza. Si está viajando (la barra que se pliega), no cuenta por dónde va. */
+function enReposo(el) {
+  const r = el.getBoundingClientRect();
+  if (el.__obFlip?.playState !== "running") return r;
+  const [dx, dy = 0] = getComputedStyle(el).translate.split(" ").map((v) => parseFloat(v) || 0);
+  return { left: r.left - dx, top: r.top - dy, width: r.width, height: r.height };
+}
+function colocarIndicador(g, animarlo) {
+  const { cont, ind, modo } = g;
+  const dest = g.activo();
+  if (!dest) {
+    ind.style.opacity = "0";
+    g.r = null;
+    return;
+  }
+  if (!visible(dest) || !visible(cont)) return;
+  const cr = cont.getBoundingClientRect();
+  const dr = enReposo(dest);
+  const escala = cr.width / (cont.offsetWidth || 1) || 1;
+  const r = {
+    x: pixel((dr.left - cr.left) / escala - cont.clientLeft + cont.scrollLeft),
+    y: pixel((dr.top - cr.top) / escala - cont.clientTop + cont.scrollTop),
+    w: pixel(dr.width / escala),
+    h: pixel(dr.height / escala)
+  };
+  const viajando = g.anim?.playState === "running";
+  if (!animarlo && viajando && g.r && Math.abs(g.r.x - r.x) + Math.abs(g.r.y - r.y) + Math.abs(g.r.w - r.w) + Math.abs(g.r.h - r.h) < 1) return;
+  let previo = g.r;
+  if (viajando) {
+    // Interrumpido a mitad de camino: sale desde donde se ve
+    const v = ind.getBoundingClientRect();
+    previo = { x: (v.left - cr.left) / escala - cont.clientLeft + cont.scrollLeft, y: (v.top - cr.top) / escala - cont.clientTop + cont.scrollTop, w: v.width / escala, h: v.height / escala };
+    if (modo === "linea") previo.y = r.y;
+    g.anim.cancel();
+  }
+  ind.style.opacity = "";
+  ind.style.width = `${r.w}px`;
+  if (modo === "caja") ind.style.height = `${r.h}px`;
+  ind.style.transform = modo === "linea" ? `translateX(${r.x}px)` : `translate(${r.x}px, ${r.y}px)`;
+  g.r = r;
+  if (!animarlo || !previo || reducido()) return;
+  if (Math.abs(previo.x - r.x) + Math.abs(previo.y - r.y) + Math.abs(previo.w - r.w) < 0.5) return;
+  const cuadros = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const [x, w] = recorrido(previo.x, previo.w, r.x, r.w, t);
+    const [y, h] = recorrido(previo.y, previo.h, r.y, r.h, t);
+    cuadros.push(
+      modo === "linea"
+        ? { transform: `translateX(${x}px) scaleX(${w / (r.w || 1)})` }
+        : { transform: `translate(${x}px, ${y}px)`, width: `${w}px`, height: `${h}px` }
+    );
+  }
+  g.anim = animar(ind, cuadros, { duration: tiempo("--t-resorte", 340), easing: "linear" });
+}
+/** Vuelve a colocar todos los indicadores sin animar (tras cambiar de vista o de tamaño). */
+function recolocar() {
+  indicadores = indicadores.filter((g) => g.cont.isConnected);
+  indicadores.forEach((g) => colocarIndicador(g, false));
+}
+O.recolocar = recolocar;
+/** Para quien lleva lo elegido por su cuenta (el kit de React): `poner` la prepara y `colocar(ella, true)` la desliza. */
+O.indicador = { poner: indicador, colocar: colocarIndicador };
+alCambiarEscala(recolocar);
+/* ========================================================================================== */
+/* Colocar algo junto a su ancla: voltea y se corre en los bordes                               */
+/* ========================================================================================== */
+function rectDe(ancla) {
+  if (ancla?.getBoundingClientRect) return ancla.getBoundingClientRect();
+  const x = ancla?.x ?? 0;
+  const y = ancla?.y ?? 0;
+  return { left: x, right: x, top: y, bottom: y, width: 0, height: 0 };
+}
+const OPUESTO = { top: "bottom", bottom: "top", left: "right", right: "left" };
+/**
+ * Coloca un elemento position: fixed junto a su ancla (elemento o punto {x, y}).
+ * op: lado, alinear (start|center|end), separacion, margen, corrimiento, anchoAncla.
+ */
+function posicionar(flot, ancla, op = {}) {
+  let lado = op.lado || "bottom";
+  const alinear = op.alinear || "start";
+  const sep = op.separacion ?? 6;
+  const margen = op.margen ?? 12;
+  const corr = op.corrimiento || 0;
+  const r = rectDe(ancla);
+  const vw = raiz.clientWidth;
+  const vh = window.innerHeight;
+  flot.style.left = "0px";
+  flot.style.top = "0px";
+  flot.style.maxHeight = "";
+  if (op.anchoAncla) flot.style.minWidth = `${Math.round(r.width)}px`;
+  const w = flot.offsetWidth;
+  let h = flot.offsetHeight;
+  const vertical = lado === "top" || lado === "bottom";
+  const espacio = (l) => (l === "bottom" ? vh - r.bottom : l === "top" ? r.top : l === "right" ? vw - r.right : r.left);
+  const necesario = (vertical ? h : w) + sep + margen;
+  if (espacio(lado) < necesario && espacio(OPUESTO[lado]) > espacio(lado)) lado = OPUESTO[lado];
+  let x;
+  let y;
+  if (vertical) {
+    // Si por poco no cabe, se arrima más al borde antes que cortarse
+    const disponible = espacio(lado) - sep - (h > espacio(lado) - sep - margen && h <= espacio(lado) - sep - 4 ? 4 : margen);
+    // Con el zoom del 200 % no hay sitio ni arriba ni abajo: usa el alto entero, aunque tape a quien lo abrió
+    const apretado = h > disponible && disponible < 260;
+    if (h > disponible) {
+      flot.style.maxHeight = `${apretado ? vh - margen * 2 : Math.max(120, disponible)}px`;
+      h = flot.offsetHeight;
+    }
+    y = lado === "bottom" ? r.bottom + sep : r.top - sep - h;
+    if (apretado) y = limitar(y, margen, Math.max(margen, vh - margen - h));
+    x = (alinear === "end" ? r.right - w : alinear === "center" ? r.left + r.width / 2 - w / 2 : r.left) + corr;
+    // Si no cabe hacia la derecha, un panel cae con el margen de su página (el canto de la tabla), no con el de la
+    // ventana; y el menú de un clic, que no tiene página, se abre al otro lado del cursor
+    let tope = vw - margen;
+    if (alinear === "start") {
+      const pagina = ancla?.closest?.(".ob-pagina");
+      if (pagina) tope = Math.min(tope, pagina.getBoundingClientRect().right - parseFloat(getComputedStyle(pagina).paddingRight));
+      else if (!r.width && x + w > tope && r.right - w >= margen) x = r.right - w;
+    }
+    x = limitar(x, margen, Math.max(margen, tope - w));
+  } else {
+    x = lado === "right" ? r.right + sep : r.left - sep - w;
+    x = limitar(x, margen, Math.max(margen, vw - margen - w));
+    y = (alinear === "end" ? r.bottom - h : alinear === "center" ? r.top + r.height / 2 - h / 2 : r.top) + corr;
+    y = limitar(y, margen, Math.max(margen, vh - margen - h));
+  }
+  flot.style.left = `${Math.round(x)}px`;
+  flot.style.top = `${Math.round(y)}px`;
+  const ox = vertical ? limitar(r.left + r.width / 2 - x, 0, w) : lado === "right" ? 0 : w;
+  const oy = vertical ? (lado === "bottom" ? 0 : h) : limitar(r.top + r.height / 2 - y, 0, h);
+  flot.style.setProperty("--ob-origen", `${Math.round(ox)}px ${Math.round(oy)}px`);
+  flot.setAttribute("data-lado", lado);
+}
+/* ========================================================================================== */
+/* Capa de flotantes: menú, submenú, popover, lista, calendario, tarjeta emergente              */
+/* ========================================================================================== */
+const flotantes = []; // { el, ancla, op }  op.padre: el flotante que lo abrió
+const flotanteAbierto = (el) => flotantes.find((f) => f.el === el) || null;
+function abrirFlotante(el, ancla, op = {}) {
+  if (flotanteAbierto(el)) return;
+  // Viven en <body>: así position: fixed no depende de ningún antecesor.
+  if (el.parentNode !== doc.body) doc.body.appendChild(el);
+  el.removeAttribute("inert");
+  clearTimeout(el.__obCierre);
+  el.__obCierre = null;
+  el.hidden = false;
+  el.removeAttribute("data-estado");
+  posicionar(el, ancla, op);
+  reflujo(el);
+  el.setAttribute("data-estado", "abierto");
+  if (op.expandir !== false) ancla?.setAttribute?.("aria-expanded", "true");
+  flotantes.push({ el, ancla, op });
+}
+function cerrarFlotante(el, devolverFoco) {
+  const f = flotanteAbierto(el);
+  if (!f) return;
+  flotantes.filter((h) => h.op.padre === el).forEach((h) => cerrarFlotante(h.el, false));
+  flotantes.splice(flotantes.indexOf(f), 1);
+  if (f.op.expandir !== false) f.ancla?.setAttribute?.("aria-expanded", "false");
+  f.op.alCerrar?.();
+  const terminar = () => {
+    if (flotanteAbierto(el)) return;
+    el.hidden = true;
+    el.removeAttribute("data-estado");
+    el.__obCierre = null;
+    if (el.__obSuelto) el.remove(); // la lista de un selector, un calendario: solo están mientras se ven
+  };
+  if (reducido()) terminar();
+  else {
+    el.setAttribute("data-estado", "cerrando");
+    el.__obCierre = setTimeout(terminar, tiempo("--t-salida", 140));
+  }
+  if (!devolverFoco) return;
+  const vuelve = f.op.volverA || (f.ancla?.focus ? f.ancla : null);
+  // «Todos menos Altamira» se lleva la fila donde se abrió el menú: el foco sigue en la primera que queda
+  enfocar(vuelve && f.op.zona && !vuelve.getClientRects().length ? $("[tabindex='0']", f.op.zona) : vuelve);
+}
+function cerrarFlotantes(excepto) {
+  flotantes.slice().forEach((f) => f.el !== excepto && cerrarFlotante(f.el, false));
+}
+function recolocarFlotantes() {
+  flotantes.slice().forEach((f) => {
+    if (f.ancla?.isConnected === false) return cerrarFlotante(f.el, false);
+    if (f.ancla?.getBoundingClientRect) posicionar(f.el, f.ancla, f.op);
+    else cerrarFlotante(f.el, false);
+  });
+}
+/** ¿El nodo está dentro de este flotante o de alguno que nació de él? */
+const dentroDe = (el, nodo) =>
+  el.contains(nodo) || flotantes.some((f) => f.el !== el && (f.op.padre === el || el.contains(f.ancla)) && dentroDe(f.el, nodo));
+/* Tab al salir de un popover o de un calendario: se cierra y el foco sigue desde su botón */
+doc.addEventListener("keydown", (e) => {
+  const f = flotantes.at(-1);
+  if (e.key !== "Tab" || !f || f.el.getAttribute("role") !== "dialog" || !f.el.contains(doc.activeElement)) return;
+  const lista = enfocables(f.el);
+  if (doc.activeElement === (e.shiftKey ? lista[0] : lista.at(-1)) || (e.shiftKey && doc.activeElement === f.el)) cerrarFlotante(f.el, true);
+});
+/* Lo último que tuvo el foco fuera de avisos y procesos: ahí vuelve cuando ellos se van */
+let fueraDeAvisos = null;
+doc.addEventListener("focusin", (e) => {
+  if (!e.target.closest(".ob-avisos, .ob-procesos")) fueraDeAvisos = e.target;
+});
+const regresarFoco = () => fueraDeAvisos?.isConnected && enfocar(fueraDeAvisos);
+doc.addEventListener(
+  "pointerdown",
+  (e) => {
+    flotantes.slice().forEach((f) => {
+      if (dentroDe(f.el, e.target) || f.ancla?.contains?.(e.target)) return;
+      cerrarFlotante(f.el, false);
+    });
+  },
+  true
+);
+/* En una oficina mucha gente hace doble clic en todo: el segundo no es querer cerrar lo que abrió el primero.
+   Cuenta también lo que abre el kit de React, que no pasa por aquí */
+const cuantosAbiertos = () => flotantes.length + doc.querySelectorAll('[data-radix-popper-content-wrapper], [role$="dialog"][data-state="open"]').length;
+let toque = null; // el anterior: { cuando, x, y, abiertos }
+let sobra = false;
+doc.addEventListener(
+  "pointerdown",
+  (e) => {
+    sobra = !!toque && e.timeStamp - toque.cuando < 450 && Math.abs(e.clientX - toque.x) + Math.abs(e.clientY - toque.y) < 8 && cuantosAbiertos() > toque.abiertos;
+    // Sin preventDefault el foco pasaría al botón, y lo que se abrió se cierra al perderlo
+    if (sobra) return e.preventDefault(), e.stopImmediatePropagation();
+    toque = { cuando: e.timeStamp, x: e.clientX, y: e.clientY, abiertos: cuantosAbiertos() };
+  },
+  true
+);
+doc.addEventListener(
+  "click",
+  (e) => {
+    if (!sobra) return;
+    sobra = false;
+    e.stopImmediatePropagation();
+  },
+  true
+);
+window.addEventListener("resize", () => {
+  recolocarFlotantes();
+  ocultarPista(true);
+});
+doc.addEventListener(
+  "scroll",
+  (e) => {
+    // un desplazamiento dentro del propio flotante no lo mueve
+    if (flotantes.length && !flotantes.some((f) => f.el.contains(e.target))) recolocarFlotantes();
+    ocultarPista(true);
+  },
+  true
+);
+/* ========================================================================================== */
+/* Pista (tooltip)                                                                               */
+/* ========================================================================================== */
+let pista = null;
+let pistaAncla = null;
+let pistaEspera = 0;
+let pistaUltima = 0;
+function elementoPista() {
+  if (!pista) {
+    pista = crear("div", "ob-pista");
+    pista.id = uid("pista");
+    pista.setAttribute("role", "tooltip");
+    pista.hidden = true;
+    doc.body.appendChild(pista);
+    luz.observar(pista); // el vigía del documento no la mira: sin esto la lámpara la raya
+  }
+  return pista;
+}
+function contenidoPista(el) {
+  let html = escapar(el.getAttribute("data-ob-pista"));
+  const sec = el.getAttribute("data-pista-secundario");
+  const atajo = el.getAttribute("data-pista-atajo");
+  if (sec) html += `<span class="ob-pista__secundario">${escapar(sec)}</span>`;
+  if (atajo) html += htmlTeclas(atajo.split(/\s+/));
+  return html;
+}
+/** Muestra la pista junto a un ancla (elemento o punto). */
+function mostrarPista(ancla, html, op = {}) {
+  const p = elementoPista();
+  p.innerHTML = html;
+  p.hidden = false;
+  p.removeAttribute("data-estado");
+  p.style.transition = op.inmediata ? "none" : "";
+  posicionar(p, ancla, { lado: op.lado || "top", alinear: "center", separacion: op.separacion ?? 8, margen: 8 });
+  reflujo(p);
+  p.setAttribute("data-estado", "abierto");
+  luz.invalidar(); // tapa la luz de lo que tiene debajo, también cuando sale sin transición
+  pistaUltima = Date.now();
+}
+function ocultarPista(inmediata) {
+  clearTimeout(pistaEspera);
+  pistaEspera = 0;
+  if (pistaAncla) {
+    const resto = (pistaAncla.getAttribute("aria-describedby") || "").split(" ").filter((x) => x && x !== pista?.id);
+    if (resto.length) pistaAncla.setAttribute("aria-describedby", resto.join(" "));
+    else pistaAncla.removeAttribute("aria-describedby");
+    pistaAncla = null;
+    pistaUltima = Date.now();
+  }
+  if (!pista || pista.hidden) return;
+  const terminar = () => {
+    if (pistaAncla) return;
+    pista.hidden = true;
+    pista.removeAttribute("data-estado");
+  };
+  if (inmediata || reducido()) terminar();
+  else {
+    pista.setAttribute("data-estado", "cerrando");
+    setTimeout(terminar, 100);
+  }
+}
+function programarPista(el) {
+  if (!el.getAttribute("data-ob-pista") || el.getAttribute("aria-expanded") === "true") return;
+  if (el.getAttribute("data-pista-solo") === "plegada" && el.closest(".ob-app")?.getAttribute("data-lateral") !== "plegada") return;
+  clearTimeout(pistaEspera);
+  const seguida = Date.now() - pistaUltima < 250 || (pista && !pista.hidden);
+  const mostrar = () => {
+    if (!el.isConnected) return;
+    const p = elementoPista();
+    pistaAncla = el;
+    const desc = el.getAttribute("aria-describedby");
+    if (!desc?.split(" ").includes(p.id)) el.setAttribute("aria-describedby", (desc ? `${desc} ` : "") + p.id);
+    mostrarPista(el, contenidoPista(el), { lado: el.getAttribute("data-pista-lado"), inmediata: seguida });
+  };
+  if (seguida) mostrar();
+  else pistaEspera = setTimeout(mostrar, 450);
+}
+const conPista = (e) => e.target.closest?.("[data-ob-pista]");
+doc.addEventListener("pointerover", (e) => {
+  const el = conPista(e);
+  if (e.pointerType !== "touch" && el && el !== pistaAncla) programarPista(el);
+});
+doc.addEventListener("pointerout", (e) => {
+  const el = conPista(e);
+  if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+  if (el === pistaAncla || pistaEspera) ocultarPista(false);
+});
+doc.addEventListener("focusin", (e) => {
+  const el = conPista(e);
+  if (el && conFocoVisible(el)) programarPista(el);
+});
+doc.addEventListener("focusout", (e) => {
+  const el = conPista(e);
+  if (el && (el === pistaAncla || pistaEspera)) ocultarPista(false);
+});
+doc.addEventListener("pointerdown", () => ocultarPista(true));
+/* ========================================================================================== */
+/* Menú desplegable, submenú y menú contextual                                                   */
+/* ========================================================================================== */
+const elementosMenu = (menu) => $$('[role^="menuitem"]', menu).filter((el) => !el.disabled && el.getAttribute("aria-disabled") !== "true" && visible(el));
+function abrirMenu(menu, ancla, foco, op = {}) {
+  if (!op.padre) cerrarFlotantes();
+  abrirFlotante(menu, ancla, {
+    lado: menu.getAttribute("data-lado") || "bottom",
+    alinear: menu.getAttribute("data-alinear") || "start",
+    ...op
+  });
+  const items = elementosMenu(menu);
+  items.forEach((it) => (it.tabIndex = -1));
+  // Con el ratón, el foco va al menú (sin marcar nada); con el teclado, al primero o al último.
+  if (foco) enfocar(foco === "ultimo" ? items.at(-1) : items[0]);
+  else if (foco !== false) {
+    menu.tabIndex = -1;
+    enfocar(menu);
+  }
+}
+function menuRaiz(menu) {
+  let f = flotanteAbierto(menu);
+  while (f?.op.padre) f = flotanteAbierto(f.op.padre);
+  return f;
+}
+/* De dónde vino lo último. Con la tecla Menú de Windows o Mayús F10 el navegador manda el centro de la
+   fila, como si alguien hubiera pulsado ahí con el ratón: las coordenadas no lo dicen, esto sí */
+let conTeclado = false;
+doc.addEventListener("keydown", () => (conTeclado = true), true);
+["pointerdown", "mousedown"].forEach((t) => doc.addEventListener(t, () => (conTeclado = false), true));
+const delRaton = (e) => (e.button >= 0 || e.pointerType === "touch") && !conTeclado; // el dedo sostenido también manda -1
+O.delRaton = delRaton;
+function iniciarMenu(menu, boton) {
+  if (menu.__obMenu) return;
+  menu.__obMenu = true;
+  menu.hidden = true;
+  menu.setAttribute("role", "menu");
+  if (boton) menu.setAttribute("aria-labelledby", asegurarId(boton, "menu-disparador"));
+  $$('[role="menuitemcheckbox"], [role="menuitemradio"]', menu).forEach((it) => {
+    if (!it.querySelector(".ob-menu__marca")) it.insertAdjacentHTML("beforeend", `<span class="ob-menu__marca" aria-hidden="true">${icono("check", 14)}</span>`);
+    if (!it.hasAttribute("aria-checked")) it.setAttribute("aria-checked", "false");
+  });
+
+  /* Submenús. El triángulo seguro: mientras la mano va en diagonal hacia el submenú, pasar por
+     encima de otros elementos no lo cierra. */
+  let espera = 0;
+  let ultimo = { x: 0, y: 0 };
+  const subDe = (it) => elemento(it?.getAttribute("data-ob-submenu"));
+  const abrirSub = (it, foco) => {
+    const sub = subDe(it);
+    if (!sub || flotanteAbierto(sub)) return foco && enfocar(elementosMenu(sub)[0]);
+    abrirMenu(sub, it, foco ? "primero" : false, { padre: menu, lado: "right", alinear: "start", separacion: 4, corrimiento: -7 });
+  };
+  const subAbierto = () => flotantes.find((f) => f.op.padre === menu);
+  $$("[data-ob-submenu]", menu).forEach((it) => {
+    const sub = subDe(it);
+    if (!sub) return;
+    it.setAttribute("aria-haspopup", "menu");
+    it.setAttribute("aria-expanded", "false");
+    it.setAttribute("aria-controls", sub.id);
+    if (!it.querySelector(".ob-menu__flecha")) it.insertAdjacentHTML("beforeend", `<span class="ob-menu__flecha" aria-hidden="true">${icono("chevron-derecha", 14)}</span>`);
+    iniciarMenu(sub, it);
+  });
+  const vaHaciaElSub = (e, f) => {
+    const r = f.el.getBoundingClientRect();
+    const lado = r.left >= ultimo.x ? r.left : r.right;
+    const avance = (e.clientX - ultimo.x) / (lado - ultimo.x || 1);
+    if (avance <= 0) return false;
+    const y = ultimo.y + (e.clientY - ultimo.y) / avance;
+    return y > r.top - 24 && y < r.bottom + 24;
+  };
+
+  let busqueda = "";
+  let busquedaFin = 0;
+  menu.addEventListener("keydown", (e) => {
+    if (e.target.closest('[role="menu"]') !== menu) return;
+    const items = elementosMenu(menu);
+    const f = flotanteAbierto(menu);
+    // El foco vuelve al botón y de ahí sigue el Tab: al control de al lado, no al final de la página
+    if (e.key === "Tab") return cerrarFlotante(menuRaiz(menu)?.el || menu, true);
+    if (e.key === "ArrowRight" && doc.activeElement.hasAttribute("data-ob-submenu")) {
+      e.preventDefault();
+      return abrirSub(doc.activeElement, true);
+    }
+    if (e.key === "ArrowLeft" && f?.op.padre) {
+      e.preventDefault();
+      e.stopPropagation();
+      return cerrarFlotante(menu, true);
+    }
+    let destino = destinoFlechas(e, items);
+    if (!destino && e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      clearTimeout(busquedaFin);
+      busqueda += normalizar(e.key);
+      busquedaFin = setTimeout(() => (busqueda = ""), 500);
+      const i = items.indexOf(doc.activeElement);
+      destino = [...items.slice(i + 1), ...items.slice(0, i + 1)].find((it) => normalizar(it.textContent).startsWith(busqueda));
+    }
+    if (destino) {
+      e.preventDefault();
+      enfocar(destino);
+    }
+  });
+  menu.addEventListener("click", (e) => {
+    const it = e.target.closest('[role^="menuitem"]');
+    if (!it || it.closest('[role="menu"]') !== menu || it.disabled || it.getAttribute("aria-disabled") === "true") return;
+    if (it.hasAttribute("data-ob-submenu")) return abrirSub(it, e.detail === 0);
+    const rol = it.getAttribute("role");
+    let mantener = it.hasAttribute("data-mantener");
+    if (rol === "menuitemcheckbox") {
+      it.setAttribute("aria-checked", it.getAttribute("aria-checked") === "true" ? "false" : "true");
+      mantener = true;
+    } else if (rol === "menuitemradio") {
+      $$('[role="menuitemradio"]', it.closest('[role="group"]') || menu).forEach((r) => r.setAttribute("aria-checked", r === it ? "true" : "false"));
+    }
+    const base = menuRaiz(menu)?.el || menu;
+    emitir(menu, "seleccion", {
+      elemento: it,
+      valor: it.getAttribute("data-valor") || (it.querySelector(".ob-menu__texto") || it).textContent.trim(),
+      marcado: it.getAttribute("aria-checked") === "true",
+      contexto: base.__obContexto || null
+    });
+    if (!mantener) cerrarFlotante(base, true);
+  });
+  menu.addEventListener("pointermove", (e) => {
+    const it = e.target.closest('[role^="menuitem"]');
+    const f = subAbierto();
+    if (f && it && it !== f.ancla && vaHaciaElSub(e, f)) {
+      // sigue abierto; si se detiene ahí, se cierra
+      clearTimeout(espera);
+      espera = setTimeout(() => cerrarFlotante(f.el, false), 320);
+      return;
+    }
+    ultimo = { x: e.clientX, y: e.clientY };
+    if (!it || it.closest('[role="menu"]') !== menu || it.disabled) return;
+    if (doc.activeElement !== it) enfocar(it);
+    if (f && f.ancla !== it) cerrarFlotante(f.el, false);
+    if (it.hasAttribute("data-ob-submenu") && !flotanteAbierto(subDe(it))) {
+      clearTimeout(espera);
+      espera = setTimeout(() => doc.activeElement === it && abrirSub(it, false), 90);
+    }
+  });
+}
+/* ========================================================================================== */
+/* Popover                                                                                       */
+/* ========================================================================================== */
+function abrirPopover(pop, boton) {
+  cerrarFlotantes();
+  abrirFlotante(pop, boton, { lado: pop.getAttribute("data-lado") || "bottom", alinear: pop.getAttribute("data-alinear") || "start" });
+  enfocar(pop.querySelector("[data-ob-foco-inicial]") || pop);
+  emitir(pop, "abrir", { disparador: boton });
+}
+function iniciarPopover(boton) {
+  const pop = elemento(boton.getAttribute("data-ob-popover"));
+  if (!pop) return;
+  pop.hidden = true;
+  if (!pop.getAttribute("role")) pop.setAttribute("role", "dialog");
+  if (!pop.hasAttribute("tabindex")) pop.tabIndex = -1;
+  boton.setAttribute("aria-haspopup", "dialog");
+  boton.setAttribute("aria-expanded", "false");
+  boton.setAttribute("aria-controls", pop.id);
+  boton.addEventListener("click", () => (flotanteAbierto(pop) ? cerrarFlotante(pop, false) : abrirPopover(pop, boton)));
+  if (pop.__obPop) return;
+  pop.__obPop = true;
+  // Tab fuera del popover lo cierra: no es modal.
+  pop.addEventListener("focusout", (e) => {
+    const f = flotanteAbierto(pop);
+    if (!f || !e.relatedTarget || dentroDe(pop, e.relatedTarget) || f.ancla?.contains(e.relatedTarget)) return;
+    cerrarFlotante(pop, false);
+  });
+  pop.addEventListener("click", (e) => e.target.closest("[data-ob-cerrar]") && cerrarFlotante(pop, true));
+}
+/* ========================================================================================== */
+/* Nacer: una forma sale de lo que la llamó y vuelve ahí                                         */
+/* ========================================================================================== */
+/*
+ * La pieza ya está en su sitio y a su tamaño; lo que se anima es el recorte por el que se ve: al
+ * empezar mide lo mismo que el origen y está encima de él, y al terminar se abre del todo. El
+ * contenido no se estira ni se aplasta. Con `curvo`, el viaje lleva un arco (la cápsula de proceso).
+ */
+function geometria(el, origen) {
+  const f = el.getBoundingClientRect();
+  const o = origen.rect;
+  const w = Math.min(o.width, f.width);
+  const h = Math.min(o.height, f.height);
+  const x = (f.width - w) / 2;
+  const y = (f.height - h) / 2;
+  return {
+    dx: o.left + o.width / 2 - (f.left + f.width / 2),
+    dy: o.top + o.height / 2 - (f.top + f.height / 2),
+    recorte: `inset(${y}px ${x}px ${y}px ${x}px round ${origen.radio}px)`
+  };
+}
+/** Sitio y forma de lo que lanzó algo: un elemento, o un punto de la pantalla. */
+function origenDe(cosa) {
+  if (!cosa) return null;
+  if (cosa.rect) return cosa;
+  if (!cosa.getBoundingClientRect) return { rect: { left: cosa.x - 20, top: cosa.y - 12, width: 40, height: 24 }, radio: 8 };
+  const rect = cosa.getBoundingClientRect();
+  if (!rect.width || rect.bottom < 0 || rect.top > window.innerHeight) return null;
+  const cs = getComputedStyle(cosa);
+  const cara = cs.getPropertyValue("--cara").trim();
+  return { rect, radio: parseFloat(cs.borderTopLeftRadius) || 8, cara: /^transparent$|[,/]\s*0\)$/.test(cara) ? "" : cara };
+}
+const ABIERTO = "inset(-64px -64px -64px -64px round 82px)";
+/** El recorte cuando la forma llega a su sitio: justo su caja, con sus esquinas. */
+const justo = (el) => `inset(0px 0px 0px 0px round ${parseFloat(getComputedStyle(el).borderTopLeftRadius) || 18}px)`;
+/** Lo que se ve en este instante. Suelta lo que venía corriendo, para que lo nuevo salga de ahí. */
+function enElCamino(el) {
+  const viaje = el.__obViaje;
+  if (!viaje) return null;
+  const cs = getComputedStyle(el);
+  const foto = { transform: cs.transform, clipPath: cs.clipPath === "none" ? justo(el) : cs.clipPath, opacity: cs.opacity };
+  viaje.forEach((a) => a?.cancel());
+  el.__obViaje = null;
+  return foto;
+}
+function nacer(el, origen, { duracion, curvo = false } = {}) {
+  const antes = enElCamino(el);
+  // En el kit de React llega al documento ya abierta: se esconde un instante, sin pintarse, para que lo de adentro entre
+  // después de la forma, como en una que estaba escondida
+  if (!antes && el.getAttribute("data-estado") === "abierta" && el.getAttribute("data-nace") !== "") {
+    el.style.display = "none";
+    reflujo(el);
+    el.setAttribute("data-nace", "");
+    el.removeAttribute("data-estado");
+    el.style.display = "";
+    reflujo(el);
+    el.setAttribute("data-estado", "abierta");
+  }
+  const g = geometria(el, origen);
+  const op = { duration: duracion || tiempo("--t-ventana", 380), easing: curva("--curva-morfo") };
+  el.setAttribute("data-nace", "");
+  const anims = curvo
+    ? [
+        animar(el, [{ clipPath: g.recorte }, { clipPath: justo(el), offset: 0.84 }, { clipPath: ABIERTO }], op),
+        // Dos curvas distintas, una por eje: el viaje se vuelve un arco
+        animar(el, [{ transform: `translateX(${g.dx}px)` }, { transform: "translateX(0)" }], { ...op, easing: "cubic-bezier(0.3, 0, 0.1, 1)", composite: "add" }),
+        animar(el, [{ transform: `translateY(${g.dy}px)` }, { transform: "translateY(0)" }], { ...op, easing: "cubic-bezier(0.55, 0, 0.2, 1)", composite: "add" })
+      ]
+    : [animar(el, [antes || { transform: `translate(${g.dx}px, ${g.dy}px)`, clipPath: g.recorte, opacity: 1 }, { clipPath: justo(el), offset: 0.84 }, { transform: "none", clipPath: ABIERTO, opacity: 1 }], op)];
+  const fin = () => {
+    if (el.__obViaje !== anims) return;
+    el.setAttribute("data-nace", "hecho"); // ya nació: la entrada por escala no le toca
+    el.__obViaje = null;
+  };
+  // La cara arranca con el color de lo que se pulsó (una propiedad registrada: se mezcla sola)
+  if (origen.cara && !antes) anims.push(animar(el, [{ "--cara": origen.cara }, { "--cara": getComputedStyle(el).getPropertyValue("--cara") }], { duration: op.duration * 0.55, easing: "ease-out" }));
+  el.__obViaje = anims;
+  return Promise.all(anims.map((a) => a?.finished)).then(fin, () => {});
+}
+/** `seVe`: hasta qué parte del camino va entera. */
+function volver(el, origen, { duracion = tiempo("--t-vista", 240), seVe = 0.85 } = {}) {
+  const desde = enElCamino(el) || { transform: "none", clipPath: justo(el), opacity: 1 };
+  el.setAttribute("data-nace", "");
+  const g = geometria(el, origen);
+  const a = animar(
+    el,
+    [desde, { opacity: desde.opacity, offset: seVe }, { transform: `translate(${g.dx}px, ${g.dy}px)`, clipPath: g.recorte, opacity: 0 }],
+    { duration: duracion, easing: "cubic-bezier(0.4, 0, 0.1, 1)", fill: "forwards" }
+  );
+  el.__obViaje = [a];
+  return a ? a.finished.then(() => true, () => false) : Promise.resolve(true); // false: la reabrieron a mitad
+}
+/**
+ * La ventana se convierte en lo que acaba de crear: primero se van las letras y después se ensancha hasta
+ * ser esa fila, que aparece justo cuando le llega.
+ */
+const CONVERTIRSE = 460;
+function convertirse(el, destino) {
+  const desde = enElCamino(el) || { transform: "none", clipPath: justo(el), opacity: 1 };
+  const { rect: f, cara, radio } = origenDe(destino);
+  el.setAttribute("data-nace", "");
+  const p = el.getBoundingClientRect();
+  const sobra = Math.max(0, (p.height - f.height) / 2);
+  const fondo = getComputedStyle(destino.cells?.[0] || destino).backgroundColor;
+  const alli = {
+    transform: `translate(${f.left + f.width / 2 - p.left - p.width / 2}px, ${f.top + f.height / 2 - p.top - p.height / 2}px) scaleX(${f.width / p.width})`,
+    clipPath: `inset(${sobra}px 0px ${sobra}px 0px round ${destino.cells ? 0 : radio}px)`,
+    "--cara": cara || (/^transparent$|[,/]\s*0\)$/.test(fondo) ? "var(--sup-2)" : fondo)
+  };
+  const op = { duration: CONVERTIRSE, easing: curva("--curva-media") };
+  animar(destino, [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], op);
+  const a = animar(el, [{ ...desde, "--cara": getComputedStyle(el).getPropertyValue("--cara") }, { ...alli, opacity: 1, offset: 0.84 }, { ...alli, opacity: 0 }], { ...op, fill: "forwards" });
+  el.__obViaje = [a];
+  return a ? a.finished.then(() => true, () => false) : Promise.resolve(true);
+}
+/* Lo mismo para una pieza propia, que ya está puesta en su sitio. Con movimiento reducido no hacen nada */
+O.movimiento.origen = origenDe;
+/** Sale de un botón, una fila o un punto. nacer(pieza, origen, { duracion, curvo }) */
+O.movimiento.nacer = (el, origen, op) => {
+  const de = !reducido() && origenDe(origen);
+  return de ? nacer(el, de, op) : Promise.resolve();
+};
+/** Se recoge en otra; al terminar ya no se ve y se puede esconder. Da false si la reabrieron a mitad de camino. */
+O.movimiento.volver = (el, destino) => {
+  const a = !reducido() && origenDe(destino);
+  return a ? volver(el, a) : Promise.resolve(true);
+};
+/** Se vuelve lo que creó: la ventana se ensancha hasta ser esa fila. Da null si la fila no se ve: ahí se cierra como siempre. */
+O.movimiento.convertirse = (el, destino) => (!reducido() && origenDe(destino) ? convertirse(el, destino) : null);
+/** Deja la pieza quieta, como si no hubiera nacido de nada: ya puede entrar o salir por escala. */
+O.movimiento.soltar = (el) => {
+  enElCamino(el);
+  el.removeAttribute("data-nace");
+};
+/* ========================================================================================== */
+/* Capas modales: ventana, diálogo, alerta y cajón                                               */
+/* ========================================================================================== */
+const modales = []; // { el, velo, disparador, nacio }
+const modalAbierto = (el) => modales.find((m) => m.el === el) || null;
+const enCelular = window.matchMedia("(max-width: 640px)");
+const esAlerta = (el) => el.classList.contains("ob-dialogo--alerta") || el.getAttribute("role") === "alertdialog";
+function veloDe(el) {
+  if (el.__obVelo) return el.__obVelo;
+  const velo = crear("div", "ob-velo");
+  velo.setAttribute("aria-hidden", "true");
+  velo.addEventListener("click", (e) => {
+    if (modales.at(-1)?.el !== el) return;
+    // El segundo clic de un doble clic en el botón que la abrió cae aquí: no es querer cerrarla
+    if (e.detail > 1 || performance.now() - modales.at(-1).abrio < 320) return;
+    if (esAlerta(el) || el.hasAttribute("data-ob-fijo")) {
+      // Una alerta exige elegir: un gesto leve de «aquí» en lugar de cerrarse
+      if (!reducido()) animar(el, [{ scale: "1" }, { scale: "1.012" }, { scale: "1" }], { duration: 220, easing: "ease-out" });
+      return;
+    }
+    cerrarModal(el);
+  });
+  return (el.__obVelo = velo);
+}
+/** Abre una capa modal. op: disparador (a quién vuelve el foco), origen (elemento o punto del que nace). */
+function abrirModal(cual, op = {}) {
+  const el = elemento(cual);
+  if (!el || modalAbierto(el)) return;
+  // El sitio de origen se mide antes de cerrar menús: el elemento pulsado puede estar en uno.
+  const cajon = el.classList.contains("ob-cajon");
+  const origen = cajon || enCelular.matches || reducido() ? null : origenDe(op.origen || op.disparador);
+  const enMenu = op.disparador?.closest?.('[role="menu"]');
+  const disparador = (enMenu && menuRaiz(enMenu)?.ancla) || op.disparador || doc.activeElement;
+  cerrarFlotantes();
+  ocultarPista(true);
+
+  if (el.parentNode !== doc.body) doc.body.appendChild(el);
+  clearTimeout(el.__obCierre);
+  el.__obCierre = null;
+  if (!el.getAttribute("role")) el.setAttribute("role", esAlerta(el) ? "alertdialog" : "dialog");
+  el.setAttribute("aria-modal", "true");
+  if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+  const titulo = $(".ob-ventana__titulo, .ob-dialogo__titulo, .ob-cajon__titulo", el);
+  if (titulo && !el.getAttribute("aria-labelledby") && !el.getAttribute("aria-label")) el.setAttribute("aria-labelledby", asegurarId(titulo, "titulo"));
+  const desc = $(".ob-dialogo__descripcion, .ob-cajon__descripcion", el);
+  if (desc && !el.getAttribute("aria-describedby")) el.setAttribute("aria-describedby", asegurarId(desc, "desc"));
+
+  const velo = veloDe(el);
+  const nivel = modales.length;
+  velo.style.zIndex = String(50 + nivel * 2);
+  el.style.zIndex = String(51 + nivel * 2);
+  if (velo.nextElementSibling !== el) doc.body.insertBefore(velo, el);
+  velo.hidden = false;
+  el.hidden = false;
+  [el, velo].forEach((x) => x.removeAttribute("inert")); // si ya estaba en la página, la ventana de abajo la dejó inerte
+  if (origen) el.setAttribute("data-nace", "");
+  else {
+    enElCamino(el);
+    el.removeAttribute("data-nace");
+  }
+  reflujo(el); // el estado de partida queda puesto: lo que sigue es una transición y se puede interrumpir
+  velo.setAttribute("data-estado", "abierta");
+  el.setAttribute("data-estado", "abierta");
+  if (origen) nacer(el, origen);
+
+  const estaba = !enMenu && doc.activeElement !== doc.body && !el.contains(doc.activeElement) ? doc.activeElement : null;
+  const entrada = { el, velo, disparador, vuelve: estaba || disparador, nacio: origen ? op.origen || op.disparador : null, abrio: performance.now() };
+  modales.push(entrada);
+  inertizarFuera([el, velo]);
+
+  // Foco inicial: el indicado; en una alerta, «Cancelar» (Enter nunca confirma por descuido);
+  // en una ventana de detalle, la propia ventana; en el resto, el primer control del cuerpo.
+  let inicial = $("[data-ob-foco-inicial]", el);
+  if (!inicial && esAlerta(el)) inicial = $(".ob-dialogo__pie [data-ob-cerrar]", el);
+  if (!inicial && !el.classList.contains("ob-ventana")) {
+    const cuerpo = $(".ob-dialogo__cuerpo, .ob-cajon__cuerpo", el);
+    inicial = cuerpo && enfocables(cuerpo)[0];
+  }
+  enfocar(inicial || el);
+  recolocar();
+  despejarPie();
+  emitir(el, "abrir", { disparador });
+}
+/**
+ * Cierra una capa. Con data-sucia pregunta antes de perder cambios. Promesa: true si se cerró.
+ * `hacia`: la pieza en la que se convierte (la fila que acaba de crear); si no, vuelve a donde nació.
+ */
+function cerrarModal(cual, forzar, hacia) {
+  const el = elemento(cual);
+  const m = modalAbierto(el);
+  if (!m) return Promise.resolve(false);
+  if (!forzar && el.hasAttribute("data-sucia") && el.getAttribute("data-sucia") !== "false") {
+    return O.confirmar({
+      titulo: el.getAttribute("data-sucia-titulo") || "¿Descartar los cambios?",
+      descripcion: el.getAttribute("data-sucia-texto") || "Hay cambios sin guardar en esta ventana. Si la cierras ahora, se perderán.",
+      textoConfirmar: "Descartar cambios",
+      textoCancelar: "Seguir editando",
+      peligro: true
+    }).then((si) => {
+      if (!si) return false;
+      el.removeAttribute("data-sucia");
+      return cerrarModal(el, true, hacia);
+    });
+  }
+  cerrarFlotantes();
+  modales.splice(modales.indexOf(m), 1);
+  restaurarInerte();
+  const { velo } = m;
+  const terminar = () => {
+    if (modalAbierto(el)) return;
+    clearTimeout(el.__obCierre);
+    el.__obCierre = null;
+    el.hidden = true;
+    velo.hidden = true;
+    [el, velo].forEach((x) => x.removeAttribute("data-estado"));
+    enElCamino(el);
+    el.removeAttribute("data-nace");
+    if (el.hasAttribute("data-ob-efimero")) {
+      el.remove();
+      velo.remove();
+    }
+  };
+  if (reducido()) terminar();
+  else {
+    // Vuelve a donde nació, si eso sigue en pantalla (pudo moverse: se mide otra vez).
+    const nueva = !enCelular.matches && elemento(hacia);
+    const origen = (nueva || m.nacio) && !enCelular.matches ? origenDe(nueva || m.nacio) || origenDe(m.disparador) : null;
+    if (origen) {
+      el.setAttribute("data-estado", "cerrando");
+      (nueva && origenDe(nueva) ? convertirse(el, nueva) : volver(el, origen)).then((llego) => llego && terminar());
+    } else {
+      enElCamino(el);
+      el.removeAttribute("data-nace");
+      reflujo(el);
+      el.setAttribute("data-estado", "cerrando");
+    }
+    velo.setAttribute("data-estado", "cerrando");
+    const hoja = el.classList.contains("ob-cajon") || enCelular.matches;
+    el.__obCierre = setTimeout(terminar, nueva ? CONVERTIRSE + 20 : origen || hoja ? tiempo("--t-vista", 240) + 20 : tiempo("--t-salida", 140));
+  }
+  const vuelve = [m.vuelve, m.disparador].find((x) => x?.isConnected && visible(x));
+  if (vuelve?.focus) enfocar(vuelve);
+  despejarPie();
+  emitir(el, "cerrar", {});
+  return Promise.resolve(true);
+}
+/* Trampa de foco y Escape: siempre la capa de arriba primero */
+doc.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (e.defaultPrevented) return;
+    ocultarPista(true);
+    if (paletaAbierta) cerrarPaleta();
+    else if (flotantes.length) cerrarFlotante(flotantes.at(-1).el, true);
+    else if (modales.length) cerrarModal(modales.at(-1).el);
+    else if (!cerrarLateralMovil() && !recogerProcesos()) return;
+    e.preventDefault();
+    return;
+  }
+  if (e.key !== "Tab" || !modales.length || paletaAbierta) return;
+  const arriba = modales.at(-1).el;
+  const lista = enfocables(arriba);
+  const activo = doc.activeElement;
+  let destino = null;
+  if (!lista.length) destino = arriba;
+  else if (e.shiftKey && (activo === lista[0] || activo === arriba)) destino = lista.at(-1);
+  else if (!e.shiftKey && activo === lista.at(-1)) destino = lista[0];
+  else if (!arriba.contains(activo) && !flotantes.length) destino = lista[0];
+  if (destino) {
+    e.preventDefault();
+    enfocar(destino);
+  }
+});
+/* ========================================================================================== */
+/* Tema: la luz barre la pantalla en diagonal                                                    */
+/* ========================================================================================== */
+const CLAVE_TEMA = "obsidiana:tema";
+const temaActual = () => (raiz.getAttribute("data-theme") === "claro" ? "claro" : "oscuro");
+let barridos = 0;
+function fijarTema(tema, { animar: conLuz = true, desde = null } = {}) {
+  if ((tema !== "claro" && tema !== "oscuro") || tema === temaActual()) return;
+  const cambiar = () => {
+    raiz.setAttribute("data-theme", tema);
+    almacen.guardar(CLAVE_TEMA, tema);
+  };
+  barrer(cambiar, { conLuz, desde });
+}
+/** Cambia de color la página entera detrás de una luz que la cruza en diagonal: el tema, o la marca. */
+let quitarMarca = 0;
+function barrer(cambiar, { conLuz = true, desde = null } = {}) {
+  const aplicar = () => {
+    // El color cambia de una: debajo del barrido, cien transiciones sueltas son trabajo que nadie ve. La marca se
+    // quita después, ya sin prisa: quitarla enseguida obligaría a calcular la página dos veces
+    raiz.setAttribute("data-ob-tema-cambia", "");
+    cambiar();
+    clearTimeout(quitarMarca);
+    quitarMarca = setTimeout(() => raiz.removeAttribute("data-ob-tema-cambia"), 900);
+  };
+  if (!conLuz || reducido() || typeof doc.startViewTransition !== "function") return aplicar();
+  const turno = ++barridos;
+  if (!efectosLigeros()) raiz.setAttribute("data-ob-barrido", ""); // sin él, los dos temas se funden
+  if (desde) desde.style.viewTransitionName = "ob-tema";
+  // Mientras dura, todo clic cae en <html>: se corta el barrido y el clic llega a donde iba
+  const seguir = (e) => {
+    if (e.target !== raiz) return;
+    paso?.skipTransition();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const debajo = doc.elementFromPoint(e.clientX, e.clientY);
+      if (debajo && debajo !== raiz) debajo.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+    }));
+  };
+  raiz.addEventListener("click", seguir);
+  const quitar = () => {
+    raiz.removeEventListener("click", seguir);
+    if (desde) desde.style.viewTransitionName = "";
+    if (turno === barridos) raiz.removeAttribute("data-ob-barrido");
+  };
+  let paso = null;
+  try {
+    paso = doc.startViewTransition(aplicar);
+    paso.finished.then(quitar, quitar);
+    paso.ready.catch(() => {});
+  } catch {
+    quitar();
+    aplicar();
+  }
+}
+O.tema = {
+  actual: temaActual,
+  fijar: fijarTema,
+  /** El mismo barrido para otro cambio de toda la página: barrer(() => ponerMarca("cliente")). */
+  barrer,
+  alternar: () => fijarTema(temaActual() === "claro" ? "oscuro" : "claro")
+};
+new MutationObserver((cambios) => {
+  olvidarTokens();
+  luz.renovar(); // los colores y los radios pueden ser otros
+  if (!cambios.some((c) => c.attributeName === "data-theme")) return;
+  $$("[data-ob-tema]").forEach((c) => c.__obSincronizar?.());
+  emitir(doc, "tema", { tema: temaActual() });
+}).observe(raiz, { attributes: true, attributeFilter: ["data-theme", "data-marca", "data-densidad", "style"] });
+const appRaiz = () => $("[data-ob-app]");
+/** Lo que se ve al plegar la barra. `cambiar` es quien la pliega: aquí un atributo, en el kit de React su estado. */
+function moverLateral(app, plegar, cambiar) {
+  // Solo se mueve el borde izquierdo de la hoja: la losa se estira o se encoge desde su lado derecho, que está pegado
+  // a la ventana, y lo de adentro corre con ese borde. La campana y el tema se quedan quietos
+  const hoja = $(".ob-app__principal", app);
+  const lateral = $(".ob-lateral", app);
+  const duracion = tiempo("--t-ventana", 380);
+  const op = { duration: duracion, easing: curva("--curva-morfo") };
+  const van = new DOMMatrix(getComputedStyle(hoja, "::before").transform).a; // por dónde va, si estaba a medio camino
+  const borde = hoja.getBoundingClientRect().right - hoja.offsetWidth * van;
+  // Viaja la fila entera, para que el nombre vaya pegado a su icono
+  flip([...$$(":scope > .ob-app__contenido, :scope > .ob-superior > :not(.ob-superior__acciones)", hoja), ...$$(".ob-lateral__enlace, .ob-lateral__accion, .ob-lateral__indicador", app)].filter(visible), cambiar, { duracion });
+  if (!reducido()) {
+    const r = hoja.getBoundingClientRect();
+    [hoja.__obLosa, lateral.__obAsoma].forEach((a) => a?.cancel());
+    hoja.__obLosa = animar(hoja, [{ transform: `scaleX(${(r.right - borde) / r.width})` }, { transform: "scaleX(1)" }], { ...op, pseudoElement: "::before" });
+    // Al abrirse, el borde de la hoja va destapando la barra
+    lateral.__obAsoma = plegar ? null : animar(lateral, [{ clipPath: `inset(0 ${r.left - borde}px 0 0)` }, { clipPath: "inset(0 0px 0 0)" }], op);
+    if (!plegar) $$(".ob-lateral__grupo-titulo", app).filter(visible).forEach((t) => animar(t, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: duracion }));
+  }
+  asomarActivo();
+}
+O.movimiento.lateral = moverLateral;
+/* El enlace activo queda siempre a la vista. Si hay que mover la lista se lleva al centro: así se ve
+   también qué tiene antes y después */
+function asomarActivo() {
+  const aire = 40;
+  $$(".ob-lateral__nav").forEach((nav) => {
+    const a = $('.ob-lateral__enlace[aria-current="page"]', nav);
+    if (!a || nav.scrollHeight <= nav.clientHeight) return;
+    const n = nav.getBoundingClientRect();
+    const r = a.getBoundingClientRect();
+    if (!r.height) return;
+    if (r.top < n.top + aire || r.bottom > n.bottom - aire) nav.scrollTop += r.top + r.height / 2 - (n.top + n.height / 2);
+  });
+}
+O.movimiento.asomar = asomarActivo;
+/* Celular: la barra entra por la izquierda como un panel y se queda con el foco */
+let lateralDevuelve = null;
+function cerrarLateralMovil() {
+  const app = appRaiz();
+  if (!app?.hasAttribute("data-lateral-abierta")) return false;
+  app.removeAttribute("data-lateral-abierta");
+  $$(".ob-superior, .ob-app__contenido", app).forEach((x) => x.removeAttribute("inert"));
+  if (lateralDevuelve?.isConnected) enfocar(lateralDevuelve);
+  lateralDevuelve = null;
+  return true;
+}
+/**
+ * Deja la caja a esa altura. Si lo de adentro todavía no da (una gráfica que se está dibujando, datos
+ * que llegan), lo intenta otra vez cada vez que crece, durante un momento.
+ */
+function llevarA(caja, contenido, altura) {
+  caja.scrollTop = altura;
+  if (caja.scrollTop >= altura - 1) return () => {};
+  const ojo = new ResizeObserver(() => {
+    caja.scrollTop = altura;
+    if (caja.scrollTop >= altura - 1) ojo.disconnect();
+  });
+  ojo.observe(contenido);
+  const reloj = setTimeout(() => ojo.disconnect(), 900);
+  return () => (clearTimeout(reloj), ojo.disconnect());
+}
+O.movimiento.llevarA = llevarA;
+let paleta = null;
+let paletaVelo = null;
+let paletaAbierta = false;
+let paletaDisparador = null;
+function resaltar(titulo, tramos) {
+  // normalizar conserva la longitud en el texto latino habitual; si no, se deja sin resaltar
+  if (!tramos.length || normalizar(titulo).length !== titulo.length) return escapar(titulo);
+  let html = "";
+  let fin = 0;
+  tramos.forEach(([a, b]) => {
+    html += `${escapar(titulo.slice(fin, a))}<mark>${escapar(titulo.slice(a, b))}</mark>`;
+    fin = b;
+  });
+  return html + escapar(titulo.slice(fin));
+}
+/** Lo que se puede hacer justo aquí: con lo elegido y con los botones de la cabecera de la página. */
+function gruposDeAqui() {
+  const deBoton = (b) => ({
+    id: `aqui-${nombreDe(b)}`,
+    titulo: nombreDe(b),
+    iconoHtml: $("svg", b)?.outerHTML || "",
+    atajo: b.getAttribute("data-ob-atajo")?.split(/\s+/),
+    alElegir: () => b.click() // el botón de verdad: así lo que nazca sale de su sitio
+  });
+  const principal = (x) => x.classList.contains("ob-boton--primario");
+  const botones = (caja, sel) => $$(sel, caja).filter((x) => visible(x) && !x.disabled && nombreDe(x)).sort((x, y) => principal(y) - principal(x)).map(deBoton);
+  const lote = $$(".ob-lote:not([hidden])").filter(visible).pop();
+  const cabeza = $$(".ob-pagina__acciones").filter(visible).pop();
+  return [
+    lote && { titulo: `Con ${$(".ob-lote__cuenta", lote)?.textContent.trim().toLowerCase() || "lo elegido"}`, elementos: botones(lote, ".ob-boton:not([data-ob-lote-soltar])"), fijo: true },
+    cabeza && { titulo: "En esta pantalla", elementos: botones(cabeza, ".ob-boton"), fijo: true }
+  ].filter((g) => g?.elementos.length);
+}
+function cerrarPaleta() {
+  if (!paletaAbierta) return;
+  paletaAbierta = false;
+  paleta.hidden = true;
+  paletaVelo.hidden = true;
+  restaurarInerte();
+  if (paletaDisparador?.isConnected) enfocar(paletaDisparador);
+}
+/** `step` no es una regla: es cuánto suman los botones de un número. */
+const estaMal = (c) => c.willValidate && ["valueMissing", "typeMismatch", "patternMismatch", "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "badInput", "customError"].some((k) => c.validity[k]);
+O.estaMal = estaMal; // en React el motivo lo escribe el <Campo>
+/* ========================================================================================== */
+/* Número con pasos: menos y más. Si se dejan pulsados, repiten cada vez más rápido.             */
+/* ========================================================================================== */
+/* La rueda baja la página. Sin esto, el navegador se la da al número que tenga el foco y cambia una
+   cantidad ya escrita sin que nadie lo note. El campo no responde durante ese cuadro y conserva el foco */
+doc.addEventListener(
+  "wheel",
+  (e) => {
+    const a = doc.activeElement;
+    if (a !== e.target || a.type !== "number" || a.readOnly) return;
+    a.readOnly = true;
+    requestAnimationFrame(() => (a.readOnly = false));
+  },
+  { passive: true, capture: true }
+);
+/* ========================================================================================== */
+/* Fechas: campo, calendario y rango                                                             */
+/* ========================================================================================== */
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const mesCorto = (m) => MESES[m - 1].slice(0, 3);
+const dos = (n) => String(n).padStart(2, "0");
+const diaISO = (d) => `${d.a}-${dos(d.m)}-${dos(d.d)}`;
+const diaVista = (d) => `${dos(d.d)}/${dos(d.m)}/${d.a}`;
+const diasMes = (a, m) => new Date(a, m, 0).getDate();
+const diaValido = (d) => d && d.a >= 1900 && d.a <= 2200 && d.m >= 1 && d.m <= 12 && d.d >= 1 && d.d <= diasMes(d.a, d.m);
+const deDate = (f) => ({ a: f.getFullYear(), m: f.getMonth() + 1, d: f.getDate() });
+/** El día de hoy: el del equipo, o el que diga la aplicación (Obsidiana.config.hoy = "2026-12-22"). */
+const hoy = () => deISO(O.config.hoy) || deDate(new Date());
+const sumarDias = (d, n) => deDate(new Date(d.a, d.m - 1, d.d + n));
+const diaSemana = (d) => (new Date(d.a, d.m - 1, d.d).getDay() + 6) % 7; // lunes = 0
+const igualDia = (x, y) => !!x && !!y && diaISO(x) === diaISO(y);
+const diasEntre = (x, y) => Math.round((Date.UTC(y.a, y.m - 1, y.d) - Date.UTC(x.a, x.m - 1, x.d)) / 864e5);
+function deISO(t) {
+  const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || "");
+  return r ? { a: +r[1], m: +r[2], d: +r[3] } : null;
+}
+/** Lee dd/mm/aaaa, d/m/aa, d/m, aaaa-mm-dd, «14 nov», «14 de noviembre de 2026», «hoy», «ayer» y «mañana». */
+function leerFecha(texto) {
+  const t = normalizar(texto);
+  const sale = (d) => (diaValido(d) ? diaISO(d) : null);
+  const relativo = { ayer: -1, hoy: 0, manana: 1 }[t];
+  if (relativo != null) return diaISO(sumarDias(hoy(), relativo));
+  if (deISO(t)) return sale(deISO(t));
+  const anio = (a) => (a == null ? hoy().a : +a < 100 ? +a + 2000 : +a);
+  let r = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?$/.exec(t);
+  if (r) return sale({ a: anio(r[3]), m: +r[2], d: +r[1] });
+  r = /^(\d{1,2})(?: de)? ([a-z]{3,})\.?(?: (?:de |del )?(\d{2}|\d{4}))?$/.exec(t);
+  const m = r ? MESES.findIndex((x) => x.startsWith(r[2])) + 1 : 0;
+  return m ? sale({ a: anio(r[3]), m, d: +r[1] }) : null;
+}
+/** Por qué no sirve lo escrito, dicho para arreglarlo. `f` es la fecha que se entendió, si se entendió. */
+function motivoFecha(texto, f, { min, max }) {
+  if (f) return min && f < min ? `Tiene que ser desde el ${diaVista(deISO(min))}` : `Tiene que ser hasta el ${diaVista(deISO(max))}`;
+  const [, d, m, a] = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?$/.exec(texto) || [];
+  const tope = m >= 1 && m <= 12 && diasMes(+a || hoy().a, +m);
+  if (tope && +d > tope) return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} llega hasta el ${tope}`;
+  return `No se entiende. Escríbela así: ${diaVista(hoy())}`;
+}
+/** «1 – 14 nov 2026», «28 oct – 14 nov 2026» o las dos fechas completas si cambia el año. */
+function textoRango(x, y) {
+  const fin = `${y.d} ${mesCorto(y.m)} ${y.a}`;
+  if (igualDia(x, y)) return fin;
+  if (x.a !== y.a) return `${x.d} ${mesCorto(x.m)} ${x.a} – ${fin}`;
+  return x.m === y.m ? `${x.d} – ${fin}` : `${x.d} ${mesCorto(x.m)} – ${fin}`;
+}
+O.fecha = { leer: leerFecha, rango: (a, b) => textoRango(deISO(a), deISO(b)), motivo: (texto, limites) => motivoFecha(texto, leerFecha(texto), limites) };
+O.fecha.fijar = (caja, ...valores) => elemento(caja)?.__obFijar?.(...valores);
+/* ========================================================================================== */
+/* Carga de archivo                                                                              */
+/* ========================================================================================== */
+const peso = (b) => (b < 1024 ? `${formatear(b, 0)} B` : b < 1048576 ? `${formatear(b / 1024, 0)} KB` : `${formatear(b / 1048576, 1)} MB`);
+/* ========================================================================================== */
+/* Transformar: lo que cambia de sitio o de tamaño se mueve desde donde estaba (FLIP)            */
+/* ========================================================================================== */
+/**
+ * Mide, aplica el cambio y anima cada elemento desde su sitio anterior al nuevo. Si uno iba de camino,
+ * sigue desde donde se ve. `encima`: true, el que más se mueve tapa a los demás; o una función que dice
+ * la capa de cada uno.
+ */
+function flip(elementos, cambio, { duracion, token = "--curva-morfo", encima } = {}) {
+  const lista = Array.from(elementos);
+  if (reducido()) return cambio();
+  const antes = lista.map((el) => el.getBoundingClientRect()); // donde se ve ahora, aunque vaya de camino
+  lista.forEach((el) => el.__obFlip?.cancel()); // se suelta: lo que sigue se mide en su sitio de verdad
+  cambio();
+  const op = { duration: duracion || tiempo("--t-vista", 240) * 1.4, easing: curva(token) };
+  const despues = lista.map((el) => (el.isConnected ? el.getBoundingClientRect() : null)); // primero se mide todo
+  const pasos = lista.map((el, i) => (despues[i]?.width && antes[i].width ? [antes[i].left - despues[i].left, antes[i].top - despues[i].top] : [0, 0]));
+  lista.forEach((el, i) => {
+    const [dx, dy] = pasos[i];
+    // La que más se mueve pasa por encima de las demás
+    const z = encima === true ? Math.round(Math.abs(dy)) : encima?.(el);
+    const capa = z ? { zIndex: z } : {};
+    el.__obFlip = Math.abs(dx) + Math.abs(dy) >= 1 ? animar(el, [{ translate: `${dx}px ${dy}px`, ...capa }, { translate: "0 0", ...capa }], op) : null;
+  });
+}
+/** Lo mismo para una pieza suelta que cambia de tamaño: crece o se recoge sin saltar. */
+function transformar(el, cambio) {
+  const llevar = mirarForma(el);
+  cambio();
+  llevar();
+}
+/** Mira cuánto mide y devuelve cómo llevarla, después del cambio, de ese tamaño al nuevo. */
+function mirarForma(el) {
+  if (reducido() || !visible(el)) return () => {};
+  const a = el.getBoundingClientRect();
+  el.__obForma?.cancel();
+  return () => {
+    const d = el.getBoundingClientRect();
+    if (Math.abs(a.width - d.width) + Math.abs(a.height - d.height) < 2) return;
+    el.__obForma = animar(
+      el,
+      [
+        { width: `${a.width}px`, height: `${a.height}px`, maxWidth: "none", minWidth: 0 },
+        { width: `${d.width}px`, height: `${d.height}px`, maxWidth: "none", minWidth: 0 }
+      ],
+      { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") }
+    );
+    el.setAttribute("data-cambia", "");
+    const mia = el.__obForma;
+    mia?.finished.then(() => el.__obForma === mia && el.removeAttribute("data-cambia"), () => {});
+  };
+}
+/** Para quien no puede pasar el cambio en una función (el kit de React): se mira antes de pintar y se lleva después. */
+O.movimiento.forma = mirarForma;
+/** Una cara lisa del tamaño de `a`, todavía fuera de la página. `sale` y `queda`: sus esquinas al salir y al llegar. */
+function hacerCara(a, { cara, llega, sale, queda }) {
+  const v = crear("i", "ob-viajero");
+  v.setAttribute("aria-hidden", "true");
+  v.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;--ob-radio-de:${sale};--ob-radio:${queda};--ob-de:${cara};--ob-a:${llega}`;
+  return v;
+}
+/**
+ * Una cara lisa que va de un sitio a otro y cambia de forma y de color. Solo transform y opacity:
+ * no lleva texto adentro, así que estirarla no deforma nada.
+ */
+function viajar(de, a, { cara, llega = cara, radio = 8, retraso = 0, duracion = tiempo("--t-morfo", 480) } = {}) {
+  if (reducido() || !a.width || !a.height) return Promise.resolve();
+  // Mide lo del más grande de los dos: se encoge, nunca se estira, y así su canto no sale borroso
+  const [w, h] = [Math.max(de.width, a.width), Math.max(de.height, a.height)];
+  const esquina = (r) => `${(radio * w) / Math.max(r.width, 1)}px / ${(radio * h) / Math.max(r.height, 1)}px`;
+  const en = (r) => ({ transform: `translate(${r.left - a.left}px, ${r.top - a.top}px) scale(${r.width / w}, ${r.height / h})` });
+  const v = hacerCara({ left: a.left, top: a.top, width: w, height: h }, { cara, llega, sale: esquina(de), queda: esquina(a) });
+  doc.body.appendChild(v);
+  const op = { duration: duracion, delay: retraso, fill: "both" };
+  const viaje = animar(v, [en(de), en(a)], { ...op, easing: curva("--curva-morfo") });
+  animar(v, [{ opacity: 0 }, { opacity: 1 }], { ...op, pseudoElement: "::after", easing: "cubic-bezier(0.4, 0, 0.6, 1)" });
+  const fin = () => v.remove();
+  return viaje ? viaje.finished.then(fin, fin) : Promise.resolve(fin());
+}
+/** Lo que hace falta saber de una pieza para que otra salga de ella o llegue a ser ella: sitio, color, esquina y fuerza. */
+function comoSeVe(el, r = el.getBoundingClientRect()) {
+  const cs = getComputedStyle(el);
+  // De qué color viaja: --ob-viaje si lo declara, o su cara
+  return { r, cara: cs.getPropertyValue("--ob-viaje").trim() || cs.getPropertyValue("--cara").trim() || cs.backgroundColor, radio: parseFloat(cs.borderTopLeftRadius) || 6, fuerza: Number(cs.opacity) };
+}
+/** Una curva de los tokens como función, para repartir con ella los fotogramas a mano. */
+const porLaCurva = (token) => {
+  const v = (curva(token).match(/-?[\d.]+/g) || [0, 1]).map(Number);
+  return (t) => {
+    const x = limitar(t, 0, 1) * (v.length - 1);
+    const i = Math.floor(x);
+    return v[i] + ((v[i + 1] ?? v[i]) - v[i]) * (x - i);
+  };
+};
+/** Un solo reloj para todas las que viajan: cada una se queda quieta al llegar y hay un único final, no veinte. */
+const relojDeViaje = (lista) => {
+  const dura = tiempo("--t-morfo", 480) * 1.2;
+  return { dura, total: dura + Math.max(0, ...lista.map((x) => x.retraso || 0)) };
+};
+const LLEGO = 0.84; // en este punto del viaje la cara ya está quieta: se desvanece y deja ver la pieza
+/**
+ * Piezas que ya están puestas llegan a su sitio pasando por el guion, igual que los estados: lo que había en
+ * `de` se pliega hasta ser una raya, la raya corre y ahí se abre. Así, aunque se muden veinte a la vez, lo que
+ * se cruza son rayas. Se pliegan todas juntas; `retraso` es lo que cada una espera para correr.
+ * lista: [{ el, de, a, clave, retraso, nace }], con `de` y `a` como los da comoSeVe(). Devuelve sus animaciones.
+ */
+function llegar(lista) {
+  const { dura, total } = relojDeViaje(lista);
+  const avance = porLaCurva("--curva-morfo");
+  const raya = 5;
+  const caras = lista.map(({ de, a, clave }) => {
+    // Las esquinas se ven a través del estirón: se escriben al revés, cada una para el momento en que se mira
+    const [ex, ey] = [de.r.width / a.r.width, de.r.height / a.r.height];
+    const media = (estiron, lado) => `${Math.min(Math.sqrt((de.radio / estiron) * a.radio), lado * 0.16)}px`;
+    const enCamino = `${media(ex, a.r.width)} / ${media(ey, a.r.height)}`;
+    const seAbre = ey < 1;
+    const v = hacerCara(a.r, {
+      cara: de.cara,
+      llega: a.cara,
+      sale: seAbre ? enCamino : `${de.radio / ex}px / ${de.radio / ey}px`,
+      queda: seAbre ? `${a.radio}px` : enCamino
+    });
+    if (clave) v.setAttribute("data-clave", clave);
+    return v;
+  });
+  doc.body.append(...caras); // todas de una: el navegador calcula su estilo una sola vez
+  return lista.map(({ el, de: origen, a: destino, retraso = 0, nace }, k) => {
+    const [de, a] = [origen.r, destino.r];
+    const v = caras[k];
+    v.__obFuerza = destino.fuerza;
+    const en = (parte) => Math.min(1, (parte * dura + retraso) / total); // un momento de su viaje, en el reloj de todas
+    const camino = Array.from({ length: 33 }, (_, i) => {
+      const t = ((i / 32) * total) / dura;
+      const mio = t - retraso / dura;
+      const pliega = avance(t / 0.36);
+      const corre = avance((mio - 0.12) / 0.6);
+      const abre = avance((mio - 0.48) / 0.42);
+      const w = de.width + (a.width - de.width) * corre;
+      const h = raya + (de.height - raya) * (1 - pliega) + (a.height - raya) * abre;
+      const x = (de.left + de.width / 2 - a.left) * (1 - corre) + (a.width / 2) * corre - w / 2;
+      const y = (de.top + de.height / 2 - a.top) * (1 - corre) + (a.height / 2) * corre - h / 2;
+      return { transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(w / a.width).toFixed(4)}, ${(h / a.height).toFixed(4)})` };
+    });
+    // El color lo pone la pieza más chica (por su porte entero, aunque se vea un trozo): la grande lo toma al plegarse
+    // o lo suelta al abrirse. Lo que nace de un botón viaja con el color del botón
+    const [empieza, termina] = nace || (a.porte ?? a.height) > (de.porte ?? de.height) ? [en(0.52), en(0.82)] : [0, (0.28 * dura) / total];
+    const op = { duration: total, fill: "both" };
+    const viaje = animar(v, camino, op);
+    // Cada cara se funde sola, no el conjunto: así la tarjeta gráfica no arma una superficie aparte por pieza.
+    // La primera cubre lo que había mientras empieza a plegarse, salvo que ya viniera en camino. Lo que un filtro
+    // tiene apagado viaja apagado: la vista sigue a las que importan
+    const [nada, sale, llega] = [0, origen.fuerza, destino.fuerza].map((opacity) => ({ opacity }));
+    animar(v, [origen.entera ? sale : nada, { ...sale, offset: (0.16 * dura) / total }, { ...sale, offset: termina, easing: "step-start" }, nada], { ...op, pseudoElement: "::before" });
+    animar(v, [nada, { ...nada, offset: empieza }, { ...llega, offset: termina }, { ...llega, offset: en(LLEGO) }, { ...nada, offset: en(1) }, nada], { ...op, pseudoElement: "::after" });
+    const fin = () => v.remove();
+    if (viaje) viaje.finished.then(fin, fin);
+    else fin();
+    if (a.oculto) return null; // quedó fuera de la vista: no hay nada que destapar
+    // Sin último fotograma: termina en la opacidad que tenga la pieza, que puede estar apagada por un filtro
+    return animar(el, [nada, { ...nada, offset: en(LLEGO), easing: "step-start" }], { duration: total });
+  });
+}
+/** Una pieza recién puesta sale de lo que la llamó: llegar(ficha, boton). El botón suelta un guion que cae y se abre. */
+O.movimiento.llegar = (cual, desde) => {
+  const [el, origen] = [elemento(cual), elemento(desde)];
+  if (el && visible(el) && !reducido() && origenDe(origen)) llegar([{ el, de: comoSeVe(origen), a: comoSeVe(el), nace: true }]);
+};
+let mudanza = null; // la que va en camino: { hacia, piezas, vieja, soltar }
+/**
+ * La misma cosa en otra vista. Lo que tenga el mismo data-id en `desde` y en `hacia` se convierte en lo otro,
+ * y lo que lleve data-con="ese id" (su nombre en la lista) entra con ello. `cambio` esconde una vista y muestra
+ * la otra; la que se va se desvanece en su sitio. Lo que quedó más abajo en su columna sale o llega por el
+ * borde. Pedirlo a mitad de camino sigue desde donde iba cada pieza. Mientras dura, `hacia` lleva data-llega.
+ * Devuelve una promesa.
+ */
+function mudar(desde, hacia, cambio) {
+  if (reducido()) return Promise.resolve(cambio());
+  const vanos = new Map(); // lo que deja ver cada contenedor, medido una sola vez
+  const vano = (p) => {
+    if (!p || p === doc.body) return [0, 0, window.innerWidth, window.innerHeight];
+    if (vanos.has(p)) return vanos.get(p);
+    let v = vano(p.parentElement);
+    const e = getComputedStyle(p);
+    if (e.overflowX !== "visible" || e.overflowY !== "visible") {
+      const r = p.getBoundingClientRect();
+      const tapa = (lado) => parseFloat(e[`scrollPadding${lado}`]) || 0; // lo que le cubren sus partes fijas
+      v = [Math.max(v[0], r.left + tapa("Left")), Math.max(v[1], r.top + tapa("Top")), Math.min(v[2], r.right - tapa("Right")), Math.min(v[3], r.bottom - tapa("Bottom"))];
+    }
+    vanos.set(p, v);
+    return v;
+  };
+  /** El trozo que se ve de una pieza. Si no se ve nada, una raya en el borde por donde quedó; por un lado, un punto. */
+  const trozo = (el) => {
+    const r = el.getBoundingClientRect();
+    const [i, a, d, b] = vano(el.parentElement);
+    const left = limitar(r.left, i, d - 2);
+    const top = limitar(r.top, a, b - 2);
+    const alto = Math.max(2, Math.min(r.bottom, b) - top);
+    const aUnLado = r.right <= i || r.left >= d;
+    return { left, top: aUnLado ? top + alto / 2 : top, width: Math.max(2, Math.min(r.right, d) - left), height: aUnLado ? 2 : alto, porte: r.height, oculto: aUnLado || r.bottom <= a || r.top >= b };
+  };
+  const piezas = (vista) => $$("[data-id]", vista).filter(visible).map((el) => [el.getAttribute("data-id"), el]);
+
+  /* 1. Se mide lo que se va. Lo que iba en camino sale de donde está y del color que lleva */
+  const antes = new Map(piezas(desde).map(([id, el]) => [id, comoSeVe(el, trozo(el))]));
+  const enCamino = $$(".ob-viajero[data-clave]");
+  enCamino.forEach((v) => {
+    const cs = getComputedStyle(v);
+    const parte = Math.round(getComputedStyle(v, "::after").opacity * 100);
+    antes.set(v.getAttribute("data-clave"), { r: v.getBoundingClientRect(), cara: `color-mix(in oklab, ${cs.getPropertyValue("--ob-a")} ${parte}%, ${cs.getPropertyValue("--ob-de")})`, radio: 3, fuerza: v.__obFuerza, entera: true });
+  });
+  const r = desde.getBoundingClientRect();
+  const { display, opacity } = getComputedStyle(desde);
+
+  /* 2. Se cambia de vista y se mide lo que llega, en el orden en que se lee. La que se va sigue un instante en su
+     sitio, ya sin ocupar lugar: así su texto se disuelve en vez de cortarse */
+  enCamino.forEach((v) => v.remove());
+  const otra = mudanza;
+  otra?.piezas.forEach((a) => a?.pause());
+  otra?.vieja?.cancel();
+  otra?.soltar();
+  otra?.hacia.removeAttribute("data-llega");
+  const soltar = prestar(desde, { display, position: "absolute", width: `${r.width}px`, height: `${r.height}px`, margin: "0", translate: "none", "pointer-events": "none" });
+  cambio();
+  // Lo que `cambio` dejó a medio fundir se da por terminado: se mide como va a quedar
+  hacia.getAnimations({ subtree: true }).forEach((x) => x instanceof CSSTransition && x.finish());
+  vanos.clear();
+  const llegan = piezas(hacia)
+    .filter(([id]) => antes.has(id))
+    .map(([clave, el]) => ({ el, clave, de: antes.get(clave), a: comoSeVe(el, trozo(el)) }))
+    .filter(({ de, a }) => !(de.r.oculto && a.r.oculto)) // si no se ve ni al salir ni al llegar, no hay viaje
+    .sort((x, y) => x.a.r.top - y.a.r.top || x.a.r.left - y.a.r.left);
+  llegan.forEach((x, i) => (x.retraso = Math.min(i, 20) * 11));
+  const q = desde.getBoundingClientRect();
+
+  /* 3. Todo echa a andar */
+  if (Math.abs(r.left - q.left) + Math.abs(r.top - q.top) > 0.5) desde.style.setProperty("translate", `${r.left - q.left}px ${r.top - q.top}px`, "important");
+  const vieja = animar(desde, [{ opacity }, { opacity: 0 }], { duration: tiempo("--t-salida", 140), easing: "ease-out", fill: "forwards" });
+  const seFue = () => {
+    soltar();
+    vieja?.cancel();
+    otra?.piezas.forEach((a) => a?.cancel());
+  };
+  if (vieja) vieja.finished.then(seFue, seFue);
+  else seFue();
+  hacia.setAttribute("data-llega", "");
+  const mias = [animar(hacia, [{ opacity: 0 }, {}], { duration: tiempo("--t-vista", 240), easing: "ease-out" }), ...llegar(llegan)];
+  const esta = (mudanza = { hacia, piezas: mias, vieja, soltar });
+  // El nombre de cada una entra cuando la suya está por llegar, con el mismo reloj
+  const { dura, total } = relojDeViaje(llegan);
+  const suave = curva("--curva");
+  const [fuera, dentro] = [{ opacity: 0, translate: "-6px 0" }, { opacity: 1, translate: "0 0" }];
+  llegan.forEach(({ a, clave, retraso }) => {
+    if (a.r.oculto) return;
+    const [sale, queda] = [0.48, 0.96].map((parte) => (parte * dura + retraso) / total);
+    $$(`[data-con="${CSS.escape(clave)}"]`, hacia).forEach((x) =>
+      mias.push(animar(x, [fuera, { ...fuera, offset: sale, easing: suave }, { ...dentro, offset: queda }, dentro], { duration: total }))
+    );
+  });
+  return Promise.allSettled(mias.map((a) => a?.finished)).then(() => {
+    if (mudanza !== esta) return; // la interrumpió otra, que ya se encarga
+    mudanza = null;
+    hacia.removeAttribute("data-llega");
+  });
+}
+/* Lo que vuela va suelto en <body>: si a mitad de camino se cambia de página, se va con la que se cierra */
+doc.addEventListener("ob:vista", () => $$(".ob-viajero, .ob-grafica__aire").forEach((v) => v.getAnimations({ subtree: true }).length && v.remove()));
+/** Le presta a un elemento unos estilos que ganan a los de su hoja. Devuelve cómo quitárselos, una sola vez. */
+function prestar(el, estilos) {
+  let suyos = Object.keys(estilos).map((k) => [k, el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]);
+  for (const k in estilos) el.style.setProperty(k, estilos[k], "important");
+  return () => {
+    suyos.forEach(([k, v, p]) => (v ? el.style.setProperty(k, v, p) : el.style.removeProperty(k)));
+    suyos = [];
+  };
+}
+/**
+ * Cambia un estado sin saltar: la forma vieja se aplasta hasta ser el guion y de ese guion sale la nueva.
+ * `estado` es el data-estado y `texto` la palabra.
+ */
+function cambiarEstado(el, estado, texto) {
+  const glifo = $(".ob-glifo", el);
+  const palabra = Array.from(el.childNodes).find((n) => n.nodeType === 3 && n.data.trim()) || el.lastElementChild;
+  const poner = () => (palabra.nodeType === 3 ? (palabra.data = texto) : (palabra.textContent = texto));
+  if (!glifo || reducido() || !visible(el) || el.getAttribute("data-estado") === estado) return el.setAttribute("data-estado", estado), poner();
+  const cs = getComputedStyle(glifo);
+  const viejo = crear("span", "ob-glifo ob-glifo--sale");
+  viejo.setAttribute("data-forma", ""); // la forma va escrita: ya no depende del estado
+  viejo.style.cssText = `top:${glifo.offsetTop}px;left:${glifo.offsetLeft}px;color:${cs.color}`;
+  viejo.style.setProperty("--ob-forma", cs.getPropertyValue("--ob-forma"));
+  el.prepend(viejo);
+  el.setAttribute("data-estado", estado);
+  const raya = "translateY(28%) scaleY(0.26)"; // 12 px de alto pasan a 3, apoyados donde va el cursor; vale para cualquier tamaño
+  const baja = animar(viejo, [{ transform: "none", opacity: 1 }, { transform: raya, opacity: 1, offset: 0.92 }, { transform: raya, opacity: 0 }], { duration: 130, fill: "both", easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" });
+  animar(glifo, [{ transform: raya, opacity: 0 }, { transform: raya, opacity: 1, offset: 0.08 }, { transform: "none", opacity: 1 }], { duration: 260, delay: 120, fill: "backwards", easing: curva("--curva-morfo") });
+  setTimeout(poner, 120); // la palabra cambia justo cuando las dos formas son una raya
+  const fin = () => viejo.remove();
+  baja ? baja.finished.then(fin, fin) : fin();
+}
+O.estado = (cual, estado, texto) => {
+  const el = elemento(cual);
+  // En una fila por la que va a pasar la luz, cambia cuando le llega (recorrerFilas)
+  const falta = (el.closest("tr")?.__obLuz || 0) - performance.now();
+  clearTimeout(el.__obEspera);
+  if (falta > 1) el.__obEspera = setTimeout(() => cambiarEstado(el, estado, texto), falta);
+  else cambiarEstado(el, estado, texto);
+};
+/* ========================================================================================== */
+/* Botón con estados de acción: reposo → «Guardando_» → «Guardado»                               */
+/* ========================================================================================== */
+function prepararCaras(btn) {
+  if ($(":scope > .ob-boton__caras", btn)) return;
+  const reposo = crear("span", "ob-boton__cara ob-boton__cara--reposo");
+  reposo.append(...btn.childNodes);
+  const cargando = crear("span", "ob-boton__cara ob-boton__cara--cargando", '<span><span class="ob-boton__texto-cargando"></span><span class="ob-cursor" data-vivo></span></span>');
+  const listo = crear(
+    "span",
+    "ob-boton__cara ob-boton__cara--listo",
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M5 12.5 10 17.5 19 7" pathLength="1"/></svg><span class="ob-boton__texto-listo"></span>'
+  );
+  [cargando, listo].forEach((c) => c.setAttribute("aria-hidden", "true"));
+  const caras = crear("span", "ob-boton__caras");
+  caras.append(reposo, cargando, listo);
+  btn.appendChild(caras);
+}
+/** Cambia el estado de un botón: "reposo", "cargando" o "listo". El ancho no cambia. */
+function estadoBoton(btn, estado, op = {}) {
+  prepararCaras(btn);
+  $(".ob-boton__texto-cargando", btn).textContent = op.textoCargando ?? btn.getAttribute("data-texto-cargando") ?? "";
+  $(".ob-boton__texto-listo", btn).textContent = op.textoListo ?? btn.getAttribute("data-texto-listo") ?? (btn.classList.contains("ob-boton--icono") ? "" : "Listo");
+  btn.setAttribute("data-estado", estado);
+  $$(".ob-boton__cara", btn).forEach((c) => {
+    if (c.classList.contains(`ob-boton__cara--${estado}`)) c.removeAttribute("aria-hidden");
+    else c.setAttribute("aria-hidden", "true");
+  });
+  if (estado === "cargando") {
+    btn.__obFoco ||= btn === doc.activeElement; // al apagarlo, el navegador le quita el foco
+    btn.__obPrevio ??= btn.disabled;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+  } else {
+    btn.removeAttribute("aria-busy");
+    if (btn.__obPrevio != null) btn.disabled = btn.__obPrevio;
+    btn.__obPrevio = null;
+    if (btn.__obFoco && doc.activeElement === doc.body) enfocar(btn);
+    btn.__obFoco = false;
+  }
+}
+/* ========================================================================================== */
+/* Copiar al portapapeles                                                                        */
+/* ========================================================================================== */
+O.copiar = (texto) => {
+  // Al abrir el archivo con doble clic no hay portapapeles moderno: se copia desde un campo oculto
+  const respaldo = () =>
+    new Promise((resolver, rechazar) => {
+      const t = crear("textarea");
+      t.value = texto;
+      t.readOnly = true;
+      Object.assign(t.style, { position: "fixed", opacity: "0" });
+      doc.body.appendChild(t);
+      t.select();
+      let ok = false;
+      try {
+        ok = doc.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      t.remove();
+      if (ok) resolver();
+      else rechazar(new Error("No se pudo copiar"));
+    });
+  return navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(texto).catch(respaldo) : respaldo();
+};
+doc.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-ob-copiar]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const sel = b.getAttribute("data-ob-copiar");
+  const texto = b.getAttribute("data-texto") ?? (sel ? $(sel) : $("code", b.closest(".ob-bloque-codigo") || b.parentNode))?.textContent ?? "";
+  O.copiar(texto).then(
+    () => {
+      if (!b.classList.contains("ob-boton")) return O.aviso({ titulo: "Copiado", descripcion: texto.length < 60 ? texto : undefined, tono: "exito", duracion: 2200 });
+      estadoBoton(b, "listo", { textoListo: b.getAttribute("data-texto-listo") ?? (b.classList.contains("ob-boton--icono") ? "" : "Copiado") });
+      clearTimeout(b.__obCopia);
+      b.__obCopia = setTimeout(() => estadoBoton(b, "reposo"), 1400);
+    },
+    () => O.aviso({ titulo: "No se pudo copiar", descripcion: "El navegador no dejó usar el portapapeles.", tono: "error" })
+  );
+});
+/* ========================================================================================== */
+/* Avisos: una pila con profundidad                                                              */
+/* ========================================================================================== */
+/*
+ * El más nuevo va delante; los anteriores quedan detrás. Al pasar el cursor o entrar con el teclado
+ * la pila se abre y el tiempo se detiene. Un aviso se descarta arrastrándolo hacia el lado.
+ */
+const ICONO_TONO = { exito: "exito", error: "error", alerta: "alerta", info: "info" };
+const MAX_AVISOS = 8;
+let cajaAvisos = null;
+/* Ctrl Z deshace lo último que ofreció «Deshacer», aunque su aviso ya no esté */
+const deshacibles = []; // { titulo, hacer }
+doc.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || "").toLowerCase() !== "z" || !deshacibles.length) return;
+  if (e.target.closest?.("input, textarea, [contenteditable='true']")) return; // ahí manda el campo
+  e.preventDefault();
+  const ultimo = deshacibles.at(-1);
+  ultimo.hacer();
+  O.aviso({ titulo: `Deshecho: ${ultimo.titulo}`, tono: "info", duracion: 2600 }); // puede empezar por un código o un nombre
+});
+/**
+ * Con una ventana abierta, los avisos y los procesos suben por encima de su pie: nunca quedan sobre «Guardar».
+ * Se mide la ventana ya en su sitio (offset no cuenta el transform), aunque todavía venga creciendo desde su botón.
+ */
+function despejarPie() {
+  const cajas = [cajaAvisos, cajaProcesos].filter((c) => c?.isConnected);
+  if (!cajas.length) return;
+  const capa = modales.at(-1)?.el || $$('[role$="dialog"][data-state="open"]').at(-1); // las de React las abre otro
+  const pie = capa && $(":is(.ob-ventana__pie, .ob-dialogo__pie, .ob-cajon__pie)", capa);
+  let arriba = 0;
+  for (let e = pie; e; e = e.offsetParent) arriba += e.offsetTop;
+  const estorba = pie && arriba + pie.offsetHeight > window.innerHeight - 96;
+  const sube = estorba ? `${window.innerHeight - arriba + 12}px` : "0px";
+  for (const c of cajas) {
+    if ((c.style.getPropertyValue("--ob-sube") || "0px") === sube) continue;
+    const antes = c.getBoundingClientRect().bottom;
+    c.style.setProperty("--ob-sube", sube);
+    const salto = c.childElementCount && !reducido() ? antes - c.getBoundingClientRect().bottom : 0;
+    if (salto) animar(c, [{ translate: `0 ${salto}px` }, { translate: "0 0" }], { duration: tiempo("--t-ventana", 380), easing: curva("--curva") });
+  }
+}
+window.addEventListener("resize", despejarPie, { passive: true });
+function asegurarAvisos() {
+  if (cajaAvisos?.isConnected) return cajaAvisos;
+  cajaAvisos = crear("section", "ob-avisos");
+  cajaAvisos.setAttribute("aria-label", "Avisos");
+  const abrir = (si) => () => cajaAvisos.toggleAttribute("data-abierta", si || cajaAvisos.matches(":focus-within"));
+  cajaAvisos.addEventListener("pointerover", abrir(true));
+  cajaAvisos.addEventListener("pointerleave", abrir(false));
+  cajaAvisos.addEventListener("focusin", abrir(true));
+  cajaAvisos.addEventListener("focusout", () => setTimeout(abrir(cajaAvisos.matches(":hover")), 0));
+  // En otra pestaña el tiempo también se detiene: al volver, los avisos siguen ahí
+  doc.addEventListener("visibilitychange", () => cajaAvisos.toggleAttribute("data-pausa", doc.hidden));
+  doc.body.appendChild(cajaAvisos);
+  return cajaAvisos;
+}
+function colocarAvisos() {
+  const vivos = $$('.ob-aviso:not([data-estado="saliendo"], [data-estado="recogiendo"])', cajaAvisos).reverse();
+  // Se miden todos de una vez, y cada uno vuelve al alto que tenía: de ahí sale la transición
+  const van = vivos.map((a) => getComputedStyle(a).height); // aunque vaya a medio camino
+  vivos.forEach((a) => (a.style.height = "auto"));
+  const altos = vivos.map((a) => a.offsetHeight);
+  vivos.forEach((a, i) => (a.style.height = van[i]));
+  reflujo(cajaAvisos);
+  vivos.forEach((a) => (a.style.height = ""));
+  let altura = 0;
+  vivos.forEach((a, i) => {
+    a.style.setProperty("--ob-puesto", Math.min(i, 3));
+    a.style.setProperty("--ob-altura", `${altura}px`);
+    a.style.setProperty("--ob-alto", `${altos[i]}px`);
+    a.toggleAttribute("data-detras", i > 0);
+    a.toggleAttribute("data-hundido", i > 2);
+    altura += altos[i] + 8;
+  });
+  cajaAvisos.style.setProperty("--ob-alto-frente", `${altos[0] || 0}px`);
+  cajaAvisos.style.setProperty("--ob-alto-pila", `${Math.max(0, altura - 8)}px`);
+  despejarPie();
+  if (!vivos.length) cajaAvisos.removeAttribute("data-abierta");
+}
+/* F6 lleva el foco a los avisos (o a los procesos) y, otra vez, lo devuelve a donde estaba */
+let antesDeAvisos = null;
+doc.addEventListener("keydown", (e) => {
+  if (e.key !== "F6" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const zonas = $$(".ob-avisos, .ob-procesos").filter((z) => enfocables(z).length);
+  if (!zonas.length) return;
+  e.preventDefault();
+  if (zonas.some((z) => z.contains(doc.activeElement))) return enfocar(antesDeAvisos);
+  antesDeAvisos = doc.activeElement;
+  enfocar(enfocables(zonas[0])[0]);
+});
+/**
+ * Muestra un aviso abajo a la derecha. opciones: titulo, descripcion, tono (exito, error,
+ * alerta, info, cargando), duracion (ms; 0 = hasta cerrarlo), progreso (0–1, operaciones largas),
+ * accion { texto, hacer }, cerrable. Devuelve { elemento, actualizar(opciones), cerrar() }.
+ */
+O.aviso = (opciones) => {
+  const op = typeof opciones === "string" ? { titulo: opciones } : { ...opciones };
+  const caja = asegurarAvisos();
+  const el = crear("div", "ob-aviso");
+  let cerrado = false;
+  const vuelta = op.accion && /^deshacer$/i.test(op.accion.texto) ? { titulo: op.titulo || "", hacer: () => actuar() } : null;
+  if (vuelta && deshacibles.push(vuelta) > 30) deshacibles.shift();
+  let sacarDeCampana = null;
+  const actuar = () => {
+    if (vuelta) deshacibles.splice(deshacibles.indexOf(vuelta), 1);
+    sacarDeCampana?.(); // pudo hacerse con Ctrl Z cuando ya estaba guardado
+    loQueHace(op.accion)?.();
+    cerrar();
+  };
+
+  const duracion = () => {
+    if (op.duracion != null) return op.duracion;
+    if (op.tono === "cargando" || typeof op.progreso === "number") return 0;
+    return op.tono === "error" ? 8000 : op.accion ? 7000 : 5000;
+  };
+  const cerrar = () => {
+    if (cerrado) return;
+    cerrado = true;
+    const teniaFoco = el.contains(doc.activeElement);
+    el.setAttribute("data-estado", "saliendo");
+    if (teniaFoco) regresarFoco();
+    colocarAvisos();
+    setTimeout(() => el.remove(), reducido() ? 0 : tiempo("--t-salida", 140) + 20);
+    op.alCerrar?.();
+  };
+  const pintar = () => {
+    const tono = op.tono || "info";
+    el.setAttribute("data-tono", tono);
+    el.setAttribute("role", tono === "error" ? "alert" : "status");
+    const ms = duracion();
+    let pie = "";
+    if (typeof op.progreso === "number") {
+      pie =
+        `<div class="ob-aviso__progreso" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(op.progreso * 100)}">` +
+        `<div class="ob-aviso__progreso-barra" style="--ob-progreso:${limitar(op.progreso, 0, 1)}"></div></div>`;
+    } else if (ms) {
+      pie = `<div class="ob-aviso__progreso" data-cuenta aria-hidden="true" style="--ob-duracion:${ms}ms"><div class="ob-aviso__progreso-barra"></div></div>`;
+    }
+    const acciones =
+      (op.accion ? `<button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-accion>${escapar(op.accion.texto)}</button>` : "") +
+      (op.cerrable || (!ms && tono !== "cargando") ? `<button type="button" class="ob-boton ob-boton--icono ob-boton--sm" data-cerrar aria-label="Cerrar aviso">${icono("cerrar", 14)}</button>` : "");
+    el.innerHTML =
+      `<span class="ob-aviso__icono">${tono === "cargando" ? '<span class="ob-cursor" data-vivo></span>' : icono(ICONO_TONO[tono] || "info", 16)}</span>` +
+      `<div class="ob-aviso__cuerpo"><p class="ob-aviso__titulo">${escapar(op.titulo || "")}</p>` +
+      (op.descripcion ? `<p class="ob-aviso__descripcion">${escapar(op.descripcion)}</p>` : "") +
+      `</div>${acciones ? `<div class="ob-aviso__acciones">${acciones}</div>` : ""}${pie}`;
+  };
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-accion]")) actuar();
+    else if (e.target.closest("[data-cerrar]")) cerrar();
+  });
+  // La cuenta atrás es una animación del CSS: se detiene sola al pasar por encima.
+  el.addEventListener("animationend", (e) => {
+    if (e.animationName !== "ob-cuenta" || cerrado) return;
+    // Lo que dejó algo por hacer no se pierde: se recoge en la campana, si la página tiene una
+    sacarDeCampana = op.accion && recogerEnCampana(el, { titulo: op.titulo, detalle: op.descripcion, tono: op.tono, accion: { texto: op.accion.texto, hacer: actuar } });
+    if (sacarDeCampana) {
+      cerrado = true;
+      op.alCerrar?.(); // ya no está en la pila: quien lo ponía al día tiene que poner otro
+      return colocarAvisos();
+    }
+    cerrar();
+  });
+
+  // Arrastrar hacia el lado lo descarta
+  let x0 = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button || e.target.closest("button, a")) return;
+    x0 = e.clientX;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0;
+    el.style.translate = `${dx < 0 ? dx * 0.2 : dx}px 0`;
+  });
+  const soltar = (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0;
+    x0 = null;
+    if (dx > 72) {
+      if (!reducido()) animar(el, [{ translate: `${dx}px 0` }, { translate: "120% 0" }], { duration: 180, easing: "ease-out", fill: "forwards" });
+      return cerrar();
+    }
+    if (dx && !reducido()) animar(el, [{ translate: el.style.translate }, { translate: "0 0" }], { duration: 240, easing: curva("--curva") });
+    el.style.translate = "";
+  };
+  el.addEventListener("pointerup", soltar);
+  el.addEventListener("pointercancel", soltar);
+
+  pintar();
+  caja.appendChild(el);
+  const vivos = $$('.ob-aviso:not([data-estado="saliendo"])', caja);
+  if (vivos.length > MAX_AVISOS) vivos[0].remove();
+  reflujo(el);
+  el.setAttribute("data-estado", "visible");
+  colocarAvisos();
+
+  return {
+    elemento: el,
+    cerrar,
+    actualizar(nuevas) {
+      const soloProgreso = typeof op.progreso === "number" && Object.keys(nuevas).length === 1 && "progreso" in nuevas;
+      Object.assign(op, nuevas);
+      if (soloProgreso) {
+        // Se mueve la barra sin redibujar: la transición se ve
+        $(".ob-aviso__progreso-barra", el)?.style.setProperty("--ob-progreso", limitar(op.progreso, 0, 1));
+        $(".ob-aviso__progreso", el)?.setAttribute("aria-valuenow", Math.round(op.progreso * 100));
+        return;
+      }
+      if ("tono" in nuevas && nuevas.tono !== "cargando" && !("progreso" in nuevas)) delete op.progreso;
+      pintar();
+      if (!reducido()) Array.from(el.children).forEach((h) => animar(h, [{ opacity: 0 }, { opacity: 1 }], { duration: tiempo("--t-vista", 240), easing: curva("--curva-suave") }));
+      colocarAvisos();
+    }
+  };
+};
+/** Los sube si tapan el pie de la capa abierta. Con las ventanas del sistema es solo; la usa el kit de React. */
+O.aviso.despejar = despejarPie;
+/** Aviso ligado a una promesa: cargando → éxito o error. */
+O.aviso.promesa = async (promesa, textos = {}) => {
+  const a = O.aviso({ titulo: textos.cargando || "Procesando", tono: "cargando" });
+  try {
+    const v = await promesa;
+    a.actualizar({ titulo: typeof textos.exito === "function" ? textos.exito(v) : textos.exito || "Listo", tono: "exito", descripcion: textos.descripcionExito });
+    return v;
+  } catch (error) {
+    a.actualizar({ titulo: textos.error || "Algo falló", tono: "error", descripcion: error?.message });
+    throw error;
+  }
+};
+/* ========================================================================================== */
+/* Cápsula de proceso: lo que un botón pone a trabajar                                           */
+/* ========================================================================================== */
+let cajaProcesos = null;
+function asegurarProcesos() {
+  if (cajaProcesos?.isConnected) return cajaProcesos;
+  cajaProcesos = crear("section", "ob-procesos");
+  cajaProcesos.setAttribute("aria-label", "Procesos en marcha");
+  doc.body.appendChild(cajaProcesos);
+  despejarPie();
+  return cajaProcesos;
+}
+function abrirProceso(el, abrir) {
+  if (el.hasAttribute("data-abierto") === abrir) return;
+  $("button.ob-proceso__titulo", el)?.setAttribute("aria-expanded", abrir ? "true" : "false");
+  const cuerpo = $(".ob-proceso__cuerpo", el);
+  transformar(el, () => {
+    el.toggleAttribute("data-abierto", abrir);
+    cuerpo.hidden = !abrir;
+  });
+  if (abrir || el.__obForma?.playState !== "running") return;
+  cuerpo.hidden = false;
+  el.__obForma.finished.then(() => el.hasAttribute("data-abierto") || (cuerpo.hidden = true), () => {});
+}
+function recogerProcesos() {
+  const abiertos = $$(".ob-proceso[data-abierto]");
+  abiertos.forEach((el) => abrirProceso(el, false));
+  return abiertos.length > 0;
+}
+/**
+ * Lanza un proceso: la cápsula se desprende de `desde` (el botón) y viaja abajo al centro.
+ * opciones: titulo, desde, pasos: ["…" o { texto, detalle }], alCancelar.
+ * Devuelve { elemento, avanzar(detalle), valor(0–1, dato), listo(titulo, accion), error(titulo, accion), cerrar() }.
+ */
+O.proceso = (op = {}) => {
+  const caja = asegurarProcesos();
+  const pasos = (op.pasos || []).map((p) => (typeof p === "string" ? { texto: p } : p));
+  const el = crear("div", "ob-proceso");
+  const idCuerpo = uid("proceso");
+  const etiqueta = pasos.length ? "button" : "span";
+  el.setAttribute("data-fase", "en-curso");
+  el.innerHTML =
+    '<div class="ob-proceso__cabeza">' +
+    `<${etiqueta} ${pasos.length ? `type="button" aria-expanded="false" aria-controls="${idCuerpo}" ` : ""}class="ob-proceso__titulo"><span class="ob-proceso__texto"></span><span class="ob-cursor" data-vivo></span></${etiqueta}>` +
+    '<span class="ob-proceso__dato"></span><span class="ob-proceso__icono" hidden></span><span class="ob-proceso__acciones"></span></div>' +
+    '<span class="ob-proceso__avance" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Avance"></span>' +
+    `<div class="ob-proceso__cuerpo" id="${idCuerpo}" hidden><ol class="ob-registro">${pasos
+      .map((p) => `<li class="ob-registro__paso"><span class="ob-registro__marca"></span><span>${escapar(p.texto)}</span><span class="ob-registro__dato">${escapar(p.detalle || "")}</span></li>`)
+      .join("")}</ol></div>`;
+  const texto = $(".ob-proceso__texto", el);
+  const dato = $(".ob-proceso__dato", el);
+  const acciones = $(".ob-proceso__acciones", el);
+  const avance = $(".ob-proceso__avance", el);
+  const filas = $$(".ob-registro__paso", el);
+  let actual = 0;
+  let fin = 0;
+  let vivo = true;
+  trabajando++;
+  pintarCampana();
+  const acabo = () => {
+    if (!vivo) return;
+    vivo = false;
+    trabajando--;
+    pintarCampana();
+  };
+  texto.textContent = op.titulo || "Trabajando";
+
+  const marcarPasos = (estadoActual) =>
+    filas.forEach((f, i) => {
+      if (i < actual) f.setAttribute("data-estado", "hecho");
+      else if (i === actual) f.setAttribute("data-estado", estadoActual);
+      else f.removeAttribute("data-estado");
+    });
+  const ponerValor = (v) => {
+    el.style.setProperty("--ob-valor", limitar(v, 0, 1));
+    avance.setAttribute("aria-valuenow", Math.round(limitar(v, 0, 1) * 100));
+  };
+  const boton = (texto, clase, alPulsar, nombre) => {
+    const b = crear("button", `ob-boton ob-boton--sm ${clase}`, texto);
+    b.type = "button";
+    if (nombre) b.setAttribute("aria-label", nombre);
+    b.addEventListener("click", alPulsar);
+    acciones.appendChild(b);
+  };
+  const cerrar = () => {
+    clearTimeout(fin);
+    if (!el.isConnected || /cerrando|recogiendo/.test(el.getAttribute("data-estado"))) return;
+    acabo();
+    if (el.contains(doc.activeElement)) regresarFoco();
+    el.setAttribute("data-estado", "cerrando");
+    setTimeout(() => flip($$(".ob-proceso", caja).filter((x) => x !== el), () => el.remove()), reducido() ? 0 : tiempo("--t-salida", 140));
+  };
+  const terminar = (fase, titulo, accion) => {
+    if (el.getAttribute("data-fase") !== "en-curso") return;
+    const teniaFoco = acciones.contains(doc.activeElement);
+    transformar(el, () => {
+      el.setAttribute("data-fase", fase);
+      if (titulo) texto.textContent = titulo;
+      $(".ob-cursor", el)?.removeAttribute("data-vivo");
+      dato.textContent = "";
+      const ic = $(".ob-proceso__icono", el);
+      ic.hidden = false;
+      ic.innerHTML = icono(fase === "listo" ? "exito" : "error", 16);
+      acciones.innerHTML = "";
+      if (accion) boton(escapar(accion.texto), "", () => (loQueHace(accion)?.(), cerrar()));
+      boton(icono("cerrar", 14), "ob-boton--icono", cerrar, "Cerrar");
+    });
+    if (teniaFoco) enfocar($("button", acciones));
+    acabo();
+    anunciar(texto.textContent);
+    contarEnPestana(fase === "listo" ? "Listo" : "Falló");
+    emitir(el, fase, {});
+    if (fase !== "listo") return;
+    // Se retira sola, salvo que la estén mirando o que la página esté detrás de otra pestaña
+    const irse = () => {
+      if (doc.hidden || el.matches(":hover, :focus-within, [data-abierto]")) return (fin = setTimeout(irse, 1600));
+      // Con algo por abrir, se recoge en la campana (si la página tiene una)
+      if (!accion || !recogerEnCampana(el, { titulo: texto.textContent, accion: { texto: accion.texto, hacer: loQueHace(accion) } })) cerrar();
+    };
+    fin = setTimeout(irse, accion ? 8000 : 4200);
+  };
+
+  if (pasos.length) $("button.ob-proceso__titulo", el).addEventListener("click", () => abrirProceso(el, !el.hasAttribute("data-abierto")));
+  if (op.alCancelar) boton(icono("cerrar", 14), "ob-boton--icono", () => (op.alCancelar(), cerrar()), "Cancelar");
+  marcarPasos("actual");
+  ponerValor(0);
+  caja.appendChild(el);
+  const origen = reducido() ? null : origenDe(elemento(op.desde));
+  if (origen) nacer(el, origen, { duracion: 620, curvo: true });
+  else animar(el, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: reducido() ? 1 : 260, easing: curva("--curva") });
+  anunciar(`${texto.textContent}, en marcha`);
+
+  return {
+    elemento: el,
+    avanzar(detalle) {
+      if (detalle && filas[actual]) $(".ob-registro__dato", filas[actual]).textContent = detalle;
+      actual = Math.min(actual + 1, filas.length);
+      marcarPasos("actual");
+      ponerValor(filas.length ? actual / filas.length : 0);
+    },
+    valor(v, texto) {
+      ponerValor(v);
+      contarEnPestana(texto ?? `${Math.round(limitar(v, 0, 1) * 100)} %`);
+      if (texto != null) {
+        dato.textContent = texto;
+        const enPaso = filas[actual] && $(".ob-registro__dato", filas[actual]);
+        if (enPaso) enPaso.textContent = texto;
+      }
+    },
+    listo(titulo, accion) {
+      actual = filas.length;
+      marcarPasos("actual");
+      ponerValor(1);
+      terminar("listo", titulo, accion);
+    },
+    error(titulo, accion) {
+      marcarPasos("error");
+      terminar("error", titulo, accion);
+    },
+    cerrar
+  };
+};
+/* ========================================================================================== */
+/* Cifras: ruedan al cambiar y, al llegar, vuelven a ser texto                                    */
+/* ========================================================================================== */
+/*
+ * Cada dígito es una cinta que va del de antes al nuevo: si la cifra sube, sube; si baja, baja. Las cintas
+ * solo existen mientras rueda. Quieta es un texto corriente: se lee, se copia, cambia de tamaño y no gasta.
+ *
+ *   data-ob-cifra="18"               rueda una vez, al verse, y después cada vez que cambia
+ *   data-decimales="1"               sin él, los que trae escritos: «4,5» pide uno
+ *   data-recordar="panel.abiertos"   sale de la última que viste y dice cuánto cambió: «+3 desde ayer»
+ *   data-bueno="baja"                hacia dónde es buena noticia; sin él, lo que cambió va sin color
+ */
+const CLAVE_CIFRA = "obsidiana:cifra:";
+const DIAS_LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+/** Cuándo la viste: «desde las 9:40», «desde ayer», «desde el lunes», «desde el 3 dic». */
+function desdeCuando(ms) {
+  const d = deDate(new Date(ms));
+  const dias = diasEntre(d, deDate(new Date())); // la hora guardada es la del equipo: se compara con el equipo, no con el «hoy» fijo
+  const hora = new Date(ms).toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+  if (dias < 1) return `desde ${/^1\D/.test(hora) ? "la" : "las"} ${hora}`;
+  return dias === 1 ? "desde ayer" : dias < 7 ? `desde el ${DIAS_LARGOS[diaSemana(d)]}` : `desde el ${d.d} ${mesCorto(d.m)}`;
+}
+/** Lo último que viste de cada cuenta antes de abrir la página. Dura lo que ella: irse a otra pantalla no lo borra. */
+const recuerdos = new Map();
+const enDiez = (n) => ((n % 10) + 10) % 10;
+/**
+ * Entra lo que se ve al abrir. A lo que quedó más abajo se le pasa el turno y aparece ya puesto: así una
+ * página larga no lo mueve todo a la vez y, al bajar, nada compite con el desplazamiento.
+ */
+function pasarTurno(el, yaPuesto) {
+  const ojo = new ResizeObserver(([{ contentRect }]) => {
+    if (!contentRect.width) return; // en una vista cerrada todavía no es su turno
+    ojo.disconnect();
+    setTimeout(yaPuesto, 300);
+  });
+  ojo.observe(el);
+}
+function iniciarCifra(el) {
+  let hondo = (el.textContent.trim().match(/,(\d{1,2})$/) || ["", ""])[1].length;
+  const ahondar = (v) => (hondo = Math.max(hondo, (String(Math.round(Math.abs(v || 0) * 100) / 100).split(".")[1] || "").length));
+  const decimales = () => Number(el.getAttribute("data-decimales") ?? hondo);
+  const vacia = (v) => v == null || !isFinite(v);
+  const decir = (v) => (vacia(v) ? "—" : formatear(v, decimales()));
+  const crece = (antes) => Math.abs(actual) > Math.abs(antes); // los dígitos no llevan signo
+  let actual = null;
+  let vista = false;
+  let cintas = []; // mientras rueda, de derecha a izquierda: { de, a, viaje }
+
+  const quieta = () => {
+    cintas = [];
+    if (vacia(actual)) el.innerHTML = '<span class="ob-cifra__vacio">—</span>';
+    else el.textContent = decir(actual);
+  };
+  /** Por qué dígito va cada cinta, de derecha a izquierda, con decimales si está a mitad de camino. */
+  const porDonde = (valor) =>
+    cintas.length
+      ? cintas.map(({ de, a, viaje }) => de + (a - de) * (viaje?.effect.getComputedTiming().progress ?? 1))
+      : decir(valor).replace(/\D/g, "").split("").reverse().map(Number);
+  const rodar = (antes, sube) => {
+    const viaje = { duration: tiempo("--t-cifra", 700), easing: curva("--curva"), fill: "both" };
+    const texto = decir(actual);
+    const nuevas = [];
+    const total = texto.replace(/\D/g, "").length;
+    let puesto = total;
+    const html = Array.from(texto, (ch) => {
+      // Un punto que no estaba entra con el dígito que lo trae, no antes
+      if (!/\d/.test(ch)) return `<span${puesto < total && antes[puesto] == null ? ' class="ob-rodillo__signo"' : ""}>${ch}</span>`;
+      const d = Number(ch);
+      const nace = antes[--puesto] == null; // un dígito que no estaba entra desde el vacío
+      const de = nace ? d - (sube ? 1 : -1) : antes[puesto];
+      const cerca = sube ? Math.ceil(de - 1e-3) : Math.floor(de + 1e-3);
+      const a = sube ? cerca + enDiez(d - cerca) : cerca - enDiez(cerca - d);
+      nuevas[puesto] = { de, a };
+      if (de === a) return `<span>${ch}</span>`;
+      const primero = Math.floor(Math.min(de, a));
+      const renglones = Array.from({ length: Math.ceil(Math.max(de, a)) - primero + 1 }, (_, i) => (nace && primero + i === de ? " " : enDiez(primero + i)));
+      nuevas[puesto].en = (p) => ({ transform: `translateY(${((primero - p) / renglones.length) * 100}%)` });
+      return `<span class="ob-rodillo__digito"><span class="ob-rodillo__sombra">${ch}</span><span class="ob-rodillo__cinta" data-puesto="${puesto}">${renglones.join("\n")}</span></span>`;
+    });
+    el.innerHTML = `<span class="ob-solo-lector">${texto}</span><span class="ob-rodillo" aria-hidden="true">${html.join("")}</span>`;
+    cintas = nuevas;
+    // Se asientan de izquierda a derecha: primero lo que más pesa
+    $$("[data-puesto]", el).forEach((cinta, i) => {
+      const c = nuevas[cinta.getAttribute("data-puesto")];
+      c.viaje = animar(cinta, [c.en(c.de), c.en(c.a)], { ...viaje, delay: i * 30 });
+    });
+    Promise.all(nuevas.map((c) => c.viaje?.finished)).then(() => cintas === nuevas && quieta(), () => {});
+  };
+  /** Al estrenarse da unas vueltas: las unidades, más que los miles. */
+  const entrar = () => {
+    const digitos = Array.from(decir(actual).replace(/\D/g, ""), Number);
+    rodar(digitos.map((d, i) => d - Math.min(9, 3 + i * 2)).reverse(), true);
+  };
+  /** Compara con la última vez que viste esta cuenta, lo dice en el contexto y guarda la de ahora. */
+  const recordar = () => {
+    const clave = el.getAttribute("data-recordar");
+    if (!clave || vacia(actual)) return null;
+    if (!recuerdos.has(clave)) {
+      let guardado = null;
+      try {
+        guardado = JSON.parse(almacen.leer(CLAVE_CIFRA + clave));
+      } catch {
+        /* lo guardado no se entiende: es como si no la hubieras visto */
+      }
+      recuerdos.set(clave, guardado);
+    }
+    almacen.guardar(CLAVE_CIFRA + clave, JSON.stringify({ v: actual, t: Date.now() }));
+    const antes = recuerdos.get(clave);
+    const contexto = $(".ob-cifra__contexto", el.closest(".ob-cifra") || el);
+    if (contexto) $("[data-ob-cambio]", contexto)?.remove();
+    if (!antes || !contexto || antes.v === actual) return antes;
+    const cambio = actual - antes.v;
+    const bueno = el.getAttribute("data-bueno");
+    const tonoDe = bueno ? ` data-tono="${cambio > 0 === (bueno === "sube") ? "verde" : "rojo"}"` : "";
+    const sigue = contexto.textContent.trim() ? "· " : "";
+    contexto.insertAdjacentHTML("beforeend", `<span data-ob-cambio>${sigue}<span class="ob-delta"${tonoDe}>${cambio > 0 ? "+" : ""}${formatear(cambio, decimales())}</span> ${desdeCuando(antes.t)}</span>`);
+    return antes;
+  };
+  const ver = (sinRodar) => {
+    if (vista) return;
+    vista = true;
+    const antes = recordar();
+    if (sinRodar || vacia(actual) || reducido() || antes?.v === actual) quieta();
+    else if (antes) rodar(porDonde(antes.v), crece(antes.v));
+    else entrar();
+  };
+  // Mientras no se ha visto ocupa su sitio; rueda al entrar en pantalla
+  const esperar = () => (el.innerHTML = `<span class="ob-solo-lector">${decir(actual)}</span><span aria-hidden="true" style="visibility:hidden">${decir(actual)}</span>`);
+
+  el.__obCifra = {
+    ver: () => ver(true),
+    valor: () => actual,
+    reproducir: () => vista && !vacia(actual) && !reducido() && entrar(),
+    fijar(valor) {
+      if (valor !== actual) {
+        const [antes, van] = [actual, porDonde(actual)];
+        actual = valor;
+        ahondar(valor);
+        if (!vista) return esperar();
+        if (vacia(valor) || vacia(antes) || reducido() || !visible(el)) quieta();
+        else rodar(van, crece(antes));
+      }
+      if (vista) recordar();
+    }
+  };
+  const dado = el.getAttribute("data-ob-cifra");
+  actual = dado === "" ? leerNumero(el.textContent) : Number(dado);
+  ahondar(actual);
+  esperar();
+  const ojo = new IntersectionObserver((e) => {
+    if (!e.some((x) => x.isIntersecting)) return;
+    ojo.disconnect();
+    ver();
+  });
+  ojo.observe(el);
+  // La que recuerda espera a que la mires: rodar es su manera de decir cuánto cambió
+  pasarTurno(el, () => el.hasAttribute("data-recordar") || ver(true));
+}
+/** Cambia el valor de una cifra con rodillo: Obsidiana.cifra(el, 3412875). Con { quieta: true } no rueda al estrenarse. */
+O.cifra = (cual, valor, { quieta } = {}) => {
+  const el = elemento(cual);
+  if (!el) return;
+  if (el.__obCifra) el.__obCifra.fijar(valor);
+  else {
+    el.setAttribute("data-ob-cifra", valor);
+    iniciar(el);
+  }
+  if (quieta) el.__obCifra.ver();
+};
+// En papel salen todas, también las que nadie alcanzó a ver
+doc.addEventListener("ob:imprimir", () => $$("[data-ob-cifra]").forEach((el) => el.__obCifra?.ver()));
+/* ========================================================================================== */
+/* Entrada escalonada y repetición de animaciones                                                */
+/* ========================================================================================== */
+/*
+ * .ob-escalonar (movimiento.css): solo la primera vez que la lista aparece. Al terminar el último
+ * hijo se quita la clase y queda data-ob-escalonado="hecho": volver a la vista no la repite.
+ */
+function escalonar(el, repetir) {
+  if (!repetir && el.getAttribute("data-ob-escalonado") === "hecho") return;
+  const hijos = Array.from(el.children);
+  if (!hijos.length) return;
+  const pasos = parseInt(getComputedStyle(raiz).getPropertyValue("--escalonado-pasos"), 10) || 8;
+  hijos.forEach((h, i) => h.style.setProperty("--ob-i", Math.min(i, pasos - 1)));
+  el.__obEscalonar?.abort();
+  const control = (el.__obEscalonar = new AbortController());
+  el.removeAttribute("data-ob-escalonado");
+  el.classList.remove("ob-escalonar");
+  reflujo(el);
+  el.classList.add("ob-escalonar");
+  el.addEventListener(
+    "animationend",
+    (e) => {
+      if (e.target !== hijos.at(-1) || e.animationName !== "ob-entrar-corto") return;
+      control.abort();
+      el.classList.remove("ob-escalonar");
+      el.setAttribute("data-ob-escalonado", "hecho");
+      hijos.forEach((h) => h.style.removeProperty("--ob-i"));
+    },
+    { signal: control.signal }
+  );
+}
+O.escalonar = (cual) => elemento(cual) && escalonar(elemento(cual), true);
+/* ========================================================================================== */
+/* Tabla de datos                                                                                */
+/* ========================================================================================== */
+const VACIO = '<span class="ob-vacio-valor">—</span>';
+const esVacia = (t) => t === "" || t === "—";
+/** El número que alguien escribió, también si es una cuenta («1200+300»). Null si no se entiende. */
+function numeroEscrito(texto) {
+  const cuenta = calcular(texto);
+  if (cuenta != null) return cuenta;
+  // Con un signo suelto o una letra entre dos cifras, leerNumero() pegaría los pedazos: 12a5 daría 125
+  return /\d\s*(?:[-+*/×÷(]|[^\d\s.,][^]*\d)/.test(texto) ? null : leerNumero(texto);
+}
+/**
+ * La luz pasa por una fila: un velo encima que solo cambia de opacidad. La fila no se repinta, así que
+ * cuesta lo mismo con tres columnas que con veinte. Con `franja` ({ x, ancho, ya }) empieza siendo ese pedazo
+ * y de ahí se estira; `ya` es que llega encendida.
+ */
+function pasarLuz(fila, retraso = 0, franja) {
+  const caja = fila.closest(".ob-tabla-desplazable");
+  if (!caja || reducido()) return;
+  const v = crear("i", "ob-tabla__luz");
+  v.setAttribute("aria-hidden", "true");
+  v.style.cssText = `top:${fila.offsetTop}px;width:${fila.offsetWidth}px;height:${fila.offsetHeight}px`;
+  caja.appendChild(v);
+  const chica = franja && { transform: `translateX(${franja.x}px) scaleX(${franja.ancho / fila.offsetWidth})` };
+  const a = animar(
+    v,
+    franja
+      ? [{ ...chica, opacity: 0 }, { ...chica, opacity: 1, offset: franja.ya ? 0 : 0.24, easing: "cubic-bezier(0.3, 0, 0.1, 1)" }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 0 }]
+      : [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 0 }],
+    { duration: 620, delay: retraso, easing: "ease-out" }
+  );
+  const fin = () => v.remove();
+  a ? a.finished.then(fin, fin) : fin();
+}
+/* --- Medir las filas, moverlas y recorrerlas ---
+   Aquí va lo que no depende de quién pone las filas: esta tabla las trae en el HTML y la del kit de React las pinta desde
+   sus datos. `caja` es siempre .ob-tabla-desplazable. */
+const tablaDe = (caja) => $("table.ob-tabla", caja);
+const filasDe = (caja) => $$(":scope > tr[data-fila]:not([hidden])", tablaDe(caja).tBodies[0]);
+/** Los bordes dicen que hay más columnas y tapan el pedazo de barra que queda junto al encabezado. */
+function medirTabla(caja) {
+  if (!caja.clientWidth) return;
+  const tabla = tablaDe(caja);
+  const ventana = caja.parentNode;
+  // Si hay de qué desplazarse, la barra guarda su sitio. Cuenta lo que mide la tabla y no lo que asoma: una fila que
+  // entra corriéndose sobresale un instante y sacaría una barra
+  if (tabla.offsetHeight > caja.clientHeight) caja.toggleAttribute("data-corre", true);
+  const { scrollLeft, clientWidth, scrollWidth, offsetWidth, clientHeight, offsetHeight } = caja;
+  const barras = offsetWidth <= clientWidth ? null : offsetHeight > clientHeight ? "dos" : "una";
+  // Si todo cabe a lo ancho, ninguna celda necesita ir pegada
+  caja.toggleAttribute("data-cabe", scrollWidth - clientWidth <= 1);
+  caja.toggleAttribute("data-desplazada", scrollLeft > 0);
+  $(":scope > .ob-tabla__sombra-derecha", ventana).toggleAttribute("data-visible", scrollLeft + clientWidth < scrollWidth - 1);
+  if (ventana.getAttribute("data-con-barra") !== barras) barras ? ventana.setAttribute("data-con-barra", barras) : ventana.removeAttribute("data-con-barra");
+  // Lo que miden el encabezado y los totales, para que la barra empiece y termine en las filas
+  [["--ob-cabeza", tabla.tHead], ["--ob-totales", tabla.tFoot]].forEach(([nombre, el]) => {
+    const alto = `${el?.offsetHeight || 0}px`;
+    if (ventana.style.getPropertyValue(nombre) !== alto) ventana.style.setProperty(nombre, alto);
+  });
+}
+/**
+ * De cuál a cuál fila se ponen cuando son muchas: las de la ventana y otro tanto antes y después. Mientras `puesto`, el
+ * tramo de ahora, no esté por acabarse, sigue siendo ese: al desplazar no se rehace en cada cuadro.
+ */
+function tramoDe(caja, total, alto, puesto) {
+  const caben = Math.ceil((caja.clientHeight || 600) / alto);
+  const primera = limitar(Math.floor(caja.scrollTop / alto), 0, Math.max(0, total - caben));
+  const sobra = Math.ceil(caben / 2);
+  if (puesto && (primera - sobra >= puesto[0] || !puesto[0]) && (primera + caben + sobra <= puesto[1] || puesto[1] === total)) return puesto;
+  return [Math.max(0, primera - caben), Math.min(total, primera + caben * 2)];
+}
+/**
+ * Mira dónde está cada fila y devuelve cómo llevarlas, después del cambio, de donde estaban a donde quedaron. Solo se
+ * miden y se animan las puestas. La que estaba lejos sale de una fila más allá, por su lado. Si iban de camino, siguen
+ * desde donde se ven. Con `estreno` no había ninguna: entran todas, en cadena.
+ */
+function mirarFilas(caja, estreno) {
+  if (reducido() || !visible(caja)) return () => {};
+  const marco = caja.getBoundingClientRect();
+  const seVe = (r) => r.height > 0 && r.bottom > marco.top && r.top < marco.bottom;
+  const antes = new Map(estreno ? [] : filasDe(caja).map((f) => [f, f.getBoundingClientRect()]));
+  caja.__obPosar?.();
+  return () => {
+    const pasos = filasDe(caja)
+      .map((f) => [f, f.getBoundingClientRect(), antes.get(f)])
+      // También la que se veía y queda justo por fuera: sale corriéndose, no desaparece
+      .filter(([, r, de]) => seVe(r) || (de && seVe(de) && Math.abs(de.top - r.top) < marco.height))
+      .map(([f, r, de]) => [f, de?.height ? (seVe(de) ? de.top - r.top : limitar(de.top - r.top, -r.height, r.height)) : null])
+      .filter(([, dy]) => dy === null || Math.abs(dy) >= 1);
+    if (!pasos.length) return;
+    const cuerpo = tablaDe(caja).tBodies[0];
+    // Una fila que viaja por debajo de la última no tiene que sacar una barra de desplazamiento
+    if (!caja.hasAttribute("data-corre")) caja.style.overflowY = "hidden";
+    cuerpo.setAttribute("data-viajando", "");
+    const op = { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") };
+    const lejos = Math.max(...pasos.map(([, dy]) => Math.abs(dy)));
+    let entran = 0;
+    // Las que no estaban entran en cadena. Si ya había otras, asoman desde el primer momento: la tabla nunca queda vacía
+    const [nace, cada] = antes.size ? [0.3, 9] : [0, 22];
+    const viajes = pasos.map(([f, dy]) => {
+      // Con "both", posar() las suelta juntas: si cada una soltara su capa al terminar, la tabla se repintaría por cada fila
+      if (dy === null) return [f, animar(f, [{ opacity: nace, translate: "0 5px" }, { opacity: 1, translate: "0 0" }], { duration: tiempo("--t-vista", 240), delay: cada * Math.min(entran++, 8), fill: "both", easing: curva("--curva") })];
+      // La que más camina pasa por encima de las demás. Se escribe aparte: dentro de la animación la sacaría de la gráfica
+      f.style.zIndex = Math.ceil((40 * Math.abs(dy)) / lejos);
+      return [f, animar(f, [{ translate: `0 ${dy}px` }, { translate: "0 0" }], op)];
+    });
+    const posar = (caja.__obPosar = () => {
+      caja.__obPosar = null;
+      viajes.forEach(([f, a]) => {
+        a?.cancel();
+        f.style.zIndex = "";
+      });
+      cuerpo.removeAttribute("data-viajando");
+      caja.style.overflowY = "";
+    });
+    Promise.allSettled(viajes.map(([, a]) => a?.finished)).then(() => caja.__obPosar === posar && posar());
+  };
+}
+/** De las que se crean se encarga aterrizar(): dejan la entrada de las demás y se miden donde quedan, no 5 px más abajo. */
+const asentar = (filas) => filas.forEach((f) => f.getAnimations().forEach((a) => a.cancel()));
+/** De dónde sale algo que viaja: el texto de una celda, un elemento o un { rect, cara }. Se mide antes de que nada cambie. */
+function salidaDe(cosa) {
+  if (!cosa || cosa.rect) return cosa || null;
+  const celda = cosa.matches("td") && doc.createRange();
+  if (celda) celda.selectNodeContents(cosa);
+  return { rect: (celda || cosa).getBoundingClientRect(), cara: celda ? "var(--acento-suave)" : comoSeVe(cosa).cara };
+}
+/**
+ * Las filas nuevas ya están en su sitio, arriba. Lo que las creó viaja hasta la primera y se vuelve su luz: una ventana
+ * se recoge en una franja de su ancho, un botón cae con el suyo. De ahí la luz se estira, entran los datos y el guion
+ * pasa bajo la referencia. Si son varias, en cadena.
+ */
+function aterrizar(nuevas, salida, conVentana) {
+  asentar(nuevas);
+  const a = nuevas[0].getBoundingClientRect();
+  if (reducido() || !a.width) return;
+  const de = salida?.rect;
+  let franja = null;
+  let toca = 0;
+  if (de?.width) {
+    const ancho = Math.min(de.width, a.width);
+    franja = { ancho, x: conVentana ? (a.width - ancho) / 2 : limitar(de.left - a.left, 0, a.width - ancho), ya: !conVentana };
+    toca = conVentana ? 110 : tiempo("--t-ventana", 380);
+    const sitio = { left: a.left + franja.x, top: a.top, width: ancho, height: a.height };
+    if (!conVentana) viajar(de, sitio, { cara: salida.cara, llega: "linear-gradient(var(--acento-suave), var(--acento-suave)), var(--sup-1)", radio: 4, duracion: toca });
+  }
+  nuevas.forEach((fila, i) => {
+    const cuando = toca + i * 50;
+    pasarLuz(fila, cuando, i ? null : franja);
+    const entra = cuando + (conVentana ? 210 : 40);
+    animar(fila, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: entra, fill: "backwards", easing: "ease-out" });
+    const codigo = $(":scope > td[data-codigo]", fila);
+    if (codigo) setTimeout(() => subrayar(codigo), entra + 90);
+  });
+}
+/** El guion pasa bajo una celda y se va: lo que dice acaba de quedar. */
+function subrayar(td) {
+  marcarCelda(td, "guardada");
+  setTimeout(() => td.hasAttribute("data-guardada") && marcarCelda(td), 1140);
+}
+/**
+ * La luz sale de una fila y recorre las demás. `alPasar(fila)` corre justo cuando le llega a cada una: el cambio se ve
+ * viajar en vez de aparecer de golpe. `todas` dice en qué puesto va cada una; `desde`, de cuál sale (si no, de la última
+ * que se ve).
+ */
+function recorrerFilas(marco, todas, cuales, alPasar, desde) {
+  if (reducido()) return cuales.forEach((f) => alPasar?.(f));
+  const puesto = new Map(todas.map((f, i) => [f, i]));
+  const caja = marco.getBoundingClientRect();
+  // Primero se mide cuáles se ven: solo a esas les pasa la luz
+  const seVen = new Set(cuales.filter((f) => f.isConnected && f.getBoundingClientRect().bottom > caja.top && f.getBoundingClientRect().top < caja.bottom));
+  const centro = puesto.get(desde) ?? puesto.get([...seVen].at(-1)) ?? 0;
+  cuales.forEach((f) => {
+    const espera = Math.min(14, Math.abs((puesto.get(f) ?? 0) - centro)) * 14;
+    if (seVen.has(f)) pasarLuz(f, espera);
+    f.__obLuz = performance.now() + espera + 90; // O.estado() espera a que le llegue
+    setTimeout(() => alPasar?.(f), espera + 90);
+  });
+}
+/**
+ * Elegir arrastrando por las casillas: se llama con el pointerdown. Cerca de un borde la tabla corre sola. Avisa la fila
+ * de la que se sale, cada una a la que se llega y dónde terminó.
+ */
+function arrastrarCasillas(e, caja, { alEmpezar, alPasar, alSoltar }) {
+  const inicio = e.target.closest("td[data-elegir]")?.parentNode;
+  if (!inicio || e.button || e.shiftKey || e.pointerType === "touch") return;
+  const { tHead, tFoot, tBodies } = tablaDe(caja);
+  const control = new AbortController();
+  let y = e.clientY;
+  let hasta = inicio;
+  let salio = false;
+  let cuadro = 0;
+  let antes = 0;
+  const campo = () => ({ arriba: tHead.getBoundingClientRect().bottom, abajo: tFoot?.getBoundingClientRect().top ?? caja.getBoundingClientRect().bottom });
+  const seguir = ({ arriba, abajo }) => {
+    const f = doc.elementFromPoint(e.clientX, limitar(y, arriba + 2, abajo - 2))?.closest("tr[data-fila]");
+    if (!f || f === hasta || !tBodies[0].contains(f)) return;
+    if (!salio) alEmpezar(inicio);
+    salio = true;
+    hasta = f;
+    alPasar(f);
+  };
+  const correr = (ahora) => {
+    const c = campo();
+    const fuera = Math.min(0, y - c.arriba - 16) + Math.max(0, y - c.abajo + 16);
+    const donde = caja.scrollTop;
+    caja.scrollTop += (limitar(fuera, -70, 70) * 13 * Math.min(64, ahora - (antes || ahora - 16))) / 1000;
+    antes = ahora;
+    seguir(c);
+    cuadro = fuera && caja.scrollTop !== donde ? requestAnimationFrame(correr) : 0;
+  };
+  const { signal } = control;
+  doc.addEventListener(
+    "pointermove",
+    (ev) => {
+      y = ev.clientY;
+      seguir(campo());
+      if (cuadro || !salio) return;
+      antes = 0;
+      cuadro = requestAnimationFrame(correr);
+    },
+    { signal }
+  );
+  ["pointerup", "pointercancel"].forEach((t) =>
+    doc.addEventListener(
+      t,
+      () => {
+        control.abort();
+        cancelAnimationFrame(cuadro);
+        if (salio) alSoltar(hasta);
+      },
+      { signal }
+    )
+  );
+}
+/** Lo que queda recortado se lee completo al pasar; lo que cabe no saca letrero. */
+function leerRecortado(e) {
+  const celda = e.target.closest("td, th");
+  if (!celda) return;
+  const caja = $(".ob-tabla__celda-fija, .ob-tabla__orden-texto", celda) || celda;
+  if (caja.scrollWidth > caja.clientWidth + 1 && !celda.hasAttribute("data-editando")) celda.title = caja.textContent.trim();
+  else celda.removeAttribute("title");
+}
+/** Un renglón de fichas que aparece en el encabezado: se desenrolla. Las filas bajan pegadas a su borde. */
+function desenrollar(renglon) {
+  if (!reducido()) animar(renglon.firstElementChild, [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") });
+}
+const deTabla = (x) => elemento(x)?.__obTabla;
+/*
+ * Lo que toma prestado la tabla del kit de React (componentes/TablaDatos.tsx). Allá las filas las pone React desde sus
+ * datos; medirlas, moverlas, recorrerlas, guardarlas y copiarlas es lo mismo en los dos kits.
+ */
+O.filas = {
+  medir: medirTabla,
+  tramo: tramoDe,
+  mirar: mirarFilas,
+  desenrollar,
+  recortada: leerRecortado,
+  arrastrar: arrastrarCasillas,
+  salida: salidaDe,
+  aterrizar,
+  llegarAFicha,
+  recorrer: recorrerFilas,
+  subrayar,
+  guardar: guardarCambio,
+  pista: pistaDeCambio,
+  porSubir: () => porSubir.size,
+  copiable
+};
+/* --- Guardar un cambio y decir en qué va --------------------------------------------------------------- */
+const cambios = new Map(); // de cada cosa, lo último que se mandó a guardar: { firme }
+const fallidas = new Map(); // { que, sigue, intentar }
+const porSubir = new Map(); // intentar: se quedaron sin red
+let conRed = navigator.onLine;
+let avisoFallidas = null;
+/**
+ * Guarda un cambio y va diciendo en qué va: marcar("subiendo" | "guardada" | "fallo" | "por-subir" | null, firme). `clave`
+ * es la cosa que cambia (una celda): otro cambio de la misma reemplaza al anterior. `que` es su nombre para una persona;
+ * `antes`, { valor } con lo que decía, y `firme`, lo último que sí quedó guardado. `subir` devuelve la promesa; si no
+ * devuelve nada, quedó de una vez. Lo que falla lo cuenta un solo aviso, con «Reintentar»; sin red, sube solo al volver.
+ * `deshacer` es lo que hace Ctrl Z.
+ */
+function guardarCambio(clave, { que, antes, subir, marcar, deshacer }) {
+  const intento = { firme: cambios.get(clave)?.firme || antes };
+  const { firme } = intento;
+  const olvidar = () => deshacibles.includes(vuelta) && deshacibles.splice(deshacibles.indexOf(vuelta), 1);
+  const vuelta = deshacer && { titulo: que, hacer: () => (olvidar(), deshacer()) };
+  if (vuelta && deshacibles.push(vuelta) > 30) deshacibles.shift();
+  const sigue = (fn) => (v) => cambios.get(clave) === intento && fn(v); // otro cambio de la misma cosa lo reemplaza
+  const quedo = () => {
+    intento.firme = null;
+    marcar("guardada", firme);
+    setTimeout(sigue(() => (cambios.delete(clave), marcar(null, firme))), 1140);
+    return true;
+  };
+  const fallo = () => {
+    cambios.delete(clave);
+    olvidar();
+    marcar("fallo", firme);
+    fallidas.set(clave, { que, sigue: firme.valor || "—", intentar });
+    contarFallidas();
+  };
+  const intentar = () => {
+    intento.firme = firme;
+    cambios.set(clave, intento);
+    porSubir.delete(clave);
+    fallidas.delete(clave);
+    const promesa = subir(firme);
+    if (!promesa) return quedo();
+    marcar("subiendo", firme);
+    return Promise.resolve(promesa).then(
+      sigue((v) => (v === false ? fallo() : quedo())),
+      sigue(() => {
+        if (conRed) return fallo();
+        marcar("por-subir", firme);
+        porSubir.set(clave, intentar);
+        contarPorSubir();
+      })
+    );
+  };
+  intentar();
+}
+/** Lo que se lee al detenerse en una cosa que no se guardó, o que espera la red: la pista y su dato. */
+function pistaDeCambio(va, firme) {
+  if (va === "fallo") return ["No se guardó", `Sigue en ${firme.valor || "—"}`];
+  return va === "por-subir" ? ["Por subir", "Sube al volver la red"] : [];
+}
+/** Cómo va una celda: "subiendo", "guardada", "fallo" o "por-subir". Sin marca, como siempre. */
+function marcarCelda(td, marca, pista, secundario) {
+  ["subiendo", "guardada", "fallo", "por-subir"].forEach((m) => td.toggleAttribute(`data-${m}`, m === marca));
+  const poner = (a, v) => (v ? td.setAttribute(a, v) : td.removeAttribute(a));
+  poner("data-ob-pista", pista);
+  poner("data-pista-secundario", secundario);
+  poner("aria-invalid", marca === "fallo" && "true");
+}
+/** Un solo aviso para todas las que fallaron, aunque sean veinte. */
+function contarFallidas() {
+  const n = fallidas.size;
+  const [una] = fallidas.values();
+  const op = {
+    titulo: n === 1 ? `No se guardó: ${una.que}` : `${n} cambios no se guardaron`,
+    descripcion: n === 1 ? `Sigue en ${una.sigue}.` : "Esas celdas volvieron a su valor y quedaron marcadas en rojo.",
+    tono: "error",
+    duracion: 0,
+    accion: { texto: "Reintentar", alHacer: () => [...fallidas.values()].forEach(({ intentar }) => intentar()) }
+  };
+  if (avisoFallidas?.elemento.isConnected && avisoFallidas.elemento.getAttribute("data-estado") === "visible") avisoFallidas.actualizar(op);
+  else avisoFallidas = O.aviso(op);
+}
+/** Cuántos cambios esperan la red. La aplicación lo escucha en el documento y lo dice donde quiera. */
+const contarPorSubir = () => emitir(doc, "por-subir", { cuantos: porSubir.size });
+window.addEventListener("offline", () => (conRed = false));
+window.addEventListener("online", async () => {
+  conRed = true;
+  const lista = [...porSubir.values()];
+  if (!lista.length) return;
+  // Suben en onda, en el orden en que se escribieron
+  const subidas = await Promise.all(lista.map((intentar, i) => new Promise((r) => setTimeout(() => r(intentar()), i * 60))));
+  contarPorSubir();
+  const n = subidas.filter(Boolean).length;
+  if (n) O.aviso({ titulo: n === 1 ? "Volvió la red y subió tu cambio" : `Volvió la red y subieron tus ${n} cambios`, tono: "exito" });
+});
+// Cerrar la página con cambios sin subir los perdería
+window.addEventListener("beforeunload", (e) => porSubir.size && e.preventDefault());
+/* --- Ctrl C: lo elegido se pega en Excel ------------------------------------------------------------ */
+/*
+ * Van dos formas: una tabla, que leen Excel, Sheets y el correo, y texto separado por tabuladores. Los
+ * números van sin puntos de miles y con x:num, para no depender de cómo los escriba el Excel que los recibe;
+ * las referencias, como texto, y las fechas, en año-mes-día.
+ */
+let tablaElegida = null; // donde se eligió de último
+/** Arma las dos formas. Cada celda es { texto } y, si es algo más, { codigo: true }, { fecha: "2026-12-22" } o { numero: 1284.5 }. */
+function paraPegar(titulos, filas) {
+  const formato = (f) => ` style='mso-number-format:"${f}"'`;
+  const celda = ({ texto, codigo, fecha, numero }) => {
+    if (esVacia(texto)) return ["", ""];
+    if (codigo) return [texto, formato("\\@")];
+    if (fecha) return [fecha, formato("Short Date")];
+    if (numero == null) return [texto, ""];
+    return [formatear(numero).replace("−", "-").replace(/\.(?=\d{3})/g, ""), ` x:num="${numero}"${formato(Number.isInteger(numero) ? "\\#\\,\\#\\#0" : "\\#\\,\\#\\#0\\.00")}`];
+  };
+  const datos = filas.map((f) => f.map(celda));
+  return {
+    html:
+      `<table xmlns:x="urn:schemas-microsoft-com:office:excel"><tr>${titulos.map((t) => `<th>${escapar(t)}</th>`).join("")}</tr>` +
+      `${datos.map((d) => `<tr>${d.map(([t, atributos]) => `<td${atributos}>${escapar(t)}</td>`).join("")}</tr>`).join("")}</table>`,
+    texto: [titulos, ...datos.map((d) => d.map(([t]) => t))].map((l) => l.join("\t")).join("\n")
+  };
+}
+/**
+ * Ctrl C sobre una tabla se lleva lo que diga `dar(foco)`: { titulos, filas, cuenta, alCopiar }, o { suelto } si es el texto
+ * de una sola celda. Con `ahora`, es donde se acaba de elegir: se copia de ahí aunque el foco esté en otra parte.
+ */
+function copiable(marco, dar, ahora) {
+  marco.__obCopiar = dar;
+  if (ahora) tablaElegida = marco;
+}
+/** Qué se copiaría ahora mismo: null si manda el texto seleccionado, un campo o una ventana abierta. */
+function queCopiar() {
+  const foco = doc.activeElement;
+  const marco = foco?.closest?.("[data-ob-tabla]") || tablaElegida;
+  if (!marco?.__obCopiar || !visible(marco) || marco.closest("[inert]") || foco?.closest?.(ESCRIBE) || !window.getSelection()?.isCollapsed) return null;
+  return marco.__obCopiar(foco);
+}
+doc.addEventListener("beforecopy", (e) => queCopiar() && e.preventDefault()); // Safari solo copia si alguien lo pide aquí
+doc.addEventListener("copy", (e) => {
+  const que = e.defaultPrevented ? null : queCopiar();
+  if (!que) return;
+  e.preventDefault();
+  const { suelto, titulos, filas, cuenta, alCopiar } = que;
+  if (suelto != null) {
+    e.clipboardData.setData("text/plain", suelto);
+    return O.aviso({ titulo: `Copiado: ${suelto}`, tono: "exito", duracion: 2000 });
+  }
+  const { html, texto } = paraPegar(titulos, filas);
+  e.clipboardData.setData("text/html", html);
+  e.clipboardData.setData("text/plain", texto);
+  alCopiar();
+  O.aviso({
+    titulo: filas.length === 1 ? "1 fila copiada" : `${formatear(filas.length, 0)} filas copiadas`,
+    descripcion: cuenta > filas.length ? `Las otras ${formatear(cuenta - filas.length, 0)} no están en esta página. Para llevártelas todas, exporta.` : "Pégalas en Excel o en un correo.",
+    tono: "exito",
+    duracion: cuenta > filas.length ? 6000 : 2600
+  });
+});
+/* --- Cuentas donde se escribe un número --------------------------------------------------------------- */
+/** Lo que asoma mientras se escribe una cuenta: «= 1.500». Con la cuenta a medias, solo el «=»; si no es una, null. */
+function resultadoDe(texto) {
+  const n = calcular(texto);
+  return n != null ? `= ${formatear(n)}` : /^\s*=|\d\s*[-+*/×÷x(]/i.test(texto) ? "=" : null;
+}
+/** Lo que se tocó viaja hasta su ficha, que ya está en su sitio. */
+function llegarAFicha(ficha, salida) {
+  if (!ficha || !salida?.rect.width || reducido()) return;
+  ficha.removeAttribute("data-estado"); // no aparece: es lo que llega
+  viajar(salida.rect, ficha.getBoundingClientRect(), { cara: salida.cara, llega: "var(--boton-2)", radio: 6 });
+  animar(ficha, [{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1 }], { duration: tiempo("--t-morfo", 480) });
+}
+/* ========================================================================================== */
+/* Gráficas: datos y escalas                                                                     */
+/* ========================================================================================== */
+/*
+ * Datos de una gráfica, por atributos o por código:
+ *   data-valores="12,18,9" data-etiquetas="Ene,Feb,Mar"            una serie
+ *   data-comparacion="10,15,11" data-comparacion-nombre="2025"      la misma medida, antes
+ *   data-datos='{"etiquetas":[…],"series":[{"nombre":"Oro","valores":[…]}, …]}'   varias
+ *   data-referencia="15" data-referencia-nombre="Meta" · data-prefijo · data-unidad
+ *   data-eje="Semana" (qué hay en el eje: encabeza la tabla y la pista) · data-hoy="7" (el guion va ahí)
+ *   barras: data-apiladas · data-horizontal · data-resaltar="3" (o "4-8", un tramo) · data-dato="todos"
+ *           data-previstos="0,0,4" (o "previstos" en una serie): cuánto de cada valor falta por pasar; va hueco
+ *   líneas: data-directas (el nombre al final de cada línea, sin leyenda)
+ *   data-serie, data-series o "serie": del 1 al 6, o el nombre de un estado («completado», «en-curso»…)
+ *   data-margen="34" deja fijo el margen izquierdo: dos gráficas una bajo otra quedan en la misma vertical
+ *   data-sin-datos="Sin entregas en enero": lo que dice cuando no hay nada que dibujar
+ *   data-ob-lleva="pantalla-pedidos" · data-lleva-texto="Ver sus pedidos": tocar un dato lleva a esa vista
+ *
+ * Tocar un dato (clic, o Enter con las flechas) emite "ob:dato" con { i, etiqueta, serie, valor, elemento }.
+ * preventDefault() impide que lleve a otra parte.
+ */
+const nums = (t) => (t ? t.split(",").map((x) => (x.trim() === "" ? null : Number(x))) : null);
+function leerDatos(el, op = {}) {
+  const at = (n) => el.getAttribute(`data-${n}`);
+  const numero = (n) => (at(n) ? Number(at(n)) : null);
+  let d = {};
+  if (at("datos")) {
+    try {
+      d = JSON.parse(at("datos"));
+    } catch (error) {
+      console.error("Obsidiana: data-datos no es JSON válido", el, error);
+    }
+  }
+  d = { ...d, ...op };
+  let series = Array.isArray(d.series) && typeof d.series[0] === "object" ? d.series.map((s, i) => ({ serie: i + 1, ...s })) : null;
+  if (!series) {
+    series = [{ nombre: d.nombre || at("nombre") || "", valores: d.valores || nums(at("valores")) || [], previstos: d.previstos || nums(at("previstos")) }];
+    const antes = d.comparacion || nums(at("comparacion"));
+    if (antes) series.push({ nombre: d.comparacionNombre || at("comparacion-nombre") || "Antes", valores: antes, serie: "neutra", comparacion: true });
+  }
+  const etiquetas = d.etiquetas || at("etiquetas")?.split(",").map((x) => x.trim()) || [];
+  const ref = d.referencia ?? numero("referencia");
+  const tramo = at("resaltar")?.split("-").map(Number);
+  return {
+    series,
+    etiquetas,
+    eje: d.eje ?? at("eje") ?? "",
+    hoy: d.hoy ?? numero("hoy"),
+    margen: d.margen ?? numero("margen"),
+    referencia: ref == null ? null : typeof ref === "object" ? ref : { valor: ref, nombre: d.referenciaNombre || at("referencia-nombre") || "Meta" },
+    previstoNombre: d.previstoNombre || at("previsto-nombre") || "Previsto",
+    sinDatos: d.sinDatos || at("sin-datos") || "Sin datos",
+    prefijo: d.prefijo ?? at("prefijo") ?? "",
+    unidad: d.unidad ?? at("unidad") ?? "",
+    apiladas: d.apiladas ?? el.hasAttribute("data-apiladas"),
+    horizontal: d.horizontal ?? el.hasAttribute("data-horizontal"),
+    directas: d.directas ?? el.hasAttribute("data-directas"),
+    resaltar: d.resaltar ?? (tramo?.length > 1 ? tramo : numero("resaltar")),
+    dato: d.dato ?? at("dato"),
+    min: d.min ?? 0, // una escala fija, para comparar una gráfica con otra
+    max: d.max ?? 0,
+    n: Math.max(0, ...series.map((s) => s.valores.length), etiquetas.length)
+  };
+}
+/** Un valor con su unidad; con {} por datos, el número solo. */
+const textoValor = (d, v) => (v == null ? "—" : `${d.prefijo ? `${d.prefijo} ` : ""}${formatear(v)}${d.unidad ? (d.unidad === "%" ? " %" : ` ${d.unidad}`) : ""}`);
+/** Cifras cortas. En un eje todas llevan la misma unidad: la que le toca a la más grande (`tope`). */
+function abreviar(v, tope = v) {
+  const a = Math.abs(tope);
+  const [cada, sigla] = a >= 1e9 ? [1e9, " mil M"] : a >= 1e6 ? [1e6, " M"] : a >= 1e4 ? [1e3, " mil"] : [1, ""];
+  if (!v || cada === 1) return formatear(v);
+  return `${formatear(v / cada, Number.isInteger(v / cada) ? 0 : 1)}${sigla}`;
+}
+/**
+ * Marcas redondas que dejen poco aire arriba: de los pasos que dan más o menos `pasos` marcas, el que menos
+ * se pasa. Lo que se cuenta entero no lleva medias marcas: nadie hizo 2,5 pedidos.
+ */
+function escala(min, max, pasos = 4, enteros = false) {
+  if (min === max) max = min + 1;
+  const mag = 10 ** Math.floor(Math.log10((max - min) / pasos));
+  const largo = ([paso, a, b]) => (b - a) * paso;
+  const lejos = ([, a, b]) => Math.abs(b - a - pasos);
+  const [paso, desde, hasta] = [1, 2, 5, 4, 2.5, 3, 10, 20]
+    .map((m) => Number((m * mag).toPrecision(6)))
+    .filter((x) => !enteros || Number.isInteger(x))
+    .map((x) => [x, Math.floor(min / x + 1e-9), Math.ceil(max / x - 1e-9)])
+    .filter(([, a, b]) => b - a <= pasos + 1)
+    .reduce((x, y) => (largo(y) < largo(x) || (largo(y) === largo(x) && lejos(y) < lejos(x)) ? y : x));
+  const marcas = Array.from({ length: hasta - desde + 1 }, (_, i) => Number(((desde + i) * paso).toPrecision(12)));
+  return { desde: marcas[0], hasta: marcas.at(-1), marcas };
+}
+const n1 = (v) => Math.round(v * 10) / 10;
+const anchoTexto = (t) => String(t).length * 6.1;
+const lienzo = (W, H, dentro, clase = "") => `<svg${clase ? ` class="${clase}"` : ""} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${dentro}</svg>`;
+const tono = (s) => (s.serie ? ` data-serie="${s.serie}"` : "");
+const sumaEn = (d, i, clave = "valores") => d.series.reduce((t, s) => t + (s[clave]?.[i] || 0), 0);
+/** Lo que no se señala se apaga: una categoría, o todas las de un tramo. */
+const apagada = (d, i) => d.resaltar != null && (Array.isArray(d.resaltar) ? i < d.resaltar[0] || i > d.resaltar[1] : i !== d.resaltar);
+/** Una sola serie va con el color de la marca; dos o más, con el suyo cada una. */
+const conTonos = (d) => (d.series.filter((s) => !s.comparacion).length > 1 ? d.series : d.series.map((s) => (s.comparacion ? s : { ...s, serie: null })));
+/**
+ * El nombre de cada categoría dentro de la gráfica. Al cambiar los datos, la que se llama igual es la
+ * misma y viaja; si los nombres se repiten, cuenta el puesto.
+ */
+const clavesDe = (d) => (new Set(d.etiquetas).size === d.n ? d.etiquetas : Array.from({ length: d.n }, (_, i) => i)).map((c) => String(c).replaceAll("|", "/"));
+/**
+ * Dónde queda cada marca, anotado mientras se dibuja: para llevarla a otro sitio no hay que medir la página.
+ * `k(clave, x, y, w, h)` lo guarda y devuelve el atributo. Claves: «b» barra, «p» lo previsto, «x» rótulo,
+ * «d» el valor escrito, seguidas de la categoría; «s» el nombre de una serie, «n» un nivel del eje y «r» la
+ * raya de la referencia.
+ */
+function anotar() {
+  const cajas = new Map();
+  return [cajas, (clave, x, y, w = 1, h = 1) => (cajas.set(clave, { x, y, w, h }), ` data-k="${escapar(clave)}"`)];
+}
+/** Rejilla, eje de valores y línea de referencia, comunes a barras y líneas. */
+function ejes(d, W, H, k, { der = 0 } = {}) {
+  const todos = d.apiladas
+    ? Array.from({ length: d.n }, (_, i) => [0, 0].map((_, lado) => d.series.reduce((s, x) => s + (lado ? Math.min(0, x.valores[i] || 0) : Math.max(0, x.valores[i] || 0)), 0))).flat()
+    : d.series.flatMap((s) => s.valores.filter((v) => v != null));
+  const e = escala(Math.min(d.min, ...todos), Math.max(d.max, ...todos, d.referencia?.valor ?? 0), H < 130 ? 2 : H < 220 ? 3 : 4, todos.every(Number.isInteger));
+  const tope = Math.max(...e.marcas.map(Math.abs));
+  const izq = d.margen ?? Math.ceil(Math.max(...e.marcas.map((v) => anchoTexto(abreviar(v, tope))))) + 14;
+  const arriba = d.referencia || d.dato || typeof d.resaltar === "number" ? 20 : 8;
+  const abajo = d.etiquetas.length ? 24 : 8;
+  const alto = H - arriba - abajo;
+  const y = (v) => arriba + alto - ((v - e.desde) / (e.hasta - e.desde)) * alto;
+  const vacia = !todos.length;
+  const fondo = (vacia ? [0] : e.marcas)
+    .map((v) => {
+      const yy = Math.round(y(v)) + 0.5;
+      return (
+        `<g${k(`n|${v}`, 0, yy)}><line class="${v === 0 ? "ob-grafica__base" : "ob-grafica__rejilla"}" x1="${izq}" x2="${W}" y1="${yy}" y2="${yy}"/>` +
+        `${vacia ? "" : `<text class="ob-grafica__eje" x="${izq - 10}" y="${yy + 4}" text-anchor="end">${abreviar(v, tope)}</text>`}</g>`
+      );
+    })
+    .join("");
+  let frente = "";
+  if (d.referencia) {
+    // Su nombre va arriba, con una muestra del trazo: sobre las barras no se leería. Del lado donde no hay otro número
+    const yy = Math.round(y(d.referencia.valor)) + 0.5;
+    const nombre = `${d.referencia.nombre} ${textoValor(d, d.referencia.valor)}`;
+    const x0 = typeof d.resaltar === "number" && d.resaltar < d.n / 2 ? Math.round(W - der - anchoTexto(nombre) - 22) : izq;
+    frente =
+      `<line class="ob-grafica__referencia"${k("r", izq, yy)} x1="${izq}" x2="${W - der}" y1="${yy}" y2="${yy}"/>` +
+      `<line class="ob-grafica__referencia" x1="${x0}" x2="${x0 + 14}" y1="7.5" y2="7.5"/><text class="ob-grafica__referencia-texto" x="${x0 + 20}" y="11">${escapar(nombre)}</text>`;
+  }
+  if (vacia) frente += `<text class="ob-grafica__vacia" x="${n1(izq + (W - izq) / 2)}" y="${n1(arriba + alto / 2)}" text-anchor="middle">${escapar(d.sinDatos)}</text>`;
+  return { izq, arriba, alto, y, fondo, frente };
+}
+/** Etiquetas de abajo: solo las que caben, contadas desde la última para que esa siempre salga. Hoy sale siempre, con el guion debajo. */
+function rotulosX(d, H, k, x, separacion) {
+  if (!d.etiquetas.length) return "";
+  const paso = Math.max(1, Math.ceil((Math.max(...d.etiquetas.map(anchoTexto)) + 10) / separacion));
+  const claves = clavesDe(d);
+  return d.etiquetas
+    .map((t, i) => {
+      const hoy = i === d.hoy;
+      if (!hoy && ((d.n - 1 - i) % paso || (d.hoy != null && Math.abs(i - d.hoy) < paso))) return "";
+      const texto = `<text class="ob-grafica__eje" x="${n1(x(i))}" y="${H - 8}" text-anchor="middle">${escapar(t)}</text>`;
+      return `<g${hoy ? ' class="ob-grafica__hoy"' : ""}${k(`x|${claves[i]}`, x(i), H - 12)} data-c="${escapar(claves[i])}" data-i="${i}">${texto}${hoy ? `<rect x="${Math.round(x(i)) - 5}" y="${H - 3}" width="10" height="2.5"/>` : ""}</g>`;
+    })
+    .join("");
+}
+/** Barra con la base recta y la punta redondeada (hacia arriba o, si es negativa, hacia abajo). */
+function trazoBarra(x, base, punta, w, radio) {
+  const s = punta <= base ? 1 : -1;
+  const r = Math.min(radio, w / 2, Math.abs(base - punta));
+  return `M${n1(x)} ${n1(base)}V${n1(punta + s * r)}Q${n1(x)} ${n1(punta)} ${n1(x + r)} ${n1(punta)}H${n1(x + w - r)}Q${n1(x + w)} ${n1(punta)} ${n1(x + w)} ${n1(punta + s * r)}V${n1(base)}Z`;
+}
+/** De puntos a trazo: donde falta un dato, la línea se corta. */
+const camino = (pts) => pts.map((p, i) => (p ? `${pts[i - 1] ? "L" : "M"}${n1(p[0])} ${n1(p[1])}` : "")).join("");
+/** El área debajo de la línea, un pedazo por cada tramo sin cortes. */
+function areaBajo(pts, base) {
+  let area = "";
+  pts.forEach((p, i) => {
+    if (!p) return;
+    if (!pts[i - 1]) area += `M${n1(p[0])} ${n1(base)}`;
+    area += `L${n1(p[0])} ${n1(p[1])}`;
+    if (!pts[i + 1]) area += `L${n1(p[0])} ${n1(base)}Z`;
+  });
+  return area;
+}
+/* ========================================================================================== */
+/* Gráficas: dibujo. Cada una devuelve sus capas y cómo se recorre.                              */
+/* ========================================================================================== */
+/* `fondo` está quieto, `plano` es lo que se corre y `frente` va por encima (la referencia) */
+const DIBUJOS_GRAFICA = {
+  barras(d, W, H) {
+    if (d.horizontal) return barrasHorizontales(d, W, H);
+    const [cajas, k] = anotar();
+    const { izq, y, fondo, frente, arriba, alto } = ejes(d, W, H, k);
+    const series = conTonos(d);
+    const claves = clavesDe(d);
+    // Con muchas barras, se dejan a la derecha los píxeles que pide el último rótulo para salir entero
+    const der = Math.max(0, (anchoTexto(d.etiquetas.at(-1) ?? "") - (W - izq) / Math.max(1, d.n)) / 2);
+    const banda = (W - izq - der) / Math.max(1, d.n);
+    const centro = (i) => izq + banda * (i + 0.5);
+    const grupo = d.apiladas ? 1 : series.length;
+    const ancho = Math.max(2, Math.min(24, Math.round((banda * 0.66 - 2 * (grupo - 1)) / grupo)));
+    // A píxel entero: al 100 % de Windows una barra entre dos píxeles se ve borrosa
+    const x0 = (i) => Math.round(centro(i) - (ancho * grupo + 2 * (grupo - 1)) / 2);
+    const cero = Math.round(y(0));
+    const radio = Math.min(4, ancho / 4);
+    let grupos = "";
+    let datos = "";
+    const puntas = [];
+    for (let i = 0; i < d.n; i++) {
+      let mas = 0;
+      let menos = 0;
+      let trazos = "";
+      puntas[i] = cero;
+      const vivas = series.filter((s) => s.valores[i]);
+      series.forEach((s, j) => {
+        const v = s.valores[i];
+        const x = x0(i) + (d.apiladas ? 0 : j * (ancho + 2));
+        const barra = (letra, clase, base, punta, r) => {
+          // El contorno de lo previsto va por dentro: hueca o llena, la barra mide lo mismo
+          const [m, s1] = letra === "p" ? [0.75, Math.sign(base - punta)] : [0, 0];
+          const caja = k(`${letra}|${claves[i]}|${j}`, x, Math.min(base, punta), ancho, Math.abs(base - punta));
+          trazos += `<path class="ob-grafica__barra${clase}"${tono(s)} data-i="${i}" data-s="${j}"${caja} d="${trazoBarra(x + m, base - m * s1, punta + m * s1, ancho - 2 * m, Math.max(0, r - m))}"/>`;
+        };
+        // Un cero es un dato: queda su raya en la base. Donde no hay dato, no hay nada
+        if (v === 0 && (d.apiladas ? !vivas.length && j === 0 : true)) barra("b", " ob-grafica__barra--cero", cero, cero - 2, 0);
+        if (!v) return;
+        const lado = v < 0 ? -1 : 1;
+        const desde = d.apiladas ? (lado < 0 ? menos : mas) : 0;
+        const hasta = desde + v;
+        if (lado < 0) menos = hasta;
+        else mas = hasta;
+        // Solo la punta de afuera va redondeada
+        const ultima = !d.apiladas || vivas.filter((o) => Math.sign(o.valores[i]) === lado).at(-1) === s;
+        const corte = hasta - lado * limitar(s.previstos?.[i] || 0, 0, Math.abs(v));
+        const tramo = (a, b, previsto) => {
+          if (a === b) return;
+          const base = Math.round(y(a)) - (a ? 2 * lado : 0); // 2 px de aire entre un tramo y el siguiente
+          const punta = lado > 0 ? Math.min(Math.round(y(b)), base - 1) : Math.max(Math.round(y(b)), base + 1);
+          puntas[i] = Math.min(puntas[i], punta);
+          barra(previsto ? "p" : "b", `${lado < 0 ? " ob-grafica__barra--negativa" : ""}${previsto ? " ob-grafica__barra--prevista" : ""}`, base, punta, b === hasta && ultima ? radio : 0);
+        };
+        tramo(desde, corte, false);
+        tramo(corte, hasta, true);
+      });
+      if (trazos) grupos += `<g class="ob-grafica__grupo${apagada(d, i) ? " ob-grafica__grupo--tenue" : ""}" data-c="${escapar(claves[i])}" data-i="${i}" style="--ob-i:${i}">${trazos}</g>`;
+      const conDato = d.dato === "todos" || i === d.resaltar || (d.dato === "ultimo" && i === d.n - 1);
+      if (conDato && series.length === 1 && series[0].valores[i] != null)
+        datos += `<text class="ob-grafica__dato"${k(`d|${claves[i]}`, centro(i), puntas[i])} data-c="${escapar(claves[i])}" data-i="${i}" x="${n1(centro(i))}" y="${n1(puntas[i] - 7)}" text-anchor="middle">${escapar(formatear(series[0].valores[i]))}</text>`;
+    }
+    const columna = series.length > 1 ? `<rect class="ob-grafica__columna" x="0" y="${arriba}" width="${n1(banda)}" height="${alto}" rx="4"/>` : "";
+    return {
+      cajas,
+      izq,
+      cero,
+      nivel: y,
+      fondo: fondo + columna,
+      plano: `<g style="--ob-cero:${cero}px">${grupos}</g>${datos}${rotulosX(d, H, k, centro, banda)}`,
+      frente,
+      indice: (x) => Math.floor((x - izq) / banda),
+      ancla: (i) => ({ x: centro(i), y: puntas[i] }),
+      activar: (i, caja) => $(".ob-grafica__columna", caja)?.setAttribute("x", n1(izq + banda * i))
+    };
+  },
+
+  lineas(d, W, H) {
+    const [cajas, k] = anotar();
+    const series = conTonos(d);
+    const der = d.directas ? Math.ceil(Math.max(...series.map((s) => anchoTexto(s.nombre)))) + 18 : Math.max(8, anchoTexto(d.etiquetas.at(-1) ?? "") / 2);
+    const { izq, y, fondo, frente, arriba, alto } = ejes(d, W, H, k, { der });
+    // Con un solo dato no hay línea: el punto va en el medio
+    const x = (i) => (d.n > 1 ? izq + ((W - izq - der) * i) / (d.n - 1) : izq + (W - izq - der) / 2);
+    const linea = trazosDeLinea(series, series.map((s) => Array.from({ length: d.n }, (_, i) => (s.valores[i] == null ? null : [x(i), y(s.valores[i])]))), y(0), 5);
+    let nombres = "";
+    if (d.directas) {
+      // Los nombres al final de la línea, separados al menos 15 px entre sí
+      const lista = series.map((s, j) => ({ s, j, y: linea.puntos[j].findLast(Boolean)?.[1] ?? 0 })).sort((a, b) => a.y - b.y);
+      lista.forEach((p, i) => i && (p.y = Math.max(p.y, lista[i - 1].y + 15)));
+      const sobra = (lista.at(-1)?.y ?? 0) - (arriba + alto);
+      if (sobra > 0) lista.forEach((p) => (p.y -= sobra));
+      nombres = lista.map((p) => `<text class="ob-grafica__dato"${k(`s|${p.j}`, W - der, p.y)} x="${W - der + 14}" y="${n1(p.y + 4)}">${escapar(p.s.nombre)}</text>`).join("");
+    }
+    return {
+      ...linea,
+      cajas,
+      cero: y(0),
+      nivel: y,
+      fondo: `${fondo}<line class="ob-grafica__guia" x1="0" x2="0" y1="${arriba}" y2="${arriba + alto}"/>`,
+      plano: linea.plano + nombres + rotulosX(d, H, k, x, (W - izq - der) / Math.max(1, d.n - 1)),
+      frente,
+      indice: (px) => (d.n > 1 ? Math.round(((px - izq) / (W - izq - der)) * (d.n - 1)) : 0)
+    };
+  },
+
+  /** La tendencia al lado de una cifra: sin ejes, y el último punto es el valor de hoy. */
+  sparkline(d, W, H) {
+    const series = conTonos(d);
+    const todos = series.flatMap((s) => s.valores.filter((v) => v != null));
+    // Con un solo día no hay tendencia
+    if (d.n < 2 || todos.length < 2 || W < 36) return { plano: "", cajas: new Map(), puntos: [], trazar() {}, indice: () => -1 };
+    const min = Math.min(...todos);
+    const rango = Math.max(...todos) - min || 1;
+    const punto = (s) => (_, i) => (s.valores[i] == null ? null : [2 + (i / (d.n - 1)) * (W - 8), H - 5 - ((s.valores[i] - min) / rango) * (H - 10)]);
+    return { ...trazosDeLinea(series, series.map((s) => Array.from({ length: d.n }, punto(s))), H, 4, false), cajas: new Map(), indice: (px) => Math.round(((px - 2) / (W - 8)) * (d.n - 1)) };
+  }
+};
+/** Las líneas, su punto final y los marcadores del recorrido. `trazar` las lleva a otros puntos sin rehacer nada. */
+function trazosDeLinea(series, puntos, base, radio, conArea = true) {
+  const sola = conArea && series.filter((s) => !s.comparacion).length === 1;
+  const orden = series.map((s, j) => [s, j]).sort(([a], [b]) => !!b.comparacion - !!a.comparacion); // las de comparación, debajo
+  const plano =
+    orden
+      .map(([s, j]) => {
+        const c = camino(puntos[j]);
+        if (s.comparacion) return `<path class="ob-grafica__linea ob-grafica__linea--comparacion"${tono(s)} data-linea="${j}" d="${c}"/>`;
+        const fin = puntos[j].findLast(Boolean);
+        return (
+          (sola ? `<path class="ob-grafica__area" data-area="${j}" d="${areaBajo(puntos[j], base)}"/>` : "") +
+          `<path class="ob-grafica__linea"${tono(s)} data-linea="${j}" pathLength="1" d="${c}"/>` +
+          (fin ? `<circle class="ob-grafica__punto--final"${tono(s)} data-fin="${j}" r="${radio}" cx="${n1(fin[0])}" cy="${n1(fin[1])}"/>` : "")
+        );
+      })
+      .join("") + series.map((s, j) => `<circle class="ob-grafica__marcador"${tono(s)} data-s="${j}" r="${radio}"/>`).join("");
+  const xDe = (i) => puntos.find((p) => p[i])?.[i][0] ?? 0;
+  return {
+    plano,
+    puntos,
+    ancla: (i) => ({ x: xDe(i), y: Math.min(...puntos.map((p) => p[i]?.[1] ?? Infinity)) }),
+    activar(i, caja) {
+      ["x1", "x2"].forEach((a) => $(".ob-grafica__guia", caja)?.setAttribute(a, n1(xDe(i))));
+      $$(".ob-grafica__marcador", caja).forEach((c) => {
+        const p = puntos[c.getAttribute("data-s")][i];
+        c.style.display = p ? "" : "none";
+        if (p) ["cx", "cy"].forEach((a, eje) => c.setAttribute(a, n1(p[eje])));
+      });
+    },
+    trazar(caja, pts) {
+      pts.forEach((p, j) => {
+        const fin = p.findLast(Boolean);
+        $(`[data-linea="${j}"]`, caja)?.setAttribute("d", camino(p));
+        $(`[data-area="${j}"]`, caja)?.setAttribute("d", areaBajo(p, base));
+        if (fin) ["cx", "cy"].forEach((a, eje) => $(`[data-fin="${j}"]`, caja)?.setAttribute(a, n1(fin[eje])));
+      });
+    }
+  };
+}
+/** Categorías con nombre largo: una fila por categoría, el nombre a la izquierda y el valor al final. */
+function barrasHorizontales(d, W, H) {
+  const [cajas, k] = anotar();
+  const s = conTonos(d)[0];
+  const claves = clavesDe(d);
+  const max = Math.max(...s.valores, 1);
+  const izq = Math.round(Math.min(W * 0.4, Math.max(0, ...d.etiquetas.map(anchoTexto)) * 1.12 + 18));
+  const der = Math.max(0, ...s.valores.map((v) => anchoTexto(textoValor(d, v)))) * 1.1 + 12;
+  const fila = H / Math.max(1, d.n);
+  const alto = Math.round(Math.min(18, fila * 0.56));
+  const w = (v) => Math.max(2, Math.round((v / max) * (W - izq - der)));
+  const arriba = (i) => Math.round(fila * i + (fila - alto) / 2);
+  const barras = s.valores
+    .map((v, i) => {
+      const y = arriba(i);
+      const x1 = izq + w(v);
+      const r = Math.min(4, alto / 2, w(v));
+      const medio = y + alto / 2;
+      return (
+        `<text class="ob-grafica__eje ob-grafica__eje--nombre"${k(`x|${claves[i]}`, 0, medio)} data-c="${escapar(claves[i])}" data-i="${i}" x="0" y="${n1(medio + 4)}">${escapar(d.etiquetas[i] || "")}</text>` +
+        `<g class="ob-grafica__grupo ob-grafica__grupo--horizontal${apagada(d, i) ? " ob-grafica__grupo--tenue" : ""}" data-c="${escapar(claves[i])}" data-i="${i}" style="--ob-i:${i}">` +
+        `<path class="ob-grafica__barra ob-grafica__barra--horizontal" data-i="${i}" data-s="0"${k(`b|${claves[i]}|0`, izq, y, w(v), alto)} d="M${izq} ${y}H${n1(x1 - r)}Q${x1} ${y} ${x1} ${n1(y + r)}V${n1(y + alto - r)}Q${x1} ${y + alto} ${n1(x1 - r)} ${y + alto}H${izq}Z"/></g>` +
+        `<text class="ob-grafica__dato"${k(`d|${claves[i]}`, x1, medio)} data-c="${escapar(claves[i])}" data-i="${i}" x="${x1 + 8}" y="${n1(medio + 4)}">${escapar(textoValor(d, v))}</text>`
+      );
+    })
+    .join("");
+  return { cajas, plano: `<g style="--ob-cero:${izq}px">${barras}</g>`, indice: (x, y) => Math.floor(y / fila), ancla: () => null, vertical: true };
+}
+const unidadDe = (d) => [d.prefijo, d.unidad].filter(Boolean).join(" ");
+/**
+ * Pista: primero de qué momento o categoría se habla; luego cada serie con su trazo y su valor. La unidad
+ * va pegada al número si es uno solo; si son varios, una vez, encima de ellos.
+ */
+function htmlPista(d, cabeza, filas, pie = "") {
+  const abajo = pie ? `<span class="ob-pista__pie">${escapar(pie)}${iconoInterno("flecha", 12)}</span>` : "";
+  if (filas.length === 1) return `<div class="ob-pista__datos ob-pista__datos--una"><span class="ob-pista__cabeza">${escapar(cabeza)}</span><span class="ob-pista__valor">${escapar(textoValor(d, filas[0].valor))}</span>${abajo}</div>`;
+  return `<div class="ob-pista__datos"><span class="ob-pista__cabeza">${escapar(cabeza)}</span><span class="ob-pista__unidad">${escapar(unidadDe(d))}</span>${filas
+    .map((f) => `<span${f.suma ? "" : ' class="ob-pista__trazo"'}${f.serie ? ` data-serie="${f.serie}"` : ""}${f.hueca ? " data-hueca" : ""}></span><span class="ob-pista__nombre">${escapar(f.nombre)}</span><span class="ob-pista__valor">${textoValor({}, f.valor)}</span>`)
+    .join("")}${abajo}</div>`;
+}
+/** Lo mismo, dicho en voz alta. */
+const decirPista = (d, cabeza, filas, pie = "") => anunciar(`${cabeza}: ${filas.map((f, i) => `${f.nombre} ${i ? textoValor({}, f.valor) : textoValor(d, f.valor)}`).join(", ")}${pie ? `. Enter: ${pie}` : ""}`);
+/** Tocar un dato: decide quien escucha ob:dato; si nadie lo impide, lleva a donde diga data-ob-lleva. */
+function tocarDato(el, detalle) {
+  const ev = emitir(el, "dato", detalle, true);
+  const destino = el.getAttribute("data-ob-lleva");
+  if (destino && !ev.defaultPrevented) O.vistas.ir(destino);
+}
+/*
+ * Las gráficas oyen «pointermove» y no «pointerover»: al desplazar la página pasan por debajo del cursor, y
+ * con «pointerover» se encenderían solas. Con el dedo, que no se pasea, se encienden al tocar.
+ */
+const pieDe = (el) => (el.hasAttribute("data-ob-lleva") ? el.getAttribute("data-lleva-texto") || "Abrir" : "");
+/* ========================================================================================== */
+/* Gráficas: de unos datos a otros                                                               */
+/* ========================================================================================== */
+/*
+ * Los datos nuevos salen de los de antes, y tiene que fluir en un portátil de oficina:
+ *   · la geometría se sabe al dibujar, así que no se mide nada en la página;
+ *   · si el eje se corrió (otras semanas), se corre el plano entero: una sola capa, no una por barra;
+ *   · lo que no cambió de sitio no se anima, y una gráfica que no está a la vista tampoco.
+ */
+const ojoGraficas = new IntersectionObserver((lista) =>
+  lista.forEach((e) => {
+    e.target.__obALaVista = e.isIntersecting;
+    if (e.isIntersecting) e.target.removeAttribute("data-ob-espera");
+  })
+);
+const seMueve = (el) => el.__obALaVista && !reducido();
+const viajeDeDatos = () => ({ duration: tiempo("--t-grafica", 560), easing: curva("--curva-morfo") });
+/** Mientras dura, la gráfica es una ventana: nada pasa por encima del eje ni se sale (data-mudando, en la hoja). */
+function alTerminarMudanza(el, viajes, limpiar) {
+  const turno = (el.__obMudanza = {});
+  el.setAttribute("data-mudando", "");
+  Promise.allSettled(viajes.map((v) => v?.finished)).then(() => {
+    limpiar?.();
+    if (el.__obMudanza === turno) el.removeAttribute("data-mudando");
+  });
+}
+const matrizDe = (m) => new DOMMatrixReadOnly(getComputedStyle(m).transform);
+/** Dónde se ve cada marca ahora mismo: donde se dibujó o, si va a mitad de camino, donde vaya. */
+function dondeVan(el, cajas, corrido) {
+  const van = new Map(cajas);
+  $$("[data-k]", el).forEach((m) => {
+    const c = cajas.get(m.getAttribute("data-k"));
+    const t = matrizDe(m);
+    if (c) van.set(m.getAttribute("data-k"), { x: c.x + t.e + (m.closest(".ob-grafica__plano") ? corrido : 0), y: c.y + t.f, w: c.w * t.a, h: c.h * t.d });
+  });
+  return van;
+}
+/** Lleva el dibujo de antes al nuevo. `viejo` y `nuevo` son lo que devolvió cada dibujo; `dibujar` pinta el nuevo. */
+function mudarDibujo(el, viejo, dibujar) {
+  const viaje = viajeDeDatos();
+  const planoViejo = $(".ob-grafica__plano", el);
+  const aMedias = el.hasAttribute("data-mudando");
+  const llevaba = aMedias ? matrizDe(planoViejo).e : 0;
+  const antes = aMedias ? dondeVan(el, viejo.cajas, llevaba) : viejo.cajas;
+  const niveles = $$(".ob-grafica__fondo [data-k]", el);
+  const nuevo = dibujar();
+  // Si el eje quedó más adentro, la ventana se abre hasta donde estaba: de ahí vienen las barras
+  $(".ob-grafica__ventana", el).style.setProperty("--ob-izq", `${Math.min(viejo.izq || 0, nuevo.izq || 0)}px`);
+  const plano = $(".ob-grafica__plano", el);
+  const comunes = [...nuevo.cajas].filter(([k]) => k[0] === "x" && antes.has(k));
+  const corridas = comunes.map(([k, c]) => antes.get(k).x - c.x).sort((a, b) => a - b);
+  const corrida = corridas[corridas.length >> 1] || 0;
+  const igual = (a, b) => Math.abs(a - b) < 1;
+  const viajes = [];
+  // Lo que ya no está queda en un grupo aparte, con sus colores, hasta que sale
+  const grupo = (marcas) => {
+    const g = doc.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.append(...marcas);
+    return g;
+  };
+  const siguen = new Set([...nuevo.cajas.keys()].filter((k) => k[0] === "x").map((k) => k.slice(2)));
+  const salen = grupo($$("[data-c]", planoViejo).filter((m) => !siguen.has(m.getAttribute("data-c"))));
+  const seFunden = (g, capa) => {
+    if (!g.childNodes.length) return;
+    capa.prepend(g);
+    viajes.push(animar(g, [{ opacity: 1 }, { opacity: 0 }], { duration: tiempo("--t-salida", 140), fill: "forwards" }));
+  };
+
+  const aUna = !nuevo.puntos && Math.abs(corrida) > 1 && [...nuevo.cajas].every(([k, c]) => {
+    const a = antes.get(k);
+    return !a || (igual(a.y, c.y) && ("nr".includes(k[0]) || (igual(a.x - c.x, corrida) && igual(a.w, c.w) && igual(a.h, c.h))));
+  });
+  // Lo que se apaga o se enciende lo hace en el camino, no de golpe
+  const apagados = new Set($$(".ob-grafica__grupo--tenue", planoViejo).map((g) => g.getAttribute("data-c")));
+  $$(".ob-grafica__grupo", plano).forEach((g) => {
+    const c = g.getAttribute("data-c");
+    const era = apagados.has(c);
+    if (antes.has(`x|${c}`) && era !== g.matches(".ob-grafica__grupo--tenue")) viajes.push(animar(g, [{ opacity: era ? 0.42 : 1, offset: 0 }], viaje));
+  });
+  if (aUna) {
+    salen.setAttribute("transform", `translate(${llevaba - corrida} 0)`);
+    plano.prepend(salen);
+    viajes.push(animar(plano, [{ transform: `translateX(${corrida}px)` }, { transform: "none" }], viaje));
+    return alTerminarMudanza(el, viajes, () => salen.remove());
+  }
+  // Cada marca por su cuenta: la que sigue se estira hasta su medida; la que llega crece desde la base
+  $$("[data-k]", el).forEach((m) => {
+    const clave = m.getAttribute("data-k");
+    const [letra, categoria] = clave.split("|");
+    const [a, c] = [antes.get(clave), nuevo.cajas.get(clave)];
+    if (a && igual(a.x, c.x) && igual(a.y, c.y) && igual(a.w, c.w) && igual(a.h, c.h)) return;
+    const llena = letra === "b" || letra === "p";
+    let de;
+    if (a) de = { transform: `translate(${a.x - c.x}px, ${a.y - c.y}px)${llena ? ` scale(${a.w / c.w}, ${a.h / c.h})` : ""}` };
+    else if (letra === "n") {
+      // Un nivel nuevo viene de donde estaría en el eje de antes; si ese eje era de otra medida, entra en su puesto
+      const dy = viejo.nivel(Number(categoria)) - nuevo.nivel(Number(categoria));
+      de = { transform: `translate(0, ${Math.abs(dy) < nuevo.cero ? dy : 0}px)`, opacity: 0 };
+    } else if (!llena || !antes.has(`x|${categoria}`)) de = { transform: `translate(${corrida}px, 0)`, opacity: 0 };
+    else de = { transform: nuevo.vertical ? "scale(0, 1)" : m.matches(".ob-grafica__barra--negativa") ? "scale(1, 0)" : `translate(0, ${c.h}px) scale(1, 0)` };
+    viajes.push(animar(m, [{ ...de, offset: 0 }], { ...viaje, delay: Math.min(Number(m.getAttribute("data-i")) || 0, 12) * 9, fill: "backwards" }));
+  });
+  const viejos = grupo(niveles.filter((n) => !nuevo.cajas.has(n.getAttribute("data-k"))));
+  seFunden(salen, plano);
+  seFunden(viejos, $(".ob-grafica__fondo", el) || plano);
+  alTerminarMudanza(el, viajes, () => [salen, viejos].forEach((g) => g.remove()));
+}
+/** Un reloj con la curva del sistema, para lo único que no se mueve con transform: el trazo de una línea. */
+function relojDe({ duration, easing }) {
+  const arrancar = (curvaDe) => {
+    const reloj = new Animation(new KeyframeEffect(null, null, { duration, easing: curvaDe }));
+    reloj.play();
+    return reloj;
+  };
+  try {
+    return arrancar(easing);
+  } catch {
+    return arrancar("ease-in-out"); // un navegador sin linear()
+  }
+}
+/** Una línea a mitad de camino entre dos: a lo largo de cada una, aunque tengan distinta cantidad de puntos. */
+function mezclarPuntos(de, a, p) {
+  const viejos = de.filter(Boolean);
+  const cuantos = a.filter(Boolean).length;
+  if (!viejos.length) return a;
+  let j = 0;
+  return a.map((punto) => {
+    if (!punto) return null;
+    const t = (j++ / Math.max(1, cuantos - 1)) * (viejos.length - 1);
+    const [v, w] = [viejos[Math.floor(t)], viejos[Math.ceil(t)]];
+    return punto.map((c, eje) => (v[eje] + (w[eje] - v[eje]) * (t % 1)) * (1 - p) + c * p);
+  });
+}
+/* ========================================================================================== */
+/* Gráficas: vida (tamaño, recorrido con ratón y teclado, cambio de datos, leyenda y tabla)      */
+/* ========================================================================================== */
+function vidaGrafica(el, tipo) {
+  const chica = tipo === "sparkline";
+  let d = leerDatos(el);
+  let dib = null;
+  let activo = null;
+  let [W, H] = [0, 0];
+  let vistos = null; // líneas: por dónde van los puntos ahora mismo
+
+  const dibujar = () => {
+    if (!H) el.style.height = `${(H = chica ? 28 : 180)}px`; // sin alto propio se le da uno: así dibujarse no lo cambia
+    dib = DIBUJOS_GRAFICA[tipo](d, W, H);
+    vistos = dib.puntos;
+    el.innerHTML =
+      (dib.fondo ? lienzo(W, H, dib.fondo, "ob-grafica__fondo") : "") +
+      `<div class="ob-grafica__ventana" style="--ob-izq:${dib.izq || 0}px">${lienzo(W, H, dib.plano, "ob-grafica__plano")}</div>` +
+      (dib.frente ? lienzo(W, H, dib.frente, "ob-grafica__frente") : "");
+    return dib;
+  };
+  const soltar = () => {
+    if (activo == null) return;
+    activo = null;
+    el.removeAttribute("data-activa");
+    $$("[data-i][data-activa]", el).forEach((m) => m.removeAttribute("data-activa"));
+    ocultarPista(true);
+  };
+  const activar = (i, hablar) => {
+    i = limitar(i, 0, d.n - 1);
+    if (i === activo || !d.n) return;
+    activo = i;
+    el.setAttribute("data-activa", "");
+    $$(".ob-grafica__grupo", el).forEach((m) => m.toggleAttribute("data-activa", Number(m.getAttribute("data-i")) === i));
+    dib.activar?.(i, el);
+    const filas = conTonos(d).map((s) => ({ serie: s.serie, nombre: s.nombre || "Valor", valor: s.valores[i] }));
+    if (d.apiladas) filas.push({ suma: true, nombre: "Total", valor: sumaEn(d, i) });
+    const falta = sumaEn(d, i, "previstos");
+    if (falta) filas.push({ serie: "neutra", hueca: true, nombre: d.previstoNombre, valor: falta });
+    const cabeza = `${d.eje ? `${d.eje} ` : ""}${d.etiquetas[i] ?? ""}`;
+    const p = dib.ancla?.(i); // las horizontales ya llevan el valor escrito: no hace falta pista
+    const pie = pieDe(el);
+    if (p) {
+      const r = el.getBoundingClientRect();
+      mostrarPista({ x: r.left + p.x, y: r.top + p.y }, htmlPista(d, cabeza, filas, pie), { inmediata: true, separacion: 12 });
+    }
+    if (hablar) decirPista(d, cabeza, filas, pie);
+  };
+  /** Qué se tocó: la barra o el punto bajo el dedo; en una pila, por fuera de los tramos, la pila entera. */
+  const tocar = (i, marca, y, desde) => {
+    const propias = d.series.map((_, k) => k).filter((k) => !d.series[k].comparacion && d.series[k].valores[i] != null);
+    if (!propias.length) return;
+    let k = marca ? Number(marca.getAttribute("data-s")) : d.apiladas && propias.length > 1 ? null : propias[0];
+    if (dib.puntos) {
+      const lejos = (s) => Math.abs(dib.puntos[s][i][1] - (y ?? dib.puntos[propias[0]][i][1]));
+      k = propias.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+      marca = $(`.ob-grafica__marcador[data-s="${k}"]`, el);
+    }
+    marca ||= $$(`.ob-grafica__barra[data-i="${i}"]`, el).sort((a, b) => b.getBBox().height - a.getBBox().height)[0];
+    tocarDato(el, { i, etiqueta: d.etiquetas[i] ?? "", serie: k == null ? null : d.series[k].nombre, valor: k == null ? sumaEn(d, i) : d.series[k].valores[i], elemento: desde || marca || el });
+  };
+
+  // La de una cifra solo se recorre si dice de qué día es cada punto, y eso puede llegar después, por código
+  let recorrida = false;
+  const recorrer = () => {
+    if (recorrida || (chica && !d.etiquetas.length)) return;
+    recorrida = true;
+    el.removeAttribute("aria-hidden");
+    const cual = (e) => {
+      const r = el.getBoundingClientRect();
+      const i = dib?.indice(e.clientX - r.left, e.clientY - r.top);
+      return i >= 0 && i < d.n ? i : null;
+    };
+    el.addEventListener("pointermove", (e) => {
+      const i = cual(e);
+      if (i == null) soltar();
+      else activar(i, false);
+    });
+    el.addEventListener("pointerleave", soltar);
+    el.addEventListener("blur", soltar);
+    el.addEventListener("click", (e) => {
+      const i = cual(e);
+      if (i == null) return;
+      activo = null; // al pulsar se esconde la pista: vuelve a salir
+      activar(i, false);
+      tocar(i, e.target.closest?.(".ob-grafica__barra"), e.clientY - el.getBoundingClientRect().top);
+    });
+    el.addEventListener("keydown", (e) => {
+      const [mas, menos] = dib?.vertical ? ["ArrowDown", "ArrowUp"] : ["ArrowRight", "ArrowLeft"];
+      const ir = { [mas]: (activo ?? -1) + 1, [menos]: (activo ?? d.n) - 1, Home: 0, End: d.n - 1 }[e.key];
+      if (activo != null && (e.key === "Escape" || e.key === "Enter")) {
+        e.preventDefault();
+        return e.key === "Enter" ? tocar(activo) : soltar();
+      }
+      if (ir == null) return;
+      e.preventDefault();
+      activar(ir, true);
+    });
+    // Se recorre con las flechas; el resumen lo da aria-label y los valores se dicen en voz alta
+    el.tabIndex = 0;
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-roledescription", "gráfica");
+  };
+  if (chica && !el.hasAttribute("role")) el.setAttribute("aria-hidden", "true");
+  recorrer();
+  if (!chica) leyendaDe(el, d);
+
+  const vida = {
+    datos: () => d,
+    tocar,
+    redibujar() {
+      el.setAttribute("data-ob-dibujada", "");
+      [W, H] = [el.clientWidth, el.clientHeight];
+      if (W) dibujar();
+    },
+    senalar: (i) => (i == null ? soltar() : activar(i)),
+    reproducir() {
+      el.removeAttribute("data-ob-dibujada");
+      if (W) dibujar(); // si aún no tiene tamaño, la dibuja el observador: medir aquí obligaría a acomodar la página
+    },
+    /** Los datos nuevos salen de los de antes; si llegan otros a mitad de camino, siguen desde lo que se ve. */
+    fijar(op) {
+      const [viejo, de] = [dib, vistos];
+      const habia = dib && d.series.some((s) => s.valores.some((v) => v != null));
+      soltar();
+      d = leerDatos(el, op);
+      recorrer();
+      if (!chica) leyendaDe(el, d);
+      if (el.__obTabla) return el.__obTabla.refrescar();
+      if (!habia) return vida.reproducir();
+      if (!W) return; // escondida: se dibuja cuando se vea
+      el.setAttribute("data-ob-dibujada", "");
+      if (!seMueve(el)) return void dibujar();
+      mudarDibujo(el, viejo, dibujar);
+      if (!de?.length || de.length !== dib.puntos?.length) return;
+      const { trazar, puntos } = dib;
+      const reloj = relojDe(viajeDeDatos());
+      const paso = () => {
+        if (dib.trazar !== trazar) return; // ya hay otro dibujo
+        const sigue = reloj.playState !== "finished";
+        vistos = sigue ? puntos.map((p, k) => mezclarPuntos(de[k], p, reloj.effect.getComputedTiming().progress ?? 1)) : puntos;
+        trazar(el, vistos);
+        if (sigue) requestAnimationFrame(paso);
+      };
+      paso();
+    },
+    /** Las barras o los puntos, para llevarlos a la tabla y traerlos de vuelta (ver `tumbar`). */
+    marcas(r = el.getBoundingClientRect()) {
+      if (dib.puntos) {
+        return dib.puntos.flatMap((pts, k) => {
+          const linea = $(`[data-linea="${k}"]`, el);
+          return pts.flatMap((p, i) => (p ? [{ clave: `${i}|${k}`, de: linea, x: r.left + p[0], y: r.top + p[1], angulo: 90, lejos: -3, largo: 6, grueso: 6 }] : []));
+        });
+      }
+      return $$(".ob-grafica__barra", el).flatMap((m) => {
+        const c = dib.cajas.get(m.getAttribute("data-k"));
+        if (!c) return []; // ya no está en los datos: se está yendo
+        const comun = { clave: `${m.getAttribute("data-i")}|${m.getAttribute("data-s")}${m.matches(".ob-grafica__barra--prevista") ? "|p" : ""}`, de: m };
+        if (dib.vertical) return { ...comun, ...acostada(r.left + c.x, r.left + c.x, r.top + c.y, c.w, c.h) };
+        const baja = m.matches(".ob-grafica__barra--negativa");
+        return { ...comun, x: r.left + c.x + c.w / 2, y: r.top + dib.cero, angulo: baja ? 180 : 0, lejos: baja ? c.y - dib.cero : dib.cero - c.y - c.h, largo: c.h, grueso: c.w };
+      });
+    },
+    /** Los rótulos del eje que se ven: su puesto y dónde quedan. */
+    rotulos(r = el.getBoundingClientRect()) {
+      const claves = clavesDe(d);
+      return d.etiquetas.flatMap((texto, i) => {
+        const c = dib.cajas.get(`x|${claves[i]}`);
+        return c ? [{ i, texto, x: r.left + c.x, y: r.top + c.y, alInicio: dib.vertical }] : [];
+      });
+    }
+  };
+  // El tamaño lo trae el aviso: preguntarlo aquí obligaría a acomodar la página una vez por gráfica
+  new ResizeObserver(([{ contentRect: r }]) => {
+    const [ancho, alto] = [Math.round(r.width), Math.round(r.height)];
+    if (ancho === W && alto === H) return;
+    [W, H] = [ancho, alto];
+    if (!W) return;
+    // Crece una sola vez, al estrenarse: cambiar de tamaño o volver a la pantalla no la repite
+    if (dib) el.setAttribute("data-ob-dibujada", "");
+    dibujar();
+  }).observe(el);
+  return vida;
+}
+/**
+ * Con dos series o más hay leyenda, salvo que los nombres vayan en la propia gráfica. Va encima; con
+ * data-leyenda="id" va en ese elemento (la cabecera de la tarjeta, por ejemplo) y con "no", en ninguna parte.
+ */
+function leyendaDe(el, d) {
+  const donde = el.getAttribute("data-leyenda");
+  const aparte = donde && donde !== "no" ? elemento(donde) : null;
+  const propia = el.previousElementSibling?.matches("[data-ob-leyenda-auto]") ? el.previousElementSibling : null;
+  const previsto = d.series.some((s) => s.previstos?.some(Boolean));
+  if ((d.series.length < 2 && !previsto) || d.directas || donde === "no") return aparte ? aparte.replaceChildren() : propia?.remove();
+  const linea = el.getAttribute("data-ob-grafica") === "lineas";
+  const caja = aparte || propia || crear("div", "ob-leyenda");
+  const html =
+    conTonos(d)
+      .map((s) => `<span class="ob-leyenda__elemento"><span class="ob-leyenda__muestra${linea ? " ob-leyenda__muestra--linea" : ""}"${tono(s)}></span>${escapar(s.nombre)}</span>`)
+      .join("") + (previsto ? `<span class="ob-leyenda__elemento"><span class="ob-leyenda__muestra ob-leyenda__muestra--hueca"></span>${escapar(d.previstoNombre)}</span>` : "");
+  if (caja.innerHTML !== html) caja.innerHTML = html;
+  if (aparte || propia) return;
+  caja.setAttribute("data-ob-leyenda-auto", "");
+  el.before(caja);
+}
+/* --- Anillo: el centro dice el total y, al pasar por un tramo, el suyo --------------------------- */
+function vidaAnillo(el) {
+  const at = (n) => el.getAttribute(`data-${n}`);
+  let segmentos = [];
+  let texto = {};
+  let activo = null;
+  const leer = (op = {}) => {
+    const valores = op.valores || nums(at("valores")) || [];
+    const etiquetas = op.etiquetas || (at("etiquetas") || "").split(",");
+    const series = op.series || (at("series") || "").split(",").map((s) => s.trim());
+    segmentos = op.segmentos || valores.map((v, i) => ({ valor: v, etiqueta: (etiquetas[i] || "").trim(), serie: series[i] || i + 1 }));
+    texto = { prefijo: op.prefijo ?? at("prefijo") ?? "", unidad: op.unidad ?? at("unidad") ?? "" };
+  };
+  const tam = Number(at("tamano")) || 120;
+  const grosor = Number(at("grosor")) || 12;
+  const r = (tam - grosor) / 2;
+  el.classList.add("ob-dona");
+  el.style.minWidth = el.style.minHeight = `${tam}px`;
+  el.tabIndex = 0;
+  el.setAttribute("role", "group");
+  el.setAttribute("aria-roledescription", "gráfica");
+  const suma = () => segmentos.reduce((s, x) => s + x.valor, 0);
+  const total = () => suma() || 1; // para repartir, nunca cero
+  const leyenda = () => (at("leyenda") ? elemento(at("leyenda")) : null);
+  const centro = (i) => {
+    const s = segmentos[i];
+    const [valor, etiqueta] = s
+      ? [`${formatear((s.valor / total()) * 100, 0)} %`, s.etiqueta]
+      : [at("centro") ?? textoValor(texto, suma()), at("centro-etiqueta") ?? "Total"];
+    $(".ob-dona__valor", el).textContent = valor;
+    $(".ob-dona__etiqueta", el).textContent = etiqueta;
+  };
+  const pintar = () => {
+    const aire = segmentos.length > 1 ? (2.5 / (2 * Math.PI * r)) * 100 : 0;
+    const circulo = (clase, extra) => `<circle class="${clase}" cx="${tam / 2}" cy="${tam / 2}" r="${r}" stroke-width="${grosor}" pathLength="100"${extra}/>`;
+    let acum = 0;
+    const arcos = segmentos.map((s, i) => {
+      const parte = (s.valor / total()) * 100;
+      const largo = s.valor ? Math.max(0.5, parte - aire) : 0;
+      const c = circulo("ob-dona__segmento", ` data-i="${i}" data-serie="${s.serie || i + 1}" style="--ob-i:${i}" stroke-dasharray="${largo.toFixed(2)} ${(100 - largo).toFixed(2)}" stroke-dashoffset="${(-acum - aire / 2).toFixed(2)}"`);
+      acum += parte;
+      return c;
+    });
+    el.innerHTML =
+      `<svg width="${tam}" height="${tam}" viewBox="0 0 ${tam} ${tam}" aria-hidden="true">${suma() ? arcos.join("") : circulo("ob-dona__carril", "")}</svg>` +
+      '<div class="ob-dona__centro"><span class="ob-dona__valor"></span><span class="ob-dona__etiqueta"></span></div>';
+    centro(null);
+  };
+  const activar = (i, hablar) => {
+    if (i === activo) return;
+    activo = i;
+    const marcar = (caja, partes) => {
+      caja?.toggleAttribute("data-activa", i != null);
+      partes.forEach((p, k) => p.toggleAttribute("data-activa", k === i));
+    };
+    marcar(el, $$(".ob-dona__segmento", el));
+    marcar(leyenda(), $$(".ob-leyenda__elemento", leyenda() || crear("i")));
+    centro(i);
+    const s = segmentos[i];
+    if (hablar && s) anunciar(`${s.etiqueta}: ${textoValor(texto, s.valor)}, ${formatear((s.valor / total()) * 100, 0)} %`);
+  };
+  const tocar = (i) => segmentos[i] && tocarDato(el, { i, etiqueta: segmentos[i].etiqueta, serie: null, valor: segmentos[i].valor, elemento: $$(".ob-dona__segmento", el)[i] });
+  const tramoDe = (e) => {
+    const i = e.target.closest?.(".ob-dona__segmento")?.getAttribute("data-i");
+    return i == null ? null : Number(i);
+  };
+  el.addEventListener("pointermove", (e) => activar(tramoDe(e)));
+  el.addEventListener("pointerleave", () => activar(null));
+  el.addEventListener("blur", () => activar(null));
+  el.addEventListener("click", (e) => {
+    activar(tramoDe(e));
+    tocar(tramoDe(e));
+  });
+  el.addEventListener("keydown", (e) => {
+    const n = segmentos.length;
+    if (e.key === "Enter" && activo != null) return tocar(activo);
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d || !n) return;
+    e.preventDefault();
+    activar(((activo ?? (d > 0 ? -1 : n)) + d + n) % n, true);
+  });
+  const caja = leyenda();
+  const filaDe = (e) => $$(".ob-leyenda__elemento", caja).indexOf(e.target.closest(".ob-leyenda__elemento"));
+  caja?.addEventListener("pointermove", (e) => activar(filaDe(e) < 0 ? null : filaDe(e)));
+  caja?.addEventListener("pointerleave", () => activar(null));
+  leer();
+  pintar();
+  return {
+    datos: () => ({ eje: "", etiquetas: segmentos.map((s) => s.etiqueta), series: [{ nombre: "Valor", valores: segmentos.map((s) => s.valor) }], ...texto, n: segmentos.length }),
+    reproducir: pintar,
+    fijar(op) {
+      leer(op);
+      pintar();
+    }
+  };
+}
+/* --- Mapa de calor: un solo tono; se recorre con las flechas ------------------------------------ */
+/*
+ * data-datos='{"filas":[…],"columnas":[…],"valores":[[…],…],"nombre":"…","unidad":"…","hoy":[fila, columna]}'
+ * Con data-margen, sus columnas caen en la misma vertical que las barras de la gráfica de arriba.
+ */
+function vidaCalor(el) {
+  let d = {};
+  let texto = {};
+  const nombreDeCelda = (i, j) => `${d.filas[i]}, ${d.columnas[j]}`;
+  const valorDe = (i, j) => (d.valores[i][j] == null ? "sin dato" : textoValor(texto, d.valores[i][j]));
+  const pintar = () => {
+    const todos = d.valores.flat().filter((v) => v != null);
+    const min = d.min ?? Math.min(0, ...todos);
+    const max = d.max ?? Math.max(...todos, 1);
+    const [f, c] = d.hoy || [];
+    el.style.setProperty("--columnas", d.columnas.length);
+    const margen = d.margen ?? el.getAttribute("data-margen");
+    if (margen) el.style.setProperty("--ob-margen", `${margen}px`);
+    el.innerHTML =
+      `<div role="row" class="ob-calor__renglon"><span role="columnheader"></span>${d.columnas.map((x, j) => `<span class="ob-calor__columna"${j === c ? " data-hoy" : ""} role="columnheader">${escapar(x)}</span>`).join("")}</div>` +
+      d.filas
+        .map(
+          (x, i) =>
+            `<div role="row" class="ob-calor__renglon"><span class="ob-calor__fila"${i === f ? " data-hoy" : ""} role="rowheader">${escapar(x)}</span>${d.valores[i]
+              .map((v, j) => {
+                const peso = v == null ? 0 : (v - min) / (max - min || 1);
+                return `<span class="ob-calor__celda" role="gridcell" tabindex="${i || j ? -1 : 0}" data-f="${i}" data-c="${j}" aria-label="${escapar(`${nombreDeCelda(i, j)}: ${valorDe(i, j)}`)}"${v == null ? " data-vacia" : ""}${i === f && j === c ? " data-hoy" : ""}${peso > 0.5 ? " data-fuerte" : ""} style="--ob-v:${peso.toFixed(3)}"></span>`;
+              })
+              .join("")}</div>`
+        )
+        .join("") +
+      (el.getAttribute("data-escala") === "no" ? "" : `<div class="ob-calor-escala" aria-hidden="true">${formatear(min)}<span class="ob-calor-escala__barra"></span>${escapar(textoValor(texto, max))}</div>`);
+  };
+  const leer = (op) => {
+    d = { ...(el.getAttribute("data-datos") ? JSON.parse(el.getAttribute("data-datos")) : {}), ...op };
+    texto = { prefijo: d.prefijo || "", unidad: d.unidad || "" };
+    return !!d.valores; // por código, los datos llegan justo después
+  };
+  /** Otras columnas: una cinta con lo de antes y lo de ahora se corre por detrás de los nombres de las filas. */
+  const correr = (columnas) => {
+    const puestos = new Set(d.columnas.length === columnas.length ? d.columnas.flatMap((c, j) => (columnas.includes(c) ? [columnas.indexOf(c) - j] : [])) : []);
+    const [puesto] = puestos;
+    if (puestos.size !== 1 || !puesto) return pintar();
+    const [primera, segunda] = $$(".ob-calor__columna", el);
+    const [ancho, alto, borde] = [el.clientWidth, el.clientHeight, primera.offsetLeft];
+    const corrida = (segunda.offsetLeft - borde) * puesto;
+    const copia = (x) => {
+      const c = el.cloneNode(true);
+      ["id", "role", "tabindex", "data-ob-grafica", "data-mudando", "aria-label"].forEach((a) => c.removeAttribute(a));
+      c.style.cssText += `;position:absolute;top:0;left:${x - borde}px;width:${ancho}px;height:${alto}px`;
+      return c;
+    };
+    const enCurso = $(".ob-grafica__cinta", el);
+    const llevaba = enCurso ? matrizDe(enCurso.firstElementChild).e : 0;
+    enCurso?.remove();
+    const vieja = copia(-corrida);
+    // Las columnas que siguen las pone la copia nueva: dibujados dos veces, sus nombres se verían gruesos
+    $$(".ob-calor__renglon", vieja).forEach((r) => columnas.forEach((c, j) => d.columnas.includes(c) && (r.children[j + 1].style.visibility = "hidden")));
+    const hastaAqui = $(".ob-calor-escala", el)?.offsetTop ?? alto;
+    pintar();
+    const cinta = crear("div", "ob-grafica__cinta");
+    cinta.style.cssText = `left:${borde}px;height:${hastaAqui}px`;
+    cinta.inert = true;
+    const dentro = crear("div");
+    dentro.append(vieja, copia(0));
+    cinta.append(dentro);
+    el.append(cinta);
+    alTerminarMudanza(el, [animar(dentro, [{ transform: `translateX(${corrida + llevaba}px)` }, { transform: "none" }], viajeDeDatos())], () => cinta.remove());
+  };
+  const celdaDe = (e) => e.target.closest?.(".ob-calor__celda");
+  const puestoDe = (c) => [Number(c.getAttribute("data-f")), Number(c.getAttribute("data-c"))];
+  /** Al señalar una celda se encienden también su fila y su columna: se lee el cruce sin contar. */
+  let encendida = null;
+  const mostrar = (c) => {
+    if (c === encendida) return;
+    encendida = c;
+    $$("[data-activa]", el).forEach((x) => x.removeAttribute("data-activa"));
+    if (!c) return ocultarPista(true);
+    const [i, j] = puestoDe(c);
+    $$(".ob-calor__fila", el)[i].setAttribute("data-activa", "");
+    $$(".ob-calor__columna", el)[j].setAttribute("data-activa", "");
+    mostrarPista(c, htmlPista(texto, nombreDeCelda(i, j), [{ valor: d.valores[i][j] }], pieDe(el)), { inmediata: true });
+  };
+  const tocar = (c) => {
+    const [i, j] = puestoDe(c);
+    if (d.valores[i][j] != null) tocarDato(el, { i: j, etiqueta: d.columnas[j], serie: d.filas[i], valor: d.valores[i][j], elemento: c });
+  };
+  el.classList.add("ob-calor");
+  el.setAttribute("role", "grid");
+  el.addEventListener("pointermove", (e) => mostrar(celdaDe(e) || null));
+  el.addEventListener("pointerleave", () => mostrar(null));
+  el.addEventListener("focusin", (e) => conFocoVisible(e.target) && mostrar(celdaDe(e)));
+  el.addEventListener("focusout", () => mostrar(null));
+  el.addEventListener("click", (e) => {
+    const c = celdaDe(e);
+    if (!c) return;
+    encendida = null; // al pulsar se esconde la pista: vuelve a salir
+    mostrar(c);
+    tocar(c);
+  });
+  el.addEventListener("keydown", (e) => {
+    const c = celdaDe(e);
+    if (c && e.key === "Enter") return tocar(c);
+    const paso = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Home: [0, -99], End: [0, 99] }[e.key];
+    if (!c || !paso) return;
+    e.preventDefault();
+    const [i, j] = puestoDe(c);
+    const destino = $(`[data-f="${limitar(i + paso[0], 0, d.filas.length - 1)}"][data-c="${limitar(j + paso[1], 0, d.columnas.length - 1)}"]`, el);
+    c.tabIndex = -1;
+    destino.tabIndex = 0;
+    enfocar(destino);
+  });
+  if (leer()) pintar();
+  return {
+    datos: () => ({ eje: d.eje || "", etiquetas: d.columnas, series: d.filas.map((f, i) => ({ nombre: f, valores: d.valores[i] })), ...texto, n: d.columnas.length }),
+    reproducir: pintar,
+    fijar(op) {
+      const columnas = d.columnas;
+      if (!leer(op)) return;
+      if (el.__obTabla) return el.__obTabla.refrescar();
+      if (columnas && seMueve(el)) correr(columnas);
+      else pintar();
+    }
+  };
+}
+/* --- Meta: lo que va contra lo prometido ------------------------------------------------------ */
+/*
+ * data-datos='{"unidad":"u","elementos":[{"nombre":"Bogotá","valor":8420,"meta":8000,"previsto":600}, …]}'
+ * Todas las filas comparten la escala: la meta es una sola raya y lo que la pasa, se ve cuánto la pasa.
+ * `previsto` es la parte del valor que falta por pasar; va hueca, igual que en las barras.
+ */
+function vidaMeta(el) {
+  let d = { elementos: [] };
+  let texto = {};
+  let activo = null;
+  let puestos = new Map(); // nombre → su puesto y sus anchos, en %
+  const filas = () => $$(".ob-meta__fila", el);
+  const pintar = () => {
+    const veces = Math.max(1, ...d.elementos.filter((x) => x.meta).map((x) => x.valor / x.meta)) * 1.04;
+    const ancho = (v, meta) => (meta ? (v / meta / veces) * 100 : 0); // sin meta no hay contra qué medir
+    puestos = new Map(d.elementos.map((x, i) => [x.nombre, { i, hecho: ancho(x.valor - (x.previsto || 0), x.meta), previsto: ancho(x.previsto || 0, x.meta) }]));
+    const barra = (clase, w) => (w > 0 ? `<span class="ob-meta__barra${clase}" style="width:${w.toFixed(2)}%"></span>` : "");
+    el.style.setProperty("--ob-raya", `${(100 / veces).toFixed(2)}%`);
+    el.innerHTML =
+      `<span class="ob-meta__raya" aria-hidden="true"><span class="ob-meta__titulo">${escapar(d.nombre || "Meta")}</span></span>` +
+      d.elementos
+        .map((x, i) => {
+          const { hecho, previsto } = puestos.get(x.nombre);
+          return (
+            `<div class="ob-meta__fila" data-i="${i}" style="--ob-i:${i}"><span class="ob-meta__nombre">${escapar(x.nombre)}</span>` +
+            `<span class="ob-meta__pista" role="meter" aria-label="${escapar(x.nombre)}" aria-valuemin="0" aria-valuemax="${x.meta}" aria-valuenow="${x.valor}" aria-valuetext="${escapar(`${textoValor(texto, x.valor)} de ${textoValor(texto, x.meta)}`)}">` +
+            `${barra("", hecho)}${barra(" ob-meta__barra--prevista", previsto)}</span>` +
+            `<span class="ob-meta__valor"${x.meta && x.valor >= x.meta ? " data-cumple" : ""}>${x.meta ? `${formatear((x.valor / x.meta) * 100, 0)} %` : "—"}</span></div>`
+          );
+        })
+        .join("");
+  };
+  const leer = (op) => {
+    d = { ...(el.getAttribute("data-datos") ? JSON.parse(el.getAttribute("data-datos")) : d), ...op };
+    texto = { prefijo: d.prefijo || "", unidad: d.unidad || "" };
+  };
+  /** Cada fila va a su puesto nuevo y su barra se estira hasta lo que mide ahora. */
+  const mudar = () => {
+    const antes = puestos;
+    const alto = filas()[0].offsetHeight;
+    const largo = $(".ob-meta__pista", el).clientWidth / 100;
+    pintar();
+    const viaje = viajeDeDatos();
+    const viajes = [];
+    const ir = (m, transform, i) => viajes.push(animar(m, [{ transform, offset: 0 }], { ...viaje, delay: Math.min(i, 12) * 9, fill: "backwards" }));
+    filas().forEach((f, i) => {
+      const [a, b] = [antes.get(d.elementos[i].nombre), puestos.get(d.elementos[i].nombre)];
+      if (!a) return;
+      if (a.i !== i) ir(f, `translateY(${(a.i - i) * alto}px)`, i);
+      const [hecha, prevista] = [$(".ob-meta__barra:not(.ob-meta__barra--prevista)", f), $(".ob-meta__barra--prevista", f)];
+      if (hecha && Math.abs(a.hecho - b.hecho) > 0.2) ir(hecha, `scaleX(${a.hecho / b.hecho})`, i);
+      if (prevista && Math.abs(a.hecho - b.hecho) + Math.abs(a.previsto - b.previsto) > 0.2) ir(prevista, `translateX(${(a.hecho - b.hecho) * largo}px) scaleX(${a.previsto / b.previsto})`, i);
+    });
+    alTerminarMudanza(el, viajes);
+  };
+  const activar = (i, hablar) => {
+    if (i === activo) return;
+    activo = i;
+    el.toggleAttribute("data-activa", i != null);
+    filas().forEach((f, k) => f.toggleAttribute("data-activa", k === i));
+    const x = d.elementos[i];
+    if (!x) return ocultarPista(true);
+    const dice = [{ serie: null, nombre: d.valorNombre || "Va", valor: x.valor }, { serie: "neutra", nombre: d.nombre || "Meta", valor: x.meta }];
+    if (x.previsto) dice.splice(1, 0, { serie: "neutra", hueca: true, nombre: d.previstoNombre || "Previsto", valor: x.previsto });
+    mostrarPista($(".ob-meta__pista", filas()[i]), htmlPista(texto, x.nombre, dice, pieDe(el)), { inmediata: true });
+    if (hablar) decirPista(texto, x.nombre, dice, pieDe(el));
+  };
+  const filaDe = (e) => {
+    const i = e.target.closest?.(".ob-meta__fila")?.getAttribute("data-i");
+    return i == null ? null : Number(i);
+  };
+  const tocar = (i) => tocarDato(el, { i, etiqueta: d.elementos[i].nombre, serie: null, valor: d.elementos[i].valor, elemento: $(".ob-meta__barra", filas()[i]) || filas()[i] });
+  el.classList.add("ob-meta");
+  el.tabIndex = 0;
+  el.setAttribute("role", "group");
+  el.setAttribute("aria-roledescription", "gráfica");
+  el.addEventListener("pointermove", (e) => activar(filaDe(e)));
+  el.addEventListener("pointerleave", () => activar(null));
+  el.addEventListener("blur", () => activar(null));
+  el.addEventListener("click", (e) => {
+    const i = filaDe(e);
+    if (i == null) return;
+    activo = null; // al pulsar se esconde la pista: vuelve a salir
+    activar(i);
+    tocar(i);
+  });
+  el.addEventListener("keydown", (e) => {
+    const n = d.elementos.length;
+    if (activo != null && (e.key === "Escape" || e.key === "Enter")) return e.preventDefault(), e.key === "Enter" ? tocar(activo) : activar(null);
+    const ir = { ArrowDown: (activo ?? -1) + 1, ArrowUp: (activo ?? n) - 1, Home: 0, End: n - 1 }[e.key];
+    if (ir == null || !n) return;
+    e.preventDefault();
+    activar(limitar(ir, 0, n - 1), true);
+  });
+  leer();
+  pintar();
+  return {
+    datos: () => ({ eje: d.eje || "", etiquetas: d.elementos.map((x) => x.nombre), series: [{ nombre: d.valorNombre || "Va", valores: d.elementos.map((x) => x.valor), previstos: d.elementos.map((x) => x.previsto || 0) }, { nombre: d.nombre || "Meta", serie: "neutra", valores: d.elementos.map((x) => x.meta) }], ...texto, n: d.elementos.length }),
+    reproducir: pintar,
+    marcas: () =>
+      $$(".ob-meta__barra", el).map((m) => {
+        const [r, i] = [m.getBoundingClientRect(), m.closest("[data-i]").getAttribute("data-i")];
+        return { clave: `${i}|0${m.matches(".ob-meta__barra--prevista") ? "|p" : ""}`, de: m, ...acostada(m.parentNode.getBoundingClientRect().left, r.left, r.top, r.width, r.height) };
+      }),
+    rotulos: () =>
+      $$(".ob-meta__nombre", el).map((m, i) => {
+        const r = m.getBoundingClientRect();
+        return { i, texto: m.textContent, x: r.left, y: r.top + r.height / 2, alInicio: true };
+      }),
+    fijar(op) {
+      const habia = d.elementos.length;
+      activar(null);
+      leer(op);
+      if (el.__obTabla) return el.__obTabla.refrescar();
+      if (!habia) return pintar();
+      el.setAttribute("data-ob-dibujada", "");
+      if (seMueve(el)) mudar();
+      else pintar();
+    }
+  };
+}
+const VIDAS = { barras: vidaGrafica, lineas: vidaGrafica, sparkline: vidaGrafica, anillo: vidaAnillo, calor: vidaCalor, meta: vidaMeta };
+function iniciarGrafica(el) {
+  const tipo = el.getAttribute("data-ob-grafica");
+  // La clase da el color y el tamaño: si falta, se pone sola
+  if (!el.matches(".ob-grafica, .ob-sparkline, .ob-dona")) el.classList.add({ sparkline: "ob-sparkline", anillo: "ob-dona" }[tipo] || "ob-grafica");
+  el.setAttribute("data-ob-espera", "");
+  el.__obGrafica = VIDAS[tipo]?.(el, tipo);
+  ojoGraficas.observe(el);
+  pasarTurno(el, () => {
+    if (!el.hasAttribute("data-ob-espera")) return;
+    el.setAttribute("data-ob-dibujada", "");
+    el.removeAttribute("data-ob-espera");
+  });
+}
+/** Obsidiana.graficas.barras(el, { valores, etiquetas, … }): dibuja, o lleva los datos nuevos a su sitio. */
+O.graficas = Object.fromEntries(
+  Object.keys(VIDAS).map((tipo) => [
+    tipo,
+    (cual, op = {}) => {
+      const el = elemento(cual);
+      if (!el) return;
+      if (!el.__obGrafica) {
+        el.setAttribute("data-ob-grafica", tipo);
+        iniciar(el);
+      }
+      if (Object.keys(op).length) el.__obGrafica.fijar(op);
+    }
+  ])
+);
+O.graficas.reproducir = (cual) => elemento(cual)?.__obGrafica?.reproducir();
+/** Obsidiana.graficas.tabla(el): la acuesta en su tabla o la levanta. Las dos veces avisa con «ob:tabla». */
+O.graficas.tabla = (cual) => cambiarVista(elemento(cual));
+/** Marca un punto como si el cursor estuviera encima; sin índice, lo suelta. */
+O.graficas.senalar = (cual, i) => elemento(cual)?.__obGrafica?.senalar?.(i);
+/* ========================================================================================== */
+/* La gráfica se acuesta y queda en su tabla                                                     */
+/* ========================================================================================== */
+/*
+ * Toda gráfica tiene su tabla: <button data-ob-ver-tabla="id-de-la-grafica">. Cada columna cae girando
+ * sobre su base, como un dominó, y queda acostada en su fila con el número al lado; los rótulos del eje
+ * pasan a la primera columna. De vuelta, se levanta: se ve que es el mismo dato. Una pila cae entera, así
+ * que sus tramos quedan en el orden de las columnas. Lo que no tiene barras (el anillo, el calor) se funde.
+ * La tabla ocupa justo el sitio de la gráfica y reparte el alto entre sus filas.
+ *
+ * Cada cambio emite "ob:tabla" con { abierta }: su botón, y quien quiera, sabe qué se está viendo.
+ */
+function htmlTablaDe(d, lleva) {
+  const unidad = unidadDe(d);
+  const conUnidad = (nombre) => (unidad && normalizar(nombre) !== normalizar(unidad) ? `${nombre}, ${unidad}` : nombre);
+  const tope = Math.max(1, ...d.series.flatMap((s) => s.valores.map((v) => Math.abs(v || 0))));
+  // Apiladas, el total es una columna más. La unidad se dice una sola vez: en él, o en la primera serie
+  const conTotal = d.apiladas && d.series.length > 1;
+  const titulo = (texto) => `<th scope="col" data-alineacion="derecha">${escapar(texto)}</th>`;
+  const carril = (dentro = "") => `<td class="ob-grafica-tabla__carril" aria-hidden="true">${dentro}</td>`;
+  const celda = (s, k, i) => {
+    const v = s.valores[i];
+    const falta = Math.min(Math.abs(v || 0), s.previstos?.[i] || 0);
+    const tramo = (cuanto, clave, clase = "") => (cuanto > 0 ? `<i class="ob-celda-barra${clase}"${tono(s)} data-clave="${clave}" style="width:${((cuanto / tope) * 100).toFixed(1)}%"></i>` : "");
+    return `<td data-alineacion="derecha">${v == null ? VACIO : formatear(v)}</td>${carril(tramo(Math.abs(v || 0) - falta, `${i}|${k}`) + tramo(falta, `${i}|${k}|p`, " ob-celda-barra--prevista"))}`;
+  };
+  const fila = (_, i) => {
+    const nombre = `<span data-rotulo="${i}">${escapar(d.etiquetas[i] ?? i + 1)}</span>`;
+    return (
+      `<tr data-i="${i}"${lleva ? " data-fila data-abrible" : ""}${i === d.hoy ? " data-hoy" : ""}${apagada(d, i) ? " data-tenue" : ""}><td>${lleva ? `<button type="button">${nombre}</button>` : nombre}</td>` +
+      conTonos(d).map((s, k) => celda(s, k, i)).join("") +
+      (conTotal ? `<td class="ob-grafica-tabla__total" data-alineacion="derecha">${formatear(sumaEn(d, i))}</td>` : "") +
+      "</tr>"
+    );
+  };
+  return (
+    `<table class="ob-tabla ob-tabla--auto" style="--ob-filas:${d.n}"><thead><tr><th scope="col">${escapar(d.eje) || '<span class="ob-solo-lector">Categoría</span>'}</th>` +
+    `${d.series.map((s, k) => titulo(conTotal || k ? s.nombre : conUnidad(s.nombre || "Valor")) + carril()).join("")}${conTotal ? titulo(conUnidad("Total")) : ""}</tr></thead>` +
+    `<tbody>${Array.from({ length: d.n }, fila).join("")}</tbody></table>`
+  );
+}
+/** Una barra acostada: nace en `base` y apunta a la derecha. */
+const acostada = (base, x, y, w, h) => ({ x: base, y: y + h / 2, angulo: 90, lejos: x - base, largo: w, grueso: h });
+/**
+ * Una barra a mitad de camino (t de 0 a 1). Al acostarse primero cae y, ya caída, se separa de su pila;
+ * al levantarse, la misma película al revés: se junta y sube.
+ */
+function enCamino(de, a, t, sube) {
+  const suave = (desde, hasta) => {
+    const p = limitar(((sube ? 1 - t : t) - desde) / (hasta - desde), 0, 1);
+    const s = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+    return sube ? 1 - s : s;
+  };
+  const [cae, viaja, separa] = [suave(0, 0.78), suave(0.04, 0.92), suave(0.3, 1)];
+  const entre = (campo, p) => de[campo] + (a[campo] - de[campo]) * p;
+  return { x: entre("x", viaja), y: entre("y", viaja), angulo: entre("angulo", cae), grueso: entre("grueso", separa), lejos: entre("lejos", separa), largo: entre("largo", separa) };
+}
+const CUADROS_CAIDA = 16;
+/**
+ * Lleva una barra de una vista a la otra girando sobre su base (x, y). `lejos` es lo que hay entre la base
+ * y ella: los tramos de una pila comparten base y por eso caen como una sola pieza. La cara mide lo más
+ * grande de las dos puntas: siempre se achica, porque una capa pequeña estirada se ve borrosa.
+ */
+function tumbar(de, a, sube, op) {
+  const { color, borde, opacidad } = de;
+  const [w, h] = [Math.max(de.grueso, a.grueso), Math.max(de.largo, a.largo)];
+  const cara = crear("i", "ob-viajero");
+  cara.style.cssText = `left:${-w / 2}px;top:${-h}px;width:${w}px;height:${h}px;transform-origin:50% 100%;--ob-radio:2px 2px 0 0;--ob-de:${color};opacity:${opacidad}${borde ? `;box-shadow:inset 0 0 0 1.5px ${borde}` : ""}`;
+  const cuadros = Array.from({ length: CUADROS_CAIDA + 1 }, (_, i) => {
+    const m = enCamino(de, a, i / CUADROS_CAIDA, sube);
+    return { transform: `translate(${m.x}px, ${m.y}px) rotate(${m.angulo}deg) translateY(${-m.lejos}px) scale(${m.grueso / w}, ${m.largo / h})` };
+  });
+  const viaje = animar(cara, cuadros, { ...op, fill: "both" });
+  return { cara, viaje, pintura: { color, borde, opacidad }, ahora: () => enCamino(de, a, viaje?.effect.getComputedTiming().progress ?? 1, sube) };
+}
+/** Lo que se va deja una copia quieta que se funde: nada desaparece de golpe. */
+function fundirCopia(vista) {
+  const sitio = `left:${vista.offsetLeft}px;top:${vista.offsetTop}px;width:${vista.offsetWidth}px;height:${vista.offsetHeight}px`;
+  const copia = vista.cloneNode(true);
+  ["id", "data-ob-grafica", "tabindex"].forEach((a) => copia.removeAttribute(a));
+  copia.setAttribute("data-ob-dibujada", ""); // la copia no vuelve a entrar
+  copia.setAttribute("data-copia", ""); // sin barras ni rótulos: esos van volando
+  copia.inert = true;
+  copia.style.cssText += `;position:absolute;z-index:1;margin:0;${sitio}`;
+  // Lo que todavía no había entrado no se enseña ahora solo para borrarlo
+  const [suyos, copias] = [vista, copia].map((x) => $$("table, .ob-grafica__fondo, .ob-grafica__frente, .ob-grafica__linea, .ob-grafica__area, .ob-grafica__punto--final, .ob-meta__raya, .ob-meta__valor", x));
+  suyos.forEach((m, i) => (copias[i].style.opacity = getComputedStyle(m).opacity));
+  vista.after(copia);
+  const fin = () => copia.remove();
+  const viaje = animar(copia, [{ opacity: 1 }, { opacity: 0 }], { duration: tiempo("--t-salida", 140), fill: "forwards" });
+  viaje ? viaje.finished.then(fin, fin) : fin();
+}
+const MAX_VUELO = 80; // con más barras el ojo no sigue ninguna: el cambio es un fundido
+function cambiarVista(el) {
+  const g = el.__obGrafica;
+  const quieta = reducido();
+  const leyenda = el.previousElementSibling?.matches("[data-ob-leyenda-auto]") ? el.previousElementSibling : null;
+  const deTabla = (caja) => {
+    const aire = parseFloat(getComputedStyle($(".ob-grafica-tabla__carril", caja)).paddingLeft);
+    return {
+      marcas: $$("tbody tr", caja).flatMap((fila) => {
+        const base = $(".ob-grafica-tabla__carril", fila).getBoundingClientRect().left + aire;
+        return $$(".ob-celda-barra", fila).map((m) => {
+          const r = m.getBoundingClientRect();
+          return { clave: m.getAttribute("data-clave"), de: m, ...acostada(base, r.left, r.top, r.width, r.height) };
+        });
+      }),
+      rotulos: $$("[data-rotulo]", caja).map((t) => {
+        const r = t.getBoundingClientRect();
+        return { i: Number(t.getAttribute("data-rotulo")), texto: t.textContent, x: r.left, y: r.top + r.height / 2, alInicio: true };
+      })
+    };
+  };
+  const mirar = () => (el.__obTabla ? deTabla(el.__obTabla.caja) : { marcas: g.marcas?.() || [], rotulos: g.rotulos?.() || [] });
+
+  /* 1. Medir lo que se ve. Si algo iba por el aire, sale desde donde va */
+  const vista = el.__obTabla?.caja || el;
+  const r0 = vista.getBoundingClientRect();
+  const alto = Math.round(r0.bottom - (el.__obTabla ? r0 : (leyenda || el).getBoundingClientRect()).top);
+  const antes = quieta ? { marcas: [], rotulos: [] } : mirar();
+  const pintura = (m) => {
+    const cs = getComputedStyle(m);
+    const color = m.matches("[data-linea]") ? cs.stroke : m.matches("path") ? cs.fill : cs.backgroundColor;
+    return { color, borde: /--prevista/.test(m.getAttribute("class")) && cs.getPropertyValue("--ob-tono"), opacidad: getComputedStyle(m.closest(".ob-grafica__grupo") || m).opacity };
+  };
+  const salen = new Map(antes.marcas.map((m) => [m.clave, { ...m, ...pintura(m.de) }]));
+  const vuelo = el.__obVuelo;
+  vuelo?.barras.forEach((b) => salen.set(b.clave, { ...b.ahora(), ...b.pintura }));
+  const iban = new Map(vuelo?.nombres.map((t) => [t.i, getComputedStyle(t.cara).transform])); // y los nombres también
+  vuelo?.terminar();
+
+  /* 2. Cambiar una vista por la otra */
+  if (!quieta) fundirCopia(vista);
+  if (el.__obTabla) {
+    vista.remove();
+    el.__obTabla = null;
+    el.hidden = false;
+    if (leyenda) leyenda.hidden = false;
+    el.setAttribute("data-ob-dibujada", "");
+    (g.redibujar || g.reproducir)();
+  } else {
+    const caja = crear("div", "ob-grafica-tabla");
+    const llenar = () => (caja.innerHTML = htmlTablaDe(g.datos(), g.tocar && el.hasAttribute("data-ob-lleva")));
+    caja.style.height = `${alto}px`;
+    if (el.getAttribute("aria-label")) caja.setAttribute("aria-label", el.getAttribute("aria-label"));
+    caja.setAttribute("role", "group");
+    llenar();
+    // Tocar una fila es tocar su dato
+    caja.addEventListener("click", (e) => {
+      const f = e.target.closest("tr[data-fila]");
+      if (f) g.tocar(Number(f.getAttribute("data-i")), null, null, $(".ob-celda-barra", f) || f);
+    });
+    el.after(caja);
+    el.hidden = true;
+    if (leyenda) leyenda.hidden = true;
+    el.__obTabla = { caja, refrescar: llenar };
+    if (caja.scrollHeight > caja.clientHeight + 1) {
+      caja.setAttribute("data-desplaza", "");
+      caja.tabIndex = 0; // se desplaza con las flechas
+      if (g.datos().hoy != null) caja.scrollTop = caja.scrollHeight; // lo último es lo que importa
+    }
+  }
+  emitir(el, "tabla", { abierta: !!el.__obTabla });
+  if (quieta) return;
+
+  /* 3. Medir a dónde va cada cosa y soltarlas todas a la vez */
+  const sube = !el.__obTabla;
+  const destino = sube ? el : el.__obTabla.caja;
+  const marco = destino.getBoundingClientRect();
+  const ahora = mirar();
+  const llegan = ahora.marcas.filter((m) => salen.has(m.clave) && m.largo && m.y > marco.top && m.y < marco.bottom + 1);
+  const entrar = (m, delay, duration) => animar(m, [{ opacity: 0 }, { opacity: 1 }], { duration, delay, fill: "backwards" });
+  if (!llegan.length || llegan.length > MAX_VUELO) return void entrar(destino, 0, tiempo("--t-vista", 240));
+  // Caen de la primera a la última; de vuelta se levantan al revés, y así ninguna atropella a otra
+  const ultima = Math.max(...llegan.map((m) => parseInt(m.clave, 10)));
+  const op = (i) => ({ duration: tiempo("--t-grafica", 560), delay: Math.min(sube ? ultima - i : i, 12) * 18 });
+  const barras = llegan.map((m) => ({ clave: m.clave, ...tumbar(salen.get(m.clave), m, sube, op(parseInt(m.clave, 10))) }));
+  const puesto = ({ x, y, alInicio }) => `translate(${x}px, ${y}px) translate(${alInicio ? "0" : "-50%"}, -50%)`;
+  const desde = new Map(antes.rotulos.map((t) => [t.i, t]));
+  const nombres = ahora.rotulos.filter((t) => desde.has(t.i)).map((t) => {
+    const cara = crear("span", "ob-viajero-texto", escapar(t.texto));
+    return { i: t.i, cara, viaje: animar(cara, [{ transform: iban.get(t.i) || puesto(desde.get(t.i)) }, { transform: puesto(t) }], { ...op(t.i), easing: curva("--curva-media"), fill: "both" }) };
+  });
+  const aire = crear("div", "ob-grafica__aire");
+  aire.setAttribute("aria-hidden", "true");
+  aire.append(...barras.map((b) => b.cara), ...nombres.map((t) => t.cara));
+  doc.body.appendChild(aire);
+  destino.setAttribute("data-llegando", "");
+  // El resto (los números y sus renglones, o la rejilla) entra cuando ya van llegando
+  if (sube) [leyenda, ...$$(".ob-grafica__fondo, .ob-grafica__frente, .ob-grafica__linea, .ob-grafica__area, .ob-grafica__punto--final, .ob-meta__raya, .ob-meta__valor", el)].forEach((m) => m && entrar(m, 260, 260));
+  else entrar($("table", destino), 400, 260);
+  const terminar = () => {
+    if (el.__obVuelo?.barras !== barras) return;
+    el.__obVuelo = null;
+    aire.remove();
+    destino.removeAttribute("data-llegando");
+  };
+  el.__obVuelo = { barras, nombres, terminar };
+  Promise.allSettled([...barras, ...nombres].map((b) => b.viaje?.finished)).then(terminar);
+}
+/* ========================================================================================== */
+/* Árbol                                                                                         */
+/* ========================================================================================== */
+function iniciarArbol(arbol) {
+  arbol.setAttribute("role", "tree");
+  const nodos = () => $$('[role="treeitem"]', arbol);
+  const visibles = () => nodos().filter((n) => !n.parentElement.closest('[role="treeitem"][aria-expanded="false"]'));
+  const padreDe = (n) => n.parentElement.closest('[role="treeitem"]');
+  const grupoDe = (n) => $(':scope > [role="group"]', n);
+  const filaDe = (n) => $(":scope > .ob-arbol__fila", n);
+  const textoDe = (n) => $(".ob-arbol__texto", n)?.textContent.trim() || "";
+  const abierto = (n) => n.getAttribute("aria-expanded") === "true";
+  const elegido = () => $('[role="treeitem"][aria-selected="true"]', arbol);
+
+  /* Lo elegido es una pieza que sobresale y se muda de fila en fila. Vive dentro de la fila: si arriba se
+     abre una rama, baja con ella */
+  const marca = crear("span", "ob-material ob-arbol__marca");
+  marca.setAttribute("aria-hidden", "true");
+  const marcar = (n) => {
+    const fila = n && filaDe(n);
+    if (!fila || marca.parentNode === fila) return;
+    const alaVista = marca.isConnected && visible(marca) && !marca.closest('[aria-expanded="false"] > [role="group"]');
+    const a = alaVista && !reducido() ? marca.getBoundingClientRect() : null;
+    fila.prepend(marca);
+    if (!a) return;
+    const b = marca.getBoundingClientRect();
+    const cuadros = Array.from({ length: 15 }, (_, i) => {
+      const [y, alto] = recorrido(a.top, a.height, b.top, b.height, i / 14);
+      return { translate: `0 ${y - b.top}px`, height: `${alto}px` };
+    });
+    animar(marca, cuadros, { duration: tiempo("--t-resorte", 340), easing: "linear" });
+  };
+
+  const preparar = () => {
+    nodos().forEach((n) => {
+      let nivel = 0;
+      for (let p = padreDe(n); p; p = padreDe(p)) nivel++;
+      n.setAttribute("aria-level", nivel + 1);
+      n.tabIndex = -1;
+      const fila = filaDe(n);
+      fila.style.setProperty("--ob-nivel", nivel);
+      const grupo = grupoDe(n);
+      if (grupo) {
+        grupo.style.setProperty("--ob-sangria", nivel);
+        if (!n.hasAttribute("aria-expanded")) n.setAttribute("aria-expanded", "false");
+      } else n.removeAttribute("aria-expanded");
+      let flecha = $(":scope > .ob-arbol__flecha", fila);
+      if (!flecha) {
+        flecha = crear("span", "ob-arbol__flecha");
+        flecha.setAttribute("aria-hidden", "true");
+        fila.prepend(flecha);
+      }
+      if (!!flecha.firstElementChild !== !!grupo) flecha.innerHTML = grupo ? icono("chevron-derecha", 14) : "";
+    });
+    marcar(elegido());
+  };
+  preparar();
+  const conFoco = () => $('[role="treeitem"][tabindex="0"]', arbol);
+  const fijarFoco = (n, mover = true) => {
+    if (!n) return;
+    const antes = conFoco();
+    if (antes) antes.tabIndex = -1;
+    n.tabIndex = 0;
+    if (mover) {
+      enfocar(n);
+      filaDe(n).scrollIntoView({ block: "nearest" });
+    }
+  };
+  fijarFoco(elegido() || nodos()[0], false);
+
+  /* La rama cambia de alto y empuja lo de abajo (arbol.css): nadie pasa por encima de nadie */
+  const alternar = (n, abrir = !abierto(n)) => {
+    if (!grupoDe(n) || abierto(n) === abrir) return;
+    n.setAttribute("aria-expanded", String(abrir));
+    if (!abrir && n.contains(doc.activeElement) && doc.activeElement !== n) fijarFoco(n);
+    emitir(arbol, "abrir", { nodo: n, abierto: abrir });
+  };
+  const elegir = (n) => {
+    nodos().forEach((o) => (o === n ? o.setAttribute("aria-selected", "true") : o.removeAttribute("aria-selected")));
+    marcar(n);
+    emitir(arbol, "elegir", { nodo: n, id: n.getAttribute("data-id"), texto: textoDe(n) });
+  };
+  arbol.addEventListener("click", (e) => {
+    const fila = e.target.closest(".ob-arbol__fila");
+    if (!fila || e.target.closest("button, a, input")) return;
+    const n = fila.parentElement;
+    fijarFoco(n);
+    if (e.target.closest(".ob-arbol__flecha")) return alternar(n);
+    const yaEra = n.getAttribute("aria-selected") === "true";
+    elegir(n);
+    alternar(n, yaEra ? !abierto(n) : true);
+  });
+
+  let buscado = "";
+  let reloj = 0;
+  arbol.addEventListener("keydown", (e) => {
+    const n = e.target;
+    if (n.getAttribute("role") !== "treeitem" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const v = visibles();
+    const i = v.indexOf(n);
+    let destino = null;
+    if (e.key === "ArrowDown") destino = v[i + 1];
+    else if (e.key === "ArrowUp") destino = v[i - 1];
+    else if (e.key === "Home") destino = v[0];
+    else if (e.key === "End") destino = v.at(-1);
+    else if (e.key === "ArrowRight") {
+      if (grupoDe(n) && !abierto(n)) alternar(n, true);
+      else if (grupoDe(n)) destino = v[i + 1];
+    } else if (e.key === "ArrowLeft") {
+      if (grupoDe(n) && abierto(n)) alternar(n, false);
+      else destino = padreDe(n);
+    } else if (e.key === "Enter" || e.key === " ") elegir(n);
+    else if (e.key === "*") Array.from(n.parentElement.children).forEach((h) => alternar(h, true));
+    else if (e.key.length === 1) {
+      clearTimeout(reloj);
+      buscado += normalizar(e.key);
+      reloj = setTimeout(() => (buscado = ""), 600);
+      const desde = buscado.length > 1 ? i : i + 1;
+      destino = [...v.slice(desde), ...v.slice(0, desde)].find((x) => normalizar(textoDe(x)).startsWith(buscado));
+    } else return;
+    e.preventDefault();
+    if (destino) fijarFoco(destino);
+  });
+  arbol.__obArbol = { actualizar: () => (preparar(), conFoco() || fijarFoco(nodos()[0], false)), abrir: alternar, elegir };
+}
+O.arbol = {
+  /** Tras añadir o quitar nodos, o cambiar aria-selected, por código. */
+  actualizar: (arbol) => elemento(arbol)?.__obArbol?.actualizar(),
+  abrir: (arbol, nodo, si = true) => elemento(arbol)?.__obArbol?.abrir(nodo, si)
+};
+/* ========================================================================================== */
+/* Divisor: dos paneles y una junta que se mueve                                                 */
+/* ========================================================================================== */
+function iniciarDivision(caja) {
+  const asa = $(":scope > .ob-divisor", caja);
+  if (!asa) return;
+  const vertical = caja.getAttribute("data-ob-division") === "vertical";
+  const min = Number(caja.getAttribute("data-min") || 25);
+  const max = Number(caja.getAttribute("data-max") || 75);
+  const clave = caja.getAttribute("data-recordar") ? `obsidiana:division:${caja.getAttribute("data-recordar")}` : null;
+  const inicial = parseFloat(getComputedStyle(caja).getPropertyValue("--ob-parte")) || 60;
+  let parte = inicial;
+  let cuadro = 0;
+  const largo = () => (vertical ? caja.clientHeight : caja.clientWidth);
+  const tope = () => (1 - 13 / Math.max(1, largo())) * 100;
+  const plegada = () => caja.hasAttribute("data-plegada");
+  const poner = (p) => caja.style.setProperty("--ob-parte", `${p.toFixed(2)}%`);
+  const contar = () => {
+    asa.setAttribute("aria-valuenow", Math.round(plegada() ? 100 : parte));
+    if (clave) almacen.guardar(clave, plegada() ? `x${parte}` : String(parte));
+    emitir(caja, "division", { parte, plegada: plegada() });
+  };
+  /** Lleva la junta a su medida nueva sin saltar. */
+  const llevar = (desde, hasta, fin) => {
+    cancelAnimationFrame(cuadro);
+    const terminar = () => {
+      poner(hasta);
+      fin?.();
+      contar();
+    };
+    if (reducido()) return terminar();
+    const t0 = performance.now();
+    const dura = tiempo("--t-ventana", 380);
+    const paso = (t) => {
+      const p = frenar((t - t0) / dura);
+      if (p >= 1) return terminar();
+      poner(desde + (hasta - desde) * p);
+      cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+  };
+  const plegar = (si, desde = parte) => {
+    if (si === plegada()) return;
+    if (si) return llevar(desde, tope(), () => caja.setAttribute("data-plegada", ""));
+    caja.removeAttribute("data-plegada");
+    llevar(tope(), parte);
+  };
+  const fijar = (p, suave) => {
+    const antes = parte;
+    parte = limitar(p, min, max);
+    if (suave) return llevar(antes, parte);
+    poner(parte);
+    contar();
+  };
+
+  asa.setAttribute("role", "separator");
+  asa.tabIndex = 0;
+  asa.setAttribute("aria-orientation", vertical ? "horizontal" : "vertical");
+  asa.setAttribute("aria-valuemin", min);
+  asa.setAttribute("aria-valuemax", 100);
+  const guardado = clave && almacen.leer(clave);
+  if (guardado) {
+    parte = limitar(parseFloat(guardado.replace("x", "")) || inicial, min, max);
+    if (guardado[0] === "x") caja.setAttribute("data-plegada", "");
+    else poner(parte);
+  }
+  asa.setAttribute("aria-valuenow", Math.round(plegada() ? 100 : parte));
+
+  asa.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    enfocar(asa);
+    cancelAnimationFrame(cuadro);
+    const r = caja.getBoundingClientRect();
+    const estaba = plegada();
+    let movido = false;
+    let crudo = parte;
+    asa.setPointerCapture(e.pointerId);
+    asa.setAttribute("data-activo", "");
+    const x0 = vertical ? e.clientY : e.clientX;
+    const mover = (ev) => {
+      const v = vertical ? ev.clientY : ev.clientX;
+      if (!movido && Math.abs(v - x0) < 3) return;
+      movido = true;
+      if (plegada()) caja.removeAttribute("data-plegada");
+      crudo = ((v - (vertical ? r.top : r.left)) / (vertical ? r.height : r.width)) * 100;
+      parte = limitar(crudo, min, max);
+      // Pasado el tope cede un poco: ahí ya se entiende que se va a plegar
+      poner(crudo > max ? max + (crudo - max) * 0.35 : parte);
+    };
+    asa.addEventListener("pointermove", mover);
+    asa.addEventListener(
+      "lostpointercapture",
+      () => {
+        asa.removeEventListener("pointermove", mover);
+        asa.removeAttribute("data-activo");
+        if (!movido) return estaba && plegar(false);
+        if (crudo > max + (100 - max) * 0.55) plegar(true, max + (crudo - max) * 0.35);
+        else if (crudo > max) llevar(max + (crudo - max) * 0.35, max);
+        else contar();
+      },
+      { once: true }
+    );
+  });
+  asa.addEventListener("dblclick", () => (plegada() ? plegar(false) : fijar(inicial, true)));
+  asa.addEventListener("keydown", (e) => {
+    const [mas, menos] = vertical ? ["ArrowDown", "ArrowUp"] : ["ArrowRight", "ArrowLeft"];
+    const paso = e.shiftKey ? 10 : 2;
+    if (e.key === "Enter") plegar(!plegada());
+    else if (e.key === mas) fijar(parte + paso);
+    else if (e.key === menos) plegada() ? plegar(false) : fijar(parte - paso);
+    else if (e.key === "Home") fijar(min, true);
+    else if (e.key === "End") fijar(max, true);
+    else return;
+    e.preventDefault();
+  });
+  caja.__obDivision = { plegar, fijar };
+}
+O.division = {
+  fijar: (caja, parte) => elemento(caja)?.__obDivision?.fijar(parte, true),
+  plegar: (caja, si = true) => elemento(caja)?.__obDivision?.plegar(si)
+};
+/* ========================================================================================== */
+/* Tablero                                                                                       */
+/* ========================================================================================== */
+/** Cuánto se desplaza solo un contenedor por acercarse a su borde: lo mismo por segundo a 60, 120 y 144 Hz. */
+function rodarCerca(medir, alRodar) {
+  let cuadro = 0;
+  let antes = 0;
+  const resto = [0, 0];
+  const empuje = (d) => (d > 0 && d < 44 ? (44 - d) / 5 : 0);
+  const paso = (ahora) => {
+    cuadro = requestAnimationFrame(paso);
+    const dt = antes ? Math.min(50, ahora - antes) / 16.67 : 1;
+    antes = ahora;
+    let movio = false;
+    medir().forEach(([caja, eje, punto], i) => {
+      const r = caja.getBoundingClientRect();
+      resto[i] += (eje === "x" ? empuje(r.right - punto) - empuje(punto - r.left) : empuje(r.bottom - punto) - empuje(punto - r.top)) * dt;
+      const entero = Math.trunc(resto[i]);
+      if (!entero) return;
+      resto[i] -= entero;
+      const cual = eje === "x" ? "scrollLeft" : "scrollTop";
+      const estaba = caja[cual];
+      caja[cual] += entero;
+      if (caja[cual] !== estaba) movio = true;
+    });
+    if (movio) alRodar();
+  };
+  cuadro = requestAnimationFrame(paso);
+  return () => cancelAnimationFrame(cuadro);
+}
+function iniciarTablero(tablero) {
+  const FICHA = ".ob-ficha-kanban";
+  const columnas = () => $$(":scope > .ob-columna", tablero);
+  const listaDe = (col) => $(".ob-columna__lista", col);
+  const fichasDe = (col) => $$(`:scope > ${FICHA}:not([data-arrastrada])`, listaDe(col));
+  const colDe = (el) => el.closest(".ob-columna");
+  const idCol = (col) => col.getAttribute("data-columna");
+  const nombreCol = (col) => $(".ob-columna__titulo", col)?.textContent.trim() || idCol(col);
+  const nombreFicha = (f) => $(".ob-ficha-kanban__titulo", f)?.textContent.trim() || f.getAttribute("data-id") || "Ficha";
+  const puestoDe = (f) => fichasDe(colDe(f)).indexOf(f);
+  const todas = () => $$(`${FICHA}:not([data-fantasma])`, tablero);
+
+  /** La cuenta va al día con la ficha todavía en la mano. Con tope, un guion por puesto: se ve cuántos quedan. */
+  const contar = () =>
+    columnas().forEach((col) => {
+      const n = $$(`:scope > :is(${FICHA}:not([data-arrastrada]), .ob-hueco)`, listaDe(col)).length;
+      const tope = Number(col.getAttribute("data-tope")) || 0;
+      const sobra = tope > 0 && n > tope;
+      col.toggleAttribute("data-exceso", sobra);
+      const c = $(".ob-columna__cuenta", col);
+      if (!c) return;
+      c.toggleAttribute("data-exceso", sobra);
+      const dice = tope ? `${n} de ${tope}` : `${n}`;
+      if (c.__obDice === dice) return;
+      c.textContent = c.__obDice = dice;
+      if (!tope) return;
+      const puestos = Array.from({ length: Math.max(n, tope) }, (_, i) => `<i${i >= n ? "" : i < tope ? " data-ocupado" : " data-sobra"}></i>`).join("");
+      c.insertAdjacentHTML("beforeend", `<span class="ob-columna__puestos" aria-hidden="true">${puestos}</span>`);
+    });
+  const colocar = (ficha, col, puesto) => {
+    const lista = listaDe(col);
+    const otras = $$(`:scope > ${FICHA}`, lista).filter((f) => f !== ficha && !f.hasAttribute("data-arrastrada"));
+    const conFoco = ficha === doc.activeElement;
+    lista.insertBefore(ficha, otras[puesto] || null);
+    if (conFoco) enfocar(ficha); // al pasarla de una lista a otra, el navegador se lo quita
+  };
+  /** Un tablero que no llena la pantalla mide lo que su columna más larga: si eso cambia, lo de abajo se corre, no salta. */
+  const conAlto = (cambio) => {
+    const antes = tablero.offsetHeight;
+    cambio();
+    const ahora = tablero.offsetHeight;
+    if (antes === ahora || reducido()) return;
+    animar(tablero, [{ height: `${antes}px`, overflowY: "hidden" }, { height: `${ahora}px`, overflowY: "hidden" }], { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") });
+  };
+  const aterrizar = (ficha) => {
+    ficha.removeAttribute("data-aterrizada");
+    reflujo(ficha);
+    ficha.setAttribute("data-aterrizada", "");
+    setTimeout(() => ficha.removeAttribute("data-aterrizada"), 740);
+  };
+  const avisar = (ficha, de, puestoDe0) => {
+    const a = colDe(ficha);
+    const puesto = puestoDe(ficha);
+    contar();
+    if (a === de && puesto === puestoDe0) return;
+    const devolver = () => mover(ficha, de, puestoDe0, { callado: true });
+    const lleno = a !== de && a.hasAttribute("data-exceso") ? `. Admite ${a.getAttribute("data-tope")}: sobra una` : "";
+    anunciar(`${nombreFicha(ficha)} pasó a ${nombreCol(a)}, puesto ${puesto + 1} de ${fichasDe(a).length}${lleno}`);
+    const ev = emitir(tablero, "mover", { id: ficha.getAttribute("data-id"), ficha, de: idCol(de), a: idCol(a), puesto, devolver }, true);
+    if (ev.defaultPrevented) devolver();
+  };
+  /**
+   * La ficha viaja por encima de las columnas (adentro la recortaría el borde) y las demás le abren sitio.
+   * Si ya iba volando, sigue desde donde está.
+   */
+  const llevar = (ficha, col, puesto, alLlegar) => {
+    const r0 = (ficha.__obDoble || ficha).getBoundingClientRect();
+    ficha.__obDoble?.remove();
+    ficha.__obDoble = null;
+    conAlto(() => flip(todas().filter((f) => f !== ficha), () => colocar(ficha, col, puesto)));
+    ficha.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const r1 = ficha.getBoundingClientRect();
+    // Se esconde y aparece de una vez: con la transición de su hoja se veía doble al salir y parpadeaba al llegar
+    const verse = (v) => {
+      ficha.style.transition = "none";
+      ficha.style.opacity = v;
+      reflujo(ficha);
+      ficha.style.transition = "";
+    };
+    const fin = () => {
+      verse("");
+      alLlegar?.();
+    };
+    if (reducido() || Math.abs(r0.left - r1.left) + Math.abs(r0.top - r1.top) < 2) return fin();
+    const doble = (ficha.__obDoble = ficha.cloneNode(true));
+    ["id", "data-id", "tabindex", "data-aterrizada"].forEach((a) => doble.removeAttribute(a));
+    ["data-arrastrada", "data-fantasma"].forEach((a) => doble.setAttribute(a, ""));
+    doble.setAttribute("aria-hidden", "true");
+    doble.style.width = `${r1.width}px`;
+    tablero.appendChild(doble);
+    verse("0");
+    const vuelo = animar(doble, [{ translate: `${r0.left}px ${r0.top}px` }, { translate: `${r1.left}px ${r1.top}px` }], {
+      duration: tiempo("--t-ventana", 380),
+      easing: curva("--curva-morfo"),
+      fill: "both"
+    });
+    const llego = () => {
+      doble.remove();
+      if (ficha.__obDoble !== doble) return; // ya salió otro viaje
+      ficha.__obDoble = null;
+      fin();
+    };
+    if (vuelo) vuelo.finished.then(llego, llego);
+    else llego();
+  };
+  /** Mueve por código o por menú. */
+  function mover(ficha, col, puesto, { callado } = {}) {
+    const de = colDe(ficha);
+    const antes = puestoDe(ficha);
+    llevar(ficha, col, puesto, () => aterrizar(ficha));
+    if (callado) contar();
+    else avisar(ficha, de, antes);
+  }
+  /** Una ficha nueva: sale de `desde` hecha un guion, cae en su columna y ahí se abre; las demás le hacen sitio. */
+  const recibir = (ficha, { columna, puesto = 0, desde } = {}) => {
+    const col = columnas().find((c) => idCol(c) === columna) || columnas()[0];
+    conAlto(() => flip(todas(), () => colocar(ficha, col, puesto)));
+    preparar();
+    ficha.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (desde) O.movimiento.llegar(ficha, desde);
+    return ficha;
+  };
+
+  /* --- Arrastrar --- */
+  const arrastrar = (ficha, e) => {
+    const de = colDe(ficha);
+    const antes = puestoDe(ficha);
+    const r = ficha.getBoundingClientRect();
+    const [ax, ay] = [e.clientX - r.left, e.clientY - r.top];
+    const medidas = getComputedStyle(listaDe(de));
+    const [aire, relleno] = [parseFloat(medidas.rowGap) || 0, parseFloat(medidas.paddingTop) || 0];
+    tablero.style.minHeight = `${tablero.offsetHeight}px`; // con una en la mano, el tablero no se encoge
+    const hueco = crear("li", "ob-hueco");
+    hueco.setAttribute("aria-hidden", "true");
+    hueco.style.height = `${r.height}px`;
+    ficha.before(hueco);
+    ficha.style.width = `${r.width}px`;
+    ficha.setAttribute("data-arrastrada", "");
+    tablero.setAttribute("data-en-mano", "");
+    let punto = { x: e.clientX, y: e.clientY };
+    let destino = de;
+    de.setAttribute("data-destino", "");
+    const seguir = () => {
+      ficha.style.translate = `${punto.x - ax}px ${punto.y - ay}px`;
+    };
+    seguir();
+    const ubicar = () => {
+      // La columna que queda más cerca del cursor (así también vale entre dos columnas)
+      const cerca = columnas().reduce((m, c) => {
+        const q = c.getBoundingClientRect();
+        const d = punto.x < q.left ? q.left - punto.x : punto.x > q.right ? punto.x - q.right : 0;
+        return d < m.d ? { c, d } : m;
+      }, { c: destino, d: Infinity }).c;
+      // El puesto cuyo borde queda más cerca del borde de la ficha, contado como si el hueco no estuviera
+      const caja = listaDe(cerca);
+      const lista = fichasDe(cerca);
+      const arriba = punto.y - ay - caja.getBoundingClientRect().top - relleno + caja.scrollTop;
+      let i = 0;
+      for (let k = 0, y = 0, d = Infinity; k <= lista.length; k++) {
+        if (Math.abs(arriba - y) < d) [d, i] = [Math.abs(arriba - y), k];
+        if (lista[k]) y += lista[k].offsetHeight + aire;
+      }
+      const ref = lista[i] || null;
+      if (hueco.parentElement === caja && siguienteFicha(hueco) === ref) return;
+      conAlto(() => flip(todas().filter((f) => f !== ficha), () => caja.insertBefore(hueco, ref), { duracion: 200, token: "--curva" }));
+      if (cerca === destino) return;
+      destino.removeAttribute("data-destino");
+      cerca.setAttribute("data-destino", "");
+      destino = cerca;
+      contar();
+    };
+    // Cerca de un borde, la columna o el tablero se desplazan solos
+    const parar = rodarCerca(() => [[listaDe(destino), "y", punto.y], [tablero, "x", punto.x]], ubicar);
+    const alMover = (ev) => {
+      punto = { x: ev.clientX, y: ev.clientY };
+      seguir();
+      ubicar();
+    };
+    const quieto = (ev) => ev.preventDefault();
+    const soltar = (cancelado) => {
+      parar();
+      window.removeEventListener("pointermove", alMover);
+      window.removeEventListener("pointerup", alSoltar);
+      window.removeEventListener("pointercancel", alCancelar);
+      window.removeEventListener("keydown", alTeclear, true);
+      window.removeEventListener("touchmove", quieto);
+      tablero.removeAttribute("data-en-mano");
+      destino.removeAttribute("data-destino");
+      conAlto(() => {
+        tablero.style.minHeight = "";
+        if (cancelado) flip(todas().filter((f) => f !== ficha), () => listaDe(de).insertBefore(hueco, fichasDe(de)[antes] || null));
+      });
+      const h = hueco.getBoundingClientRect();
+      const fin = () => {
+        hueco.replaceWith(ficha);
+        ficha.removeAttribute("data-arrastrada");
+        ficha.style.translate = ficha.style.width = "";
+        enfocar(ficha);
+        if (cancelado) return contar();
+        aterrizar(ficha);
+        avisar(ficha, de, antes);
+      };
+      const caida = animar(ficha, [{ translate: `${punto.x - ax}px ${punto.y - ay}px` }, { translate: `${h.left}px ${h.top}px` }], { duration: 220, easing: curva("--curva"), fill: "both" });
+      if (caida) {
+        const cerrar = () => (caida.cancel(), fin());
+        caida.finished.then(cerrar, fin);
+      } else fin();
+    };
+    const alSoltar = () => soltar(false);
+    const alCancelar = () => soltar(true);
+    const alTeclear = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      soltar(true);
+    };
+    window.addEventListener("pointermove", alMover);
+    window.addEventListener("pointerup", alSoltar);
+    window.addEventListener("pointercancel", alCancelar);
+    window.addEventListener("keydown", alTeclear, true);
+    window.addEventListener("touchmove", quieto, { passive: false });
+  };
+  const siguienteFicha = (el) => {
+    let s = el.nextElementSibling;
+    while (s && (!s.matches(FICHA) || s.hasAttribute("data-arrastrada"))) s = s.nextElementSibling;
+    return s;
+  };
+  tablero.addEventListener("pointerdown", (e) => {
+    const ficha = e.target.closest(FICHA);
+    if (!ficha || e.button || e.target.closest("button, a, input, select, textarea")) return;
+    const inicio = { x: e.clientX, y: e.clientY };
+    let ultimo = e;
+    let reloj = 0;
+    const quitar = () => {
+      clearTimeout(reloj);
+      window.removeEventListener("pointermove", mirar);
+      window.removeEventListener("pointerup", quitar);
+      window.removeEventListener("pointercancel", quitar);
+    };
+    const empezar = () => {
+      quitar();
+      soltarTeclado(false);
+      arrastrar(ficha, ultimo);
+    };
+    const mirar = (ev) => {
+      ultimo = ev;
+      const d = Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y);
+      if (e.pointerType === "touch") d > 8 && quitar(); // con el dedo, mover es desplazar
+      else if (d > 5) empezar();
+    };
+    window.addEventListener("pointermove", mirar);
+    window.addEventListener("pointerup", quitar);
+    window.addEventListener("pointercancel", quitar);
+    if (e.pointerType === "touch") reloj = setTimeout(empezar, 260);
+  });
+
+  /* --- Teclado: Espacio levanta, flechas llevan, Espacio suelta, Escape devuelve --- */
+  let levantada = null; // { ficha, de, antes }
+  const soltarTeclado = (guardar) => {
+    if (!levantada) return;
+    const { ficha, de, antes } = levantada;
+    levantada = null;
+    ficha.removeAttribute("data-levantada");
+    ficha.__obDoble?.removeAttribute("data-levantada");
+    if (guardar) {
+      aterrizar(ficha);
+      avisar(ficha, de, antes);
+    } else {
+      llevar(ficha, de, antes);
+      contar();
+      anunciar(`${nombreFicha(ficha)} volvió a ${nombreCol(de)}`);
+    }
+    enfocar(ficha);
+  };
+  tablero.addEventListener("keydown", (e) => {
+    const ficha = e.target.closest(FICHA);
+    if (!ficha || e.target !== ficha || e.ctrlKey || e.metaKey || e.altKey) return;
+    const cols = columnas();
+    const col = colDe(ficha);
+    const i = puestoDe(ficha);
+    const lado = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const alto = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key === " ") {
+      e.preventDefault();
+      if (levantada) return soltarTeclado(true);
+      levantada = { ficha, de: col, antes: i };
+      ficha.setAttribute("data-levantada", "");
+      return anunciar(`${nombreFicha(ficha)} levantada. Flechas para llevarla, Espacio para soltarla, Escape para devolverla`);
+    }
+    if (e.key === "Escape" && levantada) {
+      e.preventDefault();
+      e.stopPropagation();
+      return soltarTeclado(false);
+    }
+    if (e.key === "Enter" && !levantada) {
+      e.preventDefault();
+      return abrir(ficha);
+    }
+    if (!lado && !alto) return;
+    e.preventDefault();
+    const vecina = lado ? cols[cols.indexOf(col) + lado] : col;
+    if (!vecina) return;
+    if (levantada) {
+      const puesto = limitar(i + (alto || 0), 0, fichasDe(vecina).length - (lado ? 0 : 1));
+      llevar(ficha, vecina, puesto);
+      enfocar(ficha);
+      contar();
+      anunciar(`${nombreCol(vecina)}, puesto ${puesto + 1} de ${fichasDe(vecina).length}`);
+    } else {
+      const l = fichasDe(vecina);
+      const destino = lado ? l[Math.min(i, l.length - 1)] : l[i + alto];
+      if (destino) {
+        enfocar(destino);
+        destino.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+  });
+  tablero.addEventListener("focusout", (e) => {
+    if (levantada && e.relatedTarget && !tablero.contains(e.relatedTarget)) soltarTeclado(true);
+  });
+
+  /* --- Menú de la ficha: por su botón o con clic derecho ---
+   * «Mover a» viene puesto. Lo demás lo agrega la pantalla en "ob:menu": detail.acciones.push({ texto, icono, atajo, hacer }).
+   * `icono` es un nombre del juego o un SVG ya dibujado */
+  const abrirPara = (ficha, ancla, foco) => {
+    const actual = idCol(colDe(ficha));
+    const acciones = [];
+    emitir(tablero, "menu", { id: ficha.getAttribute("data-id"), ficha, acciones });
+    const menu = crear(
+      "div",
+      "ob-menu",
+      acciones
+        .map((a, i) => `<button type="button" class="ob-menu__elemento" role="menuitem" data-accion="${i}">${typeof a.icono === "string" ? icono(a.icono, 16) : ""}<span class="ob-menu__texto">${escapar(a.texto)}</span>${a.atajo ? `<span class="ob-menu__meta">${escapar(a.atajo)}</span>` : ""}</button>`)
+        .join("") +
+        (acciones.length ? '<div class="ob-menu__separador" role="separator"></div>' : "") +
+        '<div class="ob-menu__etiqueta">Mover a</div>' +
+        columnas()
+          .map((c) => `<button type="button" class="ob-menu__elemento" role="menuitemradio" aria-checked="${idCol(c) === actual}" data-valor="${escapar(idCol(c))}"><span class="ob-menu__texto">${escapar(nombreCol(c))}</span></button>`)
+          .join("")
+    );
+    acciones.forEach((a, i) => a.icono?.nodeType && menu.children[i].prepend(a.icono));
+    menu.id = uid("menu-tablero");
+    doc.body.appendChild(menu);
+    iniciarMenu(menu);
+    menu.addEventListener("ob:seleccion", (e) => {
+      const accion = acciones[e.detail.elemento.getAttribute("data-accion")];
+      if (accion) return accion.hacer();
+      const col = columnas().find((c) => idCol(c) === e.detail.valor);
+      if (col && col !== colDe(ficha)) mover(ficha, col, 0); // de primera: se ve dónde quedó sin desplazar
+    });
+    ficha.setAttribute("data-con-menu", "");
+    abrirMenu(menu, ancla, foco, {
+      alinear: "end",
+      volverA: ficha,
+      expandir: false,
+      alCerrar: () => {
+        ficha.removeAttribute("data-con-menu");
+        setTimeout(() => menu.remove(), 400); // cuando termine de irse
+      }
+    });
+  };
+  const abrir = (ficha) => emitir(tablero, "abrir", { id: ficha.getAttribute("data-id"), ficha });
+  tablero.addEventListener("click", (e) => {
+    const ficha = e.target.closest(FICHA);
+    if (!ficha) return;
+    const b = e.target.closest(`${FICHA}__menu`);
+    if (b) abrirPara(ficha, b, e.detail === 0 ? "primero" : null);
+    else if (!e.target.closest("button, a, input, select, textarea, label")) abrir(ficha);
+  });
+  tablero.addEventListener("contextmenu", (e) => {
+    if (tablero.hasAttribute("data-en-mano")) return e.preventDefault(); // con el dedo, mantener pulsado es llevarla
+    const ficha = e.target.closest(FICHA);
+    if (!ficha || e.target.closest("input, textarea") || tablero.hasAttribute("data-ob-menu-contextual")) return;
+    e.preventDefault();
+    const conRaton = e.clientX || e.clientY;
+    const r = ficha.getBoundingClientRect();
+    abrirPara(ficha, conRaton ? { x: e.clientX, y: e.clientY } : { x: r.right, y: r.top + 30 }, conRaton ? null : "primero");
+  });
+
+  /* El Tab entra a una sola ficha, la última en la que se estuvo; de una a otra se va con las flechas */
+  const darTurno = (ficha) => todas().forEach((f) => (f.tabIndex = f === ficha ? 0 : -1));
+  tablero.addEventListener("focusin", (e) => e.target.matches(FICHA) && darTurno(e.target));
+
+  const preparar = () => {
+    const conTurno = todas().filter((f) => f.tabIndex === 0);
+    darTurno(conTurno.length === 1 ? conTurno[0] : todas()[0]);
+    todas().forEach((f) => {
+      f.setAttribute("aria-roledescription", "ficha que se puede mover");
+      let b = $(`${FICHA}__menu`, f);
+      if (!b) {
+        b = crear("button", "ob-boton ob-boton--fantasma ob-boton--icono ob-boton--sm ob-ficha-kanban__menu", icono("mas-opciones", 16));
+        b.type = "button";
+        b.tabIndex = -1;
+        f.appendChild(b);
+      }
+      b.setAttribute("aria-label", `Opciones de ${nombreFicha(f)}`);
+    });
+    contar();
+  };
+  if (!tablero.getAttribute("role")) tablero.setAttribute("role", "group");
+  preparar();
+  // La barra de desplazamiento cabe en el aire de la derecha: cuánto mide depende del equipo (en un Mac, a veces nada)
+  new ResizeObserver(() => {
+    const lista = columnas().map(listaDe).find((l) => l.offsetWidth);
+    if (lista) tablero.style.setProperty("--ob-barra", `${lista.offsetWidth - lista.clientWidth}px`);
+  }).observe(tablero);
+  tablero.__obTablero = {
+    actualizar: preparar,
+    recibir,
+    mover: (id, columna, puesto, op) => {
+      const f = todas().find((x) => x === id || x.getAttribute("data-id") === id);
+      const c = columnas().find((x) => idCol(x) === columna);
+      if (f && c) mover(f, c, puesto ?? fichasDe(c).length, op);
+    }
+  };
+}
+O.tablero = {
+  /** Mueve una ficha por código: Obsidiana.tablero.mover("tablero", "D-201", "listo", 0). Con { callado: true } no emite "ob:mover". */
+  mover: (tablero, ...resto) => elemento(tablero)?.__obTablero?.mover(...resto),
+  /** Una ficha nueva sale de un botón y cae en su columna: recibir("tablero", li, { columna, puesto, desde: boton }). */
+  recibir: (tablero, ficha, op) => elemento(tablero)?.__obTablero?.recibir(ficha, op),
+  actualizar: (tablero) => elemento(tablero)?.__obTablero?.actualizar()
+};
+/* ========================================================================================== */
+/* Cronograma                                                                                    */
+/* ========================================================================================== */
+const diaCorto = (d) => `${d.d} ${mesCorto(d.m)}`;
+const enDias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
+function pintarCronograma(el, datos) {
+  const desde = deISO(datos.desde);
+  const hasta = deISO(datos.hasta);
+  if (!desde || !hasta) return;
+  const total = diasEntre(desde, hasta) + 1;
+  const iHoy = diasEntre(desde, deISO(datos.hoy) || hoy());
+  const festivos = new Set(datos.festivos);
+  const plazo = escapar(datos.nombreLimite || "Límite"); // cómo se llama esa fecha aquí: «Entrega», «Cierre»…
+  const filas = datos.filas.map((f) => ({ ...f }));
+  const enIndice = (iso) => diasEntre(desde, deISO(iso));
+  el.classList.add("ob-cronograma");
+  el.style.setProperty("--ob-total", total);
+
+  let meses = "";
+  let fechas = "";
+  let descansos = "";
+  for (let i = 0, mes = 0, libre = -1; i < total; i++) {
+    const f = sumarDias(desde, i);
+    if (i === total - 1 || sumarDias(f, 1).d === 1) {
+      meses += `<span class="ob-cronograma__mes" style="grid-column:${mes + 1} / ${i + 2}">${i - mes > 2 ? `<span>${MESES[f.m - 1]} ${f.a}</span>` : ""}</span>`;
+      mes = i + 1;
+    }
+    const s = diaSemana(f);
+    const descansa = (dia, iso) => dia > 4 || festivos.has(iso);
+    const esLibre = descansa(s, diaISO(f));
+    fechas += `<span class="ob-cronograma__fecha"${s ? "" : " data-lunes"}${esLibre ? " data-libre" : ""}${i === iHoy ? " data-hoy" : ""} style="grid-column:${i + 1}">${f.d}</span>`;
+    // Los días libres seguidos son una sola franja
+    if (esLibre && libre < 0) libre = i;
+    const manana = sumarDias(f, 1);
+    if (esLibre && (i === total - 1 || !descansa(diaSemana(manana), diaISO(manana)))) {
+      descansos += `<span class="ob-cronograma__descanso" style="left:${(libre / total) * 100}%;width:${((i + 1 - libre) / total) * 100}%"></span>`;
+      libre = -1;
+    }
+  }
+  const quien = (f, i) => (f.quien ? `<span class="ob-avatar ob-avatar--sm ob-cronograma__quien" data-tono="${f.tonoQuien || (i % 6) + 1}" title="${escapar(f.quien)}">${escapar(f.quien.length < 3 ? f.quien : f.quien.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase())}</span>` : "");
+  const con = (f) => (f.id ? ` data-con="${escapar(f.id)}"` : "");
+  const clave = (f) => (f.id ? ` data-id="${escapar(f.id)}"` : "");
+  const cuerpo = filas
+    .map((f, i) => {
+      const lleva = f.desde
+        ? (f.limite ? '<span class="ob-cronograma__plazo"></span>' : "") +
+          `<div class="ob-cronograma__barra" role="button" tabindex="-1" data-i="${i}"${clave(f)} data-serie="${escapar(f.tono || 1)}" aria-roledescription="tarea que se puede mover">` +
+          '<span class="ob-cronograma__texto"></span><span class="ob-cronograma__asa" data-lado="inicio" aria-hidden="true"></span><span class="ob-cronograma__asa" data-lado="fin" aria-hidden="true"></span></div>' +
+          (f.limite ? '<span class="ob-cronograma__limite"></span>' : "")
+        : `<span class="ob-cronograma__hito" tabindex="-1" data-i="${i}"${clave(f)} role="img" aria-label="${escapar(f.nombre)}, ${diaCorto(deISO(f.hito))}" data-ob-pista="${escapar(f.nombre)}" data-pista-secundario="${diaCorto(deISO(f.hito))}" style="--ob-desde:${enIndice(f.hito)}"></span>`;
+      return `<div class="ob-cronograma__fila" style="--ob-i:${i}">${lleva}</div>`;
+    })
+    .join("");
+  el.innerHTML =
+    `<div class="ob-cronograma__nombres"><div class="ob-cronograma__esquina">${filas.some((f) => f.limite) ? `<span class="ob-cronograma__leyenda">${plazo}</span>` : ""}</div>${filas.map((f, i) => `<div class="ob-cronograma__nombre" style="--ob-i:${i}"${con(f)}><span>${escapar(f.nombre)}</span>${f.detalle ? `<span class="ob-cronograma__detalle">${escapar(f.detalle)}</span>` : ""}${quien(f, i)}</div>`).join("")}</div>` +
+    `<div class="ob-cronograma__lienzo"><div class="ob-cronograma__cabeza">${meses}${fechas}</div>${descansos}` +
+    `${iHoy >= 0 && iHoy < total ? `<span class="ob-cronograma__hoy" style="left:${((iHoy + 0.5) / total) * 100}%"></span>` : ""}${cuerpo}</div>`;
+
+  const barras = $$(".ob-cronograma__barra", el);
+  const lienzoEl = $(".ob-cronograma__lienzo", el);
+  const filaDe = (b) => filas[b.getAttribute("data-i")];
+  const tramo = (f) => ({ a: enIndice(f.desde), n: diasEntre(deISO(f.desde), deISO(f.hasta)) + 1 });
+  /** Cuántos días le sobran a una tarea antes de su fecha límite; negativo si se pasa. */
+  const holgura = (f) => diasEntre(deISO(f.hasta), deISO(f.limite));
+  const enTexto = (f) => {
+    const h = f.limite ? holgura(f) : 0;
+    const avance = f.avance == null ? "" : `, ${Math.round(f.avance * 100)} % hecho`;
+    const limite = f.limite ? `, ${plazo.toLowerCase()} ${diaCorto(deISO(f.limite))}${h < 0 ? `, ${enDias(-h)} tarde` : ""}` : "";
+    return `${f.nombre}, ${diaCorto(deISO(f.desde))} a ${diaCorto(deISO(f.hasta))}${avance}${limite}`;
+  };
+  const vestir = (b) => {
+    const f = filaDe(b);
+    const fila = b.parentNode;
+    const { a, n } = tramo(f);
+    fila.style.setProperty("--ob-desde", a);
+    fila.style.setProperty("--ob-dias", n);
+    b.style.setProperty("--ob-avance", f.avance || 0);
+    $(".ob-cronograma__texto", b).textContent = f.avance == null ? enDias(n) : `${Math.round(f.avance * 100)} %`;
+    b.setAttribute("aria-label", enTexto(f));
+    if (!f.limite) return;
+    const cierra = enIndice(f.limite) + 1;
+    fila.style.setProperty("--ob-limite", Math.min(cierra, total));
+    fila.toggleAttribute("data-tarde", holgura(f) < 0);
+    fila.toggleAttribute("data-justo", holgura(f) === 0);
+    const rombo = $(".ob-cronograma__limite", fila);
+    rombo.hidden = cierra > total; // cae más allá del calendario: queda el hilo, que sigue
+    rombo.setAttribute("data-ob-pista", `${plazo}, ${diaCorto(deISO(f.limite))}`);
+    rombo.setAttribute("data-pista-secundario", holgura(f) < 0 ? `${enDias(-holgura(f))} tarde` : holgura(f) ? `sobran ${enDias(holgura(f))}` : "justo a tiempo");
+  };
+  barras.forEach(vestir);
+  if (barras[0]) barras[0].tabIndex = 0;
+
+  /* Lo que depende del ancho: los días que caben, el texto que no cabe en su barra (sale a su lado) y abrir con
+     hoy a la vista, a un tercio, para ver también lo que viene. Al repintar se queda donde la persona lo dejó */
+  const acomodar = () => {
+    if (!el.clientWidth) return;
+    const nombres = $(".ob-cronograma__nombres", el).offsetWidth;
+    const medidas = barras.map((b) => $(".ob-cronograma__texto", b).offsetWidth + 18 > b.clientWidth);
+    const ancho = lienzoEl.offsetWidth;
+    const irAHoy = !el.__obAbierto && iHoy >= 0 && iHoy < total && el.scrollWidth > el.clientWidth + 1;
+    el.style.scrollPaddingLeft = `${nombres}px`; // los nombres tapan ese tramo: ninguna barra se detiene ahí debajo
+    $$(".ob-cronograma__mes > span", el).forEach((m) => (m.style.left = `${nombres + 7}px`)); // al deslizar, se queda junto a los nombres
+    el.toggleAttribute("data-holgado", ancho / total >= 26);
+    barras.forEach((b, i) => b.toggleAttribute("data-angosta", medidas[i]));
+    if (irAHoy) el.scrollLeft = ((iHoy + 0.5) / total) * ancho - (el.clientWidth - nombres) / 3;
+    el.__obAbierto = true;
+  };
+  el.__obCronograma?.disconnect();
+  acomodar();
+  el.__obCronograma = new ResizeObserver(acomodar);
+  [el, el.firstElementChild].forEach((x) => el.__obCronograma.observe(x)); // la columna de nombres cambia de ancho al llegar la letra
+
+  /** Corre o estira una tarea en días, sin salirse del calendario ni quedar en menos de un día. */
+  const correr = (f, base, lado, dias) => {
+    let { a, n } = base;
+    if (lado === "inicio") {
+      const k = limitar(dias, -a, n - 1);
+      a += k;
+      n -= k;
+    } else if (lado === "fin") n = limitar(n + dias, 1, total - a);
+    else a = limitar(a + dias, 0, total - n);
+    f.desde = diaISO(sumarDias(desde, a));
+    f.hasta = diaISO(sumarDias(desde, a + n - 1));
+  };
+  const contarFechas = (b, ancla = b) => {
+    const f = filaDe(b);
+    mostrarPista(ancla, `${diaCorto(deISO(f.desde))} – ${diaCorto(deISO(f.hasta))}<span class="ob-pista__secundario">${f.limite && holgura(f) < 0 ? `${enDias(-holgura(f))} tarde` : enDias(tramo(f).n)}</span>`, { inmediata: true });
+  };
+  /** Aplica un cambio y lleva la barra de donde se ve a donde queda. El borde que no se tocó no se mueve. */
+  const asentar = (b, cambio) => {
+    if (reducido()) return cambio();
+    const x = b.getBoundingClientRect();
+    b.__obAsienta?.cancel();
+    cambio();
+    const y = b.getBoundingClientRect();
+    if (Math.abs(x.left - y.left) + Math.abs(x.width - y.width) < 1) return;
+    const ancho = Math.abs(x.width - y.width) < 1 ? [{}, {}] : [{ width: `${x.width}px` }, { width: `${y.width}px` }];
+    b.__obAsienta = animar(b, [{ translate: `${x.left - y.left}px 0`, ...ancho[0] }, { translate: "0 0", ...ancho[1] }], { duration: 180, easing: curva("--curva") });
+  };
+  const fechar = (b, fechas) => {
+    ocultarPista(true); // si seguía a la vista, decía las fechas de antes
+    asentar(b, () => {
+      Object.assign(filaDe(b), fechas);
+      vestir(b);
+      acomodar();
+    });
+  };
+  el.__obFechar = (i, fechas) => fechar($(`[data-i="${i}"]`, lienzoEl), fechas);
+  const contarCambio = (b, antes) => {
+    const f = filaDe(b);
+    acomodar();
+    if (f.desde === antes.desde && f.hasta === antes.hasta) return;
+    emitir(el, "cambio", { id: f.id, fila: f, indice: Number(b.getAttribute("data-i")), desde: f.desde, hasta: f.hasta, devolver: () => fechar(b, antes) });
+  };
+  const tomar = (b) => {
+    barras.forEach((o) => (o.tabIndex = o === b ? 0 : -1));
+    enfocar(b);
+  };
+  const abrir = (b) => emitir(el, "abrir", { id: filaDe(b).id, fila: filaDe(b), barra: b });
+  // Abre el clic y no el dedo al soltar: lo que se abriera antes recibiría ese clic, y un velo se cierra con él
+  let corrida = false;
+  lienzoEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".ob-cronograma__barra");
+    if (b && !corrida) abrir(b);
+  });
+
+  /* --- Con la mano: la barra la sigue y el hueco dice en qué día va a quedar, como en el tablero --- */
+  lienzoEl.addEventListener("pointerdown", (e) => {
+    corrida = false;
+    const b = e.target.closest(".ob-cronograma__barra");
+    if (!b || e.button) return;
+    e.preventDefault();
+    tomar(b);
+    if (!b.isConnected) return; // al tomarla se cerró un nombre que se estaba escribiendo, y se dibujó todo de nuevo
+    const f = filaDe(b);
+    const lado = e.target.closest(".ob-cronograma__asa")?.getAttribute("data-lado") || null;
+    const base = tramo(f);
+    const antes = { desde: f.desde, hasta: f.hasta };
+    const dia = lienzoEl.clientWidth / total;
+    const ancho = b.offsetWidth;
+    const [menos, mas] = lado === "inicio" ? [-base.a, base.n - 1] : lado === "fin" ? [1 - base.n, total - base.a - base.n] : [-base.a, total - base.a - base.n];
+    let x = e.clientX;
+    let origen = x + el.scrollLeft;
+    let dias = 0;
+    let hueco = null;
+    let parar = null;
+    b.setPointerCapture(e.pointerId);
+    const llevar = () => {
+      const dx = limitar(x + el.scrollLeft - origen, menos * dia, mas * dia);
+      if (lado !== "fin") b.style.translate = `${dx}px 0`;
+      if (lado) b.style.width = `${ancho + (lado === "fin" ? dx : -dx)}px`;
+      if (Math.round(dx / dia) === dias) return;
+      dias = Math.round(dx / dia);
+      correr(f, base, lado, dias);
+      const { a, n } = tramo(f);
+      hueco.style.setProperty("--ob-desde", a);
+      hueco.style.setProperty("--ob-dias", n);
+      contarFechas(b, hueco);
+    };
+    const mover = (ev) => {
+      x = ev.clientX;
+      if (!hueco) {
+        if (Math.abs(x + el.scrollLeft - origen) < 4) return;
+        hueco = crear("span", "ob-hueco ob-cronograma__hueco");
+        hueco.setAttribute("aria-hidden", "true");
+        b.before(hueco);
+        b.setAttribute("data-activa", "");
+        if (el.scrollWidth > el.clientWidth + 1) parar = rodarCerca(() => [[el, "x", x]], llevar);
+      }
+      llevar();
+    };
+    const soltar = () => {
+      b.removeEventListener("pointermove", mover);
+      b.removeEventListener("lostpointercapture", soltar);
+      window.removeEventListener("keydown", alTeclear, true);
+      if (!hueco) return;
+      corrida = true;
+      parar?.();
+      hueco.remove();
+      ocultarPista(true);
+      asentar(b, () => {
+        b.style.translate = b.style.width = "";
+        b.removeAttribute("data-activa");
+        vestir(b);
+      });
+      contarCambio(b, antes);
+    };
+    const alTeclear = (ev) => {
+      if (ev.key !== "Escape" || !hueco) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      Object.assign(f, antes);
+      soltar(); // sin esperar al ratón: el navegador avisa que soltó con su próximo movimiento
+    };
+    b.addEventListener("pointermove", mover);
+    b.addEventListener("lostpointercapture", soltar);
+    window.addEventListener("keydown", alTeclear, true);
+  });
+  lienzoEl.addEventListener("keydown", (e) => {
+    const b = e.target.closest(".ob-cronograma__barra");
+    if (!b || e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = barras.indexOf(b);
+    const dias = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const otra = { ArrowDown: barras[i + 1], ArrowUp: barras[i - 1], Home: barras[0], End: barras.at(-1) }[e.key];
+    if (dias) {
+      const f = filaDe(b);
+      const antes = { desde: f.desde, hasta: f.hasta };
+      correr(f, tramo(f), e.shiftKey ? "fin" : null, dias);
+      asentar(b, () => vestir(b));
+      contarFechas(b);
+      anunciar(enTexto(f));
+      contarCambio(b, antes);
+    } else if (otra) {
+      tomar(otra);
+      otra.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else if (e.key === "Enter" || e.key === " ") abrir(b);
+    else return;
+    e.preventDefault();
+  });
+  lienzoEl.addEventListener("focusout", () => ocultarPista(true));
+}
+function iniciarCronograma(el) {
+  const t = el.getAttribute("data-ob-cronograma");
+  if (t) O.cronograma(el, JSON.parse(t), { estrena: true });
+}
+/** Dibuja el cronograma. `estrena`: es la primera vez, y las barras crecen desde su primer día. */
+O.cronograma = (cual, datos, { estrena = false } = {}) => {
+  const el = elemento(cual);
+  if (!el) return;
+  pintarCronograma(el, datos);
+  el.toggleAttribute("data-estrena", estrena);
+  if (estrena) $$(".ob-cronograma__barra, .ob-cronograma__hito", el).at(-1)?.addEventListener("animationend", () => el.removeAttribute("data-estrena"), { once: true });
+};
+/** Lo dibuja con una tarea nueva: sale de `desde` hecha un guion, cae en su fila y las de abajo le hacen sitio. */
+O.cronograma.recibir = (cual, datos, { id, desde }) => {
+  const el = elemento(cual);
+  if (!el) return;
+  O.cronograma(el, datos);
+  const [pieza, nombre] = ["data-id", "data-con"].map((a) => $(`[${a}="${CSS.escape(id)}"]`, el));
+  if (!pieza || reducido()) return;
+  const alto = nombre.offsetHeight;
+  const sitio = { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") };
+  for (let x of [nombre, pieza.parentNode]) while ((x = x.nextElementSibling)) animar(x, [{ translate: `0 ${-alto}px` }, {}], sitio);
+  animar(nombre, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, {}], sitio); // cuando ya hay sitio
+  if (desde) O.movimiento.llegar(pieza, desde);
+};
+/** Cambia las fechas de la tarea `i` sin redibujar: su barra se corre hasta ellas. */
+O.cronograma.fechar = (cual, i, fechas) => elemento(cual)?.__obFechar?.(i, fechas);
+/* ========================================================================================== */
+/* Asistente: pedir permiso, dato por dato                                                       */
+/* ========================================================================================== */
+/*
+ * Nada de lo que propone una IA (o un compañero) se aplica solo. Lo propuesto va hundido al lado de lo
+ * vigente y tocarlo lo deja por fuera. El foco nunca cae en «Aprobar». Al aprobar, el botón se reparte
+ * entre los valores y la petición queda en una línea que se puede deshacer.
+ *
+ *   <section class="ob-permiso" data-ob-permiso> … <button data-ob-rechazar> <button data-ob-aprobar>
+ *   data-ob-propuestas="#tabla"      los valores están en otra parte de la pantalla
+ *   <button class="ob-propuesta" data-id="plazo"><s>45 días</s><ins>60 días</ins></button>
+ *                                    en un <span>, el valor va con los demás y no se puede sacar
+ *   "ob:propuesta"  { id, dentro, aprobadas, fuera }            al sacar un dato o volver a incluirlo
+ *   "ob:permiso"    { aprobado, aprobadas, fuera, devolver }    al responder; aprobado es null al deshacer
+ */
+const horaCorta = () => new Date().toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+const VUELO = 440;
+/** De qué dato se habla: el nombre de su renglón, o su fila y su columna si está en una tabla. */
+function datoDe(p) {
+  const celda = p.closest("td");
+  if (!celda) return $("dt", p.closest(".ob-cambio") || p)?.textContent.trim() || "";
+  const columna = celda.closest("table").tHead?.rows[0].cells[celda.cellIndex]?.textContent.trim();
+  return [celda.parentNode.cells[0].firstChild?.textContent.trim(), columna].filter(Boolean).join(", ");
+}
+/*
+ * El reparto: del botón sale una tecla por cada valor aprobado y en el camino el metal se vuelve la cara
+ * de siempre, ya con su número. Cada eje lleva su curva, así que el viaje es un arco. La ruta va en
+ * fotogramas ya calculados: una sola animación de transform, que no pasa por el hilo principal.
+ */
+const arranque = (sale, llega) => (t) => t ** sale / (t ** sale + (1 - t) ** llega);
+const RUTA = Array.from({ length: 19 }, (_, i) => [arranque(1.6, 4.2), arranque(2.4, 3), arranque(1.9, 3.7)].map((eje) => 1 - eje(i / 18)));
+function repartir(de, ins, a, retraso) {
+  const cs = getComputedStyle(ins);
+  const tecla = crear("span", "ob-propuesta ob-propuesta--vuela", `<ins><span>${ins.innerHTML}</span></ins>`);
+  tecla.setAttribute("data-estado", "aprobada");
+  tecla.setAttribute("aria-hidden", "true");
+  for (const n of ["data-theme", "data-marca"]) {
+    const v = ins.closest(`[${n}]`)?.getAttribute(n);
+    if (v) tecla.setAttribute(n, v);
+  }
+  tecla.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;font-size:${cs.fontSize};line-height:${cs.lineHeight};letter-spacing:${cs.letterSpacing}`;
+  tecla.firstElementChild.style.padding = cs.padding;
+  doc.body.appendChild(tecla);
+  const op = { duration: VUELO, delay: retraso, fill: "both" };
+  const [dx, dy, sx, sy] = [de.left - a.left, de.top - a.top, de.width / a.width - 1, de.height / a.height - 1];
+  const viaje = animar(tecla, RUTA.map(([x, y, s]) => ({ transform: `translate(${dx * x}px, ${dy * y}px) scale(${1 + sx * s}, ${1 + sy * s})` })), op);
+  animar(tecla, [{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0, offset: 0.78 }, { opacity: 0 }], { ...op, pseudoElement: "::after" });
+  animar($("span", tecla), [{ opacity: 0 }, { opacity: 0, offset: 0.34 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], op);
+  const fin = () => tecla.remove();
+  return viaje ? viaje.finished.then(fin, fin) : Promise.resolve(fin());
+}
+function iniciarPermiso(caja) {
+  const lejos = caja.getAttribute("data-ob-propuestas");
+  const propuestas = $$(".ob-propuesta", (lejos && elemento(lejos)) || caja);
+  const total = propuestas.length;
+  const nota = $(".ob-permiso__nota", caja);
+  const original = nota?.textContent || "";
+  const aprobar = $("[data-ob-aprobar]", caja);
+  const pie = $(".ob-permiso__pie", caja) || caja;
+  const renglones = [pie, ...$$(".ob-cambio", caja)];
+  const fuera = new Set(); // lo que la persona dejó por fuera
+  let respuesta = null; // null mientras espera; después, true o false
+  let vuelta = null; // lo que Ctrl Z sabe deshacer
+  let vez = 0;
+  let pliegue = null;
+
+  const id = (p) => p.getAttribute("data-id") || asegurarId(p, "propuesta");
+  const dentro = () => propuestas.filter((p) => !fuera.has(p));
+  const partes = () => {
+    const si = respuesta === false ? [] : dentro();
+    return { aprobadas: si.map(id), fuera: propuestas.filter((p) => !si.includes(p)).map(id) };
+  };
+
+  // La cuenta va en el botón y rueda; si no está escrita, se pone sola
+  let cifra = aprobar && $("[data-ob-cifra]", aprobar);
+  const texto = aprobar && Array.from(aprobar.childNodes).find((n) => n.nodeType === 3 && n.data.trim());
+  if (!cifra && texto && total > 1) {
+    const cara = crear("span");
+    cifra = crear("span");
+    cifra.setAttribute("data-ob-cifra", total);
+    cara.append(`${texto.data.trim()} `, cifra);
+    texto.replaceWith(cara);
+  }
+  // La línea en la que queda: qué se respondió, a qué hora y cómo deshacerlo
+  const hecho = crear("span", "ob-permiso__hecho");
+  const deshacer = crear("button", "ob-boton ob-boton--fantasma", "Deshacer");
+  deshacer.type = "button";
+  hecho.hidden = deshacer.hidden = true;
+  pie.append(hecho, deshacer);
+  caja.tabIndex = -1;
+
+  const dice = (p, cual) => $(cual, p)?.textContent.trim() || "";
+  const nombrar = (p, valor) => p.setAttribute("aria-label", [datoDe(p), valor].filter(Boolean).join(": "));
+  /** Mientras se espera la respuesta: hundido si va, apagado si se dejó por fuera. */
+  const vestir = (p) => {
+    const va = !fuera.has(p);
+    p.setAttribute("data-estado", va ? "propuesta" : "fuera");
+    p.removeAttribute("data-llego");
+    if (p.tagName !== "BUTTON") return;
+    p.disabled = false;
+    p.setAttribute("aria-pressed", String(va));
+    p.setAttribute("data-ob-pista", va ? "Dejar por fuera" : "Volver a incluir");
+    nombrar(p, [dice(p, "s"), dice(p, "ins")].filter(Boolean).join(" pasa a "));
+  };
+  /** Ya se respondió: el botón deja de serlo y dice solo el valor que quedó. */
+  const cerrar = (p, queda) => {
+    if (p.tagName !== "BUTTON") return;
+    p.disabled = true;
+    p.removeAttribute("aria-pressed");
+    p.removeAttribute("data-ob-pista");
+    nombrar(p, dice(p, queda));
+  };
+  const contar = () => {
+    const n = total - fuera.size;
+    if (cifra) O.cifra(cifra, n);
+    if (aprobar) aprobar.disabled = total > 0 && !n;
+    if (!nota) return;
+    if (total && !n) nota.textContent = "Elige al menos uno";
+    else nota.textContent = !fuera.size ? original : fuera.size === 1 ? "1 queda como está" : `${fuera.size} quedan como están`;
+  };
+  const alternar = (p) => {
+    if (respuesta !== null) return;
+    if (!fuera.delete(p)) fuera.add(p);
+    vestir(p);
+    contar();
+    ocultarPista(true);
+    anunciar(fuera.size < total ? `Van ${total - fuera.size} de ${total}` : "No va ninguno: elige al menos uno");
+    emitir(caja, "propuesta", { id: id(p), dentro: !fuera.has(p), ...partes() });
+  };
+  /** Con los valores en otra parte, de la petición solo queda su última línea; si los trae adentro, siguen a la vista. */
+  const plegar = (cambio) => {
+    const soltar = (r) => {
+      r.style.minHeight = "";
+      if (r === pie) cambio();
+    };
+    if (!lejos) return renglones.forEach((r) => transformar(r, () => soltar(r)));
+    transformar(caja, () => renglones.forEach(soltar));
+    // Mientras dura, lo de arriba sigue ahí: sube con el pie y se va por debajo del canto. Acaba con la
+    // animación y no con un reloj: en un equipo atrasado la caja alcanzaría a verse entera otra vez
+    const mio = (pliegue = !reducido() && caja.getAnimations().at(-1));
+    if (!mio) return;
+    caja.setAttribute("data-plegando", "");
+    mio.onfinish = mio.oncancel = () => mio === pliegue && caja.removeAttribute("data-plegando");
+  };
+
+  /** La última línea: «Aprobaste 5 cambios», con su hora. Devuelve lo que dice y cuántos nombra. */
+  const decirHecho = (aprobado, cuales, hora) => {
+    const cuantos = total === 1 ? "1 cambio" : cuales && cuales < total ? `${cuales} de ${total} cambios` : `${total} cambios`;
+    const que = total ? `${aprobado ? "Aprobaste" : "Rechazaste"} ${cuantos}` : aprobado ? "Aprobado" : "Rechazado";
+    hecho.innerHTML = `${icono(aprobado ? "check" : "menos", 16)}<span>${que}</span><time>${escapar(hora)}</time>`;
+    caja.setAttribute("data-estado", aprobado ? "aprobado" : "rechazado");
+    hecho.hidden = false;
+    return { que, cuantos };
+  };
+  function responder(aprobado) {
+    const mia = ++vez;
+    const si = aprobado ? dentro() : [];
+    const no = propuestas.filter((p) => !si.includes(p));
+    respuesta = aprobado;
+    // Lo que ocupaba dos líneas pasa a una (el pie en un celular, un valor largo): cada renglón guarda su
+    // alto hasta que todo llega, y nada salta
+    const altos = renglones.map((r) => r.offsetHeight);
+    renglones.forEach((r, i) => (r.style.minHeight = `${altos[i]}px`));
+
+    // Lo que se va deja su sitio y lo que se queda se corre a él. Los huecos ya están donde deben
+    // cuando llega lo que los llena: se mide una sola vez, con todo en su lugar final
+    const boton = !reducido() && si.length ? origenDe(aprobar) : null;
+    let sitios = [];
+    flip([...si.map((p) => $("ins", p)), ...no.map((p) => $("s", p))].filter(Boolean), () => {
+      si.forEach((p) => p.setAttribute("data-estado", boton ? "llega" : "aprobada"));
+      no.forEach((p) => p.setAttribute("data-estado", "rechazada"));
+      if (boton) sitios = si.map((p) => $("ins", p).getBoundingClientRect());
+    });
+    si.forEach((p) => cerrar(p, "ins"));
+    no.forEach((p) => cerrar(p, "s"));
+    const paso = Math.min(50, 260 / Math.max(1, si.length - 1));
+    const llegan = sitios.map((a, i) => {
+      const seVe = a.width && a.bottom > 0 && a.top < window.innerHeight;
+      const viaje = seVe ? repartir(boton.rect, $("ins", si[i]), a, i * paso) : new Promise((r) => setTimeout(r, i * paso));
+      return viaje.then(() => {
+        if (mia !== vez) return;
+        si[i].setAttribute("data-llego", "");
+        si[i].setAttribute("data-estado", "aprobada");
+      });
+    });
+
+    const { que, cuantos } = decirHecho(aprobado, si.length, horaCorta());
+    deshacer.hidden = false;
+    enfocar(deshacer);
+    anunciar(`${que}. Se puede deshacer.`);
+    Promise.all(llegan).then(() => mia === vez && plegar(() => caja.toggleAttribute("data-plegado", !!lejos)));
+
+    vuelta = { titulo: `${aprobado ? "Aprobar" : "Rechazar"}${total ? ` ${cuantos}` : ""}`, hacer: volverAPreguntar };
+    if (deshacibles.push(vuelta) > 30) deshacibles.shift();
+    // `devolver` es de esta respuesta: si ya la deshicieron y hay otra, no la toca
+    emitir(caja, "permiso", { aprobado, ...partes(), devolver: () => mia === vez && volverAPreguntar() });
+  }
+  function volverAPreguntar() {
+    if (respuesta === null) return;
+    vez++;
+    respuesta = null;
+    const i = deshacibles.indexOf(vuelta);
+    if (i >= 0) deshacibles.splice(i, 1);
+    $$(".ob-propuesta--vuela").forEach((x) => x.remove());
+    flip(propuestas.flatMap((p) => $$("s, ins", p)), () => propuestas.forEach(vestir));
+    plegar(() => {
+      caja.removeAttribute("data-plegado");
+      caja.removeAttribute("data-estado");
+      hecho.hidden = deshacer.hidden = true;
+      contar();
+    });
+    enfocar(caja);
+    emitir(caja, "permiso", { aprobado: null, ...partes() });
+  }
+
+  // Una conversación guardada se vuelve a abrir como quedó: sin viaje, sin «Deshacer» y sin poder tocar los valores
+  const guardada = caja.getAttribute("data-respondida");
+  if (guardada) (caja.getAttribute("data-fuera") || "").split(",").forEach((x) => propuestas.forEach((p) => id(p) === x.trim() && fuera.add(p)));
+  propuestas.forEach((p) => {
+    $("s", p)?.toggleAttribute("data-vacio", dice(p, "s") === "—");
+    p.__obAlternar = alternar;
+    vestir(p);
+  });
+  if (guardada) {
+    respuesta = guardada === "aprobado";
+    const si = respuesta ? dentro() : [];
+    propuestas.forEach((p) => {
+      p.setAttribute("data-estado", si.includes(p) ? "aprobada" : "rechazada");
+      cerrar(p, si.includes(p) ? "ins" : "s");
+    });
+    decirHecho(respuesta, si.length, caja.getAttribute("data-cuando") || "");
+    caja.toggleAttribute("data-plegado", !!lejos);
+  }
+  caja.addEventListener("click", (e) => {
+    if (respuesta !== null) return;
+    if (e.target.closest("[data-ob-aprobar]")) responder(true);
+    else if (e.target.closest("[data-ob-rechazar]")) responder(false);
+  });
+  // «Deshacer» sale donde estaba «Aprobar»: el segundo clic de un doble clic no cuenta
+  deshacer.addEventListener("click", (e) => e.detail < 2 && volverAPreguntar());
+}
+doc.addEventListener("click", (e) => {
+  const p = e.target.closest?.("button.ob-propuesta");
+  p?.__obAlternar?.(p);
+});
+/* ========================================================================================== */
+/* Citas: lo que se dice y su prueba se encienden juntos                                         */
+/* ========================================================================================== */
+/*
+ *   <a class="ob-cita" href="#fila-nordika" data-ob-cita>Nordika</a>
+ *   <button data-ob-cita="#pagos">                   en lo que no es un enlace, el selector va aquí
+ * Al pasar o al enfocar, la prueba lleva data-filo="encendido"; al pasar por la prueba, se enciende lo
+ * que la cita. Pulsarla lleva hasta ella. Cada cita emite "ob:cita" con { destino, encendida }.
+ */
+const citas = new Set();
+let encendidas = new Set();
+let enFrase = new Set(); // las de la frase que se está escribiendo
+const destinoDe = (cita) => cita.getAttribute("data-ob-cita") || cita.hash;
+const pruebaDe = (cita) => $(destinoDe(cita));
+function encenderCitas(ahora) {
+  const cambian = [...encendidas].filter((c) => !ahora.has(c)).concat([...ahora].filter((c) => !encendidas.has(c)));
+  encendidas = ahora;
+  const vivas = new Set([...ahora].map(pruebaDe));
+  for (const cita of cambian) {
+    const destino = pruebaDe(cita);
+    const encendida = ahora.has(cita);
+    cita.toggleAttribute("data-encendida", encendida);
+    if (vivas.has(destino)) destino?.setAttribute("data-filo", "encendido");
+    else destino?.removeAttribute("data-filo");
+    emitir(cita, "cita", { destino, encendida });
+  }
+}
+/**
+ * Lo que está debajo del cursor (o del foco) dice qué se enciende: la cita, o todas las de esa prueba. Si
+ * no hay nada, sigue lo que se está diciendo.
+ */
+function mirarCitas(sobre) {
+  if (!citas.size) return;
+  const ahora = new Set();
+  for (const cita of citas) {
+    if (!cita.isConnected) citas.delete(cita);
+    else if (sobre && (cita.contains(sobre) || sobre.closest(destinoDe(cita)))) ahora.add(cita);
+  }
+  encenderCitas(ahora.size ? ahora : enFrase);
+}
+function iniciarCita(cita) {
+  if (!destinoDe(cita)) return;
+  citas.add(cita);
+  cita.addEventListener("click", (e) => {
+    const destino = pruebaDe(cita);
+    if (!destino) return;
+    e.preventDefault();
+    encenderCitas(new Set([cita])); // con el dedo no hay cursor encima: se queda encendida hasta el próximo toque
+    const r = destino.getBoundingClientRect();
+    destino.scrollIntoView({ block: r.top < 0 || r.bottom > window.innerHeight ? "center" : "nearest", behavior: reducido() ? "auto" : "smooth" });
+    if (e.detail === 0 && destino.hasAttribute("tabindex")) enfocar(destino); // con el teclado, la lectura sigue allá
+  });
+}
+doc.addEventListener("pointerover", (e) => mirarCitas(e.target.closest ? e.target : null));
+doc.addEventListener("focusin", (e) => conFocoVisible(e.target) && mirarCitas(e.target));
+raiz.addEventListener("pointerleave", () => mirarCitas(null));
+/* ========================================================================================== */
+/* Escribir a la vista y contar lo que va haciendo                                               */
+/* ========================================================================================== */
+/** El cuadro de escribir de una conversación: el más cercano hacia arriba. */
+function redactorDe(el) {
+  for (let p = el; p; p = p.parentElement) {
+    const caja = p.matches("[data-ob-redactor]") ? p : $("[data-ob-redactor]", p);
+    if (caja) return caja.__obRedactor;
+  }
+}
+/** Lo que está en marcha en una conversación, una cosa a la vez. `alCambiar` recibe si hay algo o no. */
+function llevarMarcha(caja, alCambiar) {
+  let control = null;
+  const ocupar = (nuevo) => {
+    control = nuevo;
+    alCambiar(!!nuevo);
+  };
+  const soltar = (viejo) => control === viejo && ocupar(null);
+  /** `callado`: quien se fue de la pantalla no necesita oírlo. */
+  const detener = (callado) => {
+    const viejo = control;
+    if (!viejo) return;
+    soltar(viejo);
+    viejo.abort();
+    if (!callado) anunciar("Detenido");
+  };
+  const mientras = (hacer) => {
+    detener(); // una cosa a la vez
+    const nuevo = new AbortController();
+    ocupar(nuevo);
+    return Promise.resolve(hacer(nuevo.signal))
+      .finally(() => soltar(nuevo))
+      .catch((error) => {
+        if (error?.name !== "AbortError") throw error; // detener no es un error
+      });
+  };
+  return (caja.__obRedactor = { mientras, ocupar, soltar, detener, senal: () => control?.signal });
+}
+/** Todo lo que corre se puede detener: con la señal que le den, la de lo que ya está en marcha o una propia. */
+function conSenal(turno, dada) {
+  const redactor = redactorDe(turno);
+  const senal = dada || redactor?.senal();
+  if (senal) return { senal, soltar() {} };
+  const control = new AbortController();
+  redactor?.ocupar(control);
+  return { senal: control.signal, soltar: () => redactor?.soltar(control) };
+}
+/** Un trozo que no es texto: una cita { texto, cita }, o un nodo tal cual. */
+function trozoEspecial(trozo) {
+  if (trozo.nodeType) return trozo;
+  const cita = crear("a", "ob-cita", escapar(trozo.texto));
+  cita.setAttribute("href", trozo.cita);
+  cita.setAttribute("data-ob-cita", "");
+  return cita;
+}
+O.asistente = {
+  /**
+   * Escribe un turno a la vista, con el cursor al final. `texto` es una cadena, una lista de trozos o
+   * lo que va llegando de un modelo (cualquier iterable, también asíncrono). Un trozo es texto, una
+   * cita { texto, cita: "#prueba" } o un nodo. Mientras dura una frase, sus pruebas van encendidas.
+   * Da true si terminó y false si lo detuvieron.
+   *   await Obsidiana.asistente.escribir(turno, ["Sube ", { texto: "Altamira", cita: "#altamira" }, "."])
+   */
+  async escribir(cual, texto, { ritmo = 34, senal: dada } = {}) {
+    const turno = elemento(cual);
+    const caja = turno && $(".ob-turno__texto", turno);
+    if (!caja) return false;
+    const mio = (turno.__obEscribe = {}); // si se le pide otro texto, el anterior se detiene
+    const { senal, soltar } = conSenal(turno, dada);
+    const vigente = () => turno.__obEscribe === mio && caja.isConnected;
+    const sigue = () => vigente() && !senal.aborted;
+    // Al detener se ve de una vez, aunque el modelo todavía no conteste
+    const acabar = () => {
+      if (!vigente() || !turno.hasAttribute("data-vivo")) return;
+      turno.removeAttribute("data-vivo");
+      caja.removeAttribute("aria-busy");
+      if (senal.aborted) turno.append(crear("p", "ob-turno__corte", "Detuviste la respuesta"));
+    };
+    senal.addEventListener("abort", acabar, { once: true });
+    $(".ob-turno__corte", turno)?.remove();
+    caja.setAttribute("aria-live", "polite");
+    caja.setAttribute("aria-busy", "true");
+    turno.setAttribute("data-vivo", "");
+    caja.replaceChildren();
+    let escritas = 0;
+    try {
+      for await (const trozo of typeof texto === "string" ? [texto] : texto) {
+        if (!sigue()) break;
+        for (const palabra of typeof trozo === "string" ? trozo.split(/(?<=\s)/) : [trozoEspecial(trozo)]) {
+          // Se agrega al final sin tocar lo ya escrito: un turno largo cuesta lo mismo que uno corto
+          if (typeof palabra === "string" && caja.lastChild?.nodeType === 3) caja.lastChild.appendData(palabra);
+          else caja.append(palabra);
+          if (palabra.hasAttribute?.("data-ob-cita")) encenderCitas((enFrase = new Set([...enFrase, palabra])));
+          // Empieza a paso de lectura y se va soltando: 400 palabras tardan lo que dos párrafos
+          const tramo = 1 + Math.floor(++escritas / 60);
+          const signo = /[.:;?!](?=\s*$)/.exec(palabra)?.[0];
+          if (escritas % tramo === 0 && !reducido() && !doc.hidden) {
+            // Al final de una frase respira: se lee como alguien que escribe, no como una máquina
+            await new Promise((r) => setTimeout(r, signo ? (ritmo * 7) / tramo : ritmo * (0.6 + Math.random() * 0.8)));
+            if (!sigue()) break;
+          }
+          if (enFrase.size && signo && ".?!".includes(signo)) encenderCitas((enFrase = new Set()));
+        }
+      }
+    } catch (error) {
+      if (!senal.aborted) throw error;
+    } finally {
+      if (enFrase.size) encenderCitas((enFrase = new Set()));
+      acabar();
+      soltar();
+    }
+    return sigue();
+  },
+  /**
+   * Lo que va haciendo, un paso a la vez. Al terminar se pliega en una línea: «Hizo 3 pasos en 4 s».
+   *   const t = Obsidiana.asistente.trabajar(turno, ["Leer los pagos", "Comparar los cupos"]);
+   *   t.avanzar("24 meses");  t.listo();
+   */
+  trabajar(cual, pasos, { senal: dada } = {}) {
+    const turno = elemento(cual);
+    const { senal, soltar } = conSenal(turno, dada);
+    const t0 = performance.now();
+    const caja = crear("details", "ob-trabajo", `<summary hidden></summary><ol class="ob-registro">${pasos.map((p) => `<li class="ob-registro__paso"><span class="ob-registro__marca"></span>${escapar(p)}<span class="ob-registro__dato"></span></li>`).join("")}</ol>`);
+    caja.open = true;
+    const [resumen, lista] = caja.children;
+    const filas = Array.from(lista.children);
+    let actual = 0;
+    filas[0]?.setAttribute("data-estado", "actual");
+    const texto = $(".ob-turno__texto", turno);
+    if (texto) texto.before(caja);
+    else turno.append(caja);
+    const parar = () => {
+      soltar();
+      if (!filas[actual]) return;
+      filas[actual].removeAttribute("data-estado");
+      $(".ob-registro__dato", filas[actual]).textContent = "Detenido";
+    };
+    if (senal.aborted) parar();
+    else senal.addEventListener("abort", parar, { once: true });
+    const avanzar = (dato = "") => {
+      if (senal.aborted || !filas[actual]) return;
+      filas[actual].setAttribute("data-estado", "hecho");
+      $(".ob-registro__dato", filas[actual]).textContent = dato;
+      filas[++actual]?.setAttribute("data-estado", "actual");
+    };
+    const listo = (dice) => {
+      if (senal.aborted) return;
+      while (filas[actual]) avanzar();
+      soltar();
+      const seg = Math.max(1, Math.round((performance.now() - t0) / 1000));
+      resumen.innerHTML = `${icono("chevron-derecha", 14)}${escapar(dice || `Hizo ${pasos.length} ${pasos.length === 1 ? "paso" : "pasos"} en ${seg} s`)}`;
+      const alto = caja.offsetHeight;
+      resumen.hidden = false;
+      const cerrar = () => {
+        caja.open = false;
+        caja.removeAttribute("data-plegando");
+      };
+      if (reducido() || !alto) return cerrar();
+      // La lista sube y se va; cuando ya no está, aparece en su sitio la línea que la resume
+      const linea = resumen.offsetHeight;
+      caja.setAttribute("data-plegando", "");
+      const ida = animar(lista, [{ transform: `translateY(${-linea}px)`, opacity: 1 }, { transform: `translateY(${-linea - 14}px)`, opacity: 0 }], { duration: tiempo("--t-salida", 140) + 20, easing: "ease-in", fill: "forwards" });
+      const pliegue = animar(caja, [{ height: `${alto}px` }, { height: `${linea}px` }], { duration: tiempo("--t-ventana", 380), easing: curva("--curva-morfo") });
+      const fin = () => (cerrar(), ida?.cancel());
+      if (pliegue) pliegue.finished.then(fin, fin);
+      else fin();
+    };
+    return { elemento: caja, avanzar, listo };
+  },
+  /**
+   * La entrada de lo propuesto: una raya tacha lo vigente y el valor nuevo se hunde a su lado, uno detrás
+   * de otro. El HTML ya los trae así; `retraso` (ms) espera sin que se vean antes de tiempo.
+   */
+  proponer(cuales, { retraso = 0 } = {}) {
+    if (reducido()) return;
+    const [corta, larga, morfo] = [tiempo("--t-estado", 240), tiempo("--t-ventana", 380), curva("--curva-morfo")];
+    const medidas = Array.from(cuales, (p) => {
+      const [s, ins] = [$("s", p), $("ins", p)];
+      return { s, ins, corre: s && p.closest('[data-alineacion="derecha"]') ? ins.getBoundingClientRect().right - s.getBoundingClientRect().right : 0 };
+    });
+    medidas.forEach(({ s, ins, corre }, i) => {
+      const op = (duration, easing, mas = 0) => ({ duration, easing, delay: retraso + i * 90 + mas, fill: "backwards" });
+      animar(ins, [{ transform: "translateY(-5px) scale(1.06)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], op(larga, morfo, 120));
+      if (!s) return;
+      if (corre) animar(s, [{ translate: `${corre}px 0` }, { translate: "0 0" }], op(larga, morfo));
+      animar(s, [{ color: "var(--texto-1)" }, {}], op(corta, "ease-out", 120));
+      animar(s, [{ transform: "scaleX(0)", transformOrigin: "0 50%" }, { transform: "none", transformOrigin: "0 50%" }], { ...op(corta, curva("--curva")), pseudoElement: "::after" });
+    });
+  },
+  /**
+   * Algo que hace la aplicación por su cuenta: el botón de la conversación dice «Detener» hasta que
+   * termine. `hacer` recibe la señal que avisa si lo pulsaron.
+   */
+  mientras: (cual, hacer) => redactorDe(elemento(cual))?.mientras(hacer),
+  /** Detiene lo que esté en marcha en una conversación: lo mismo que pulsar «Detener». */
+  detener: (cual) => redactorDe(elemento(cual))?.detener(),
+  /** Para un cuadro de escribir que dibuja otro (el kit de React): lleva lo que está en marcha y avisa cuando cambia. */
+  redactor: (caja, alCambiar) => llevarMarcha(caja, alCambiar),
+  /** Lo mismo que hacen escribir() y trabajar() al empezar, para quien corre algo aparte: { senal, soltar() }. */
+  ocupar: (cual, senal) => conSenal(elemento(cual), senal),
+  permiso: (cual) => elemento(cual) && enfocar(elemento(cual))
+};
+/* ========================================================================================== */
+/* La conversación sigue lo último que llega; si alguien subió a leer, no lo mueve               */
+/* ========================================================================================== */
+function iniciarHilo(hilo) {
+  let sigue = true;
+  let antes = 0;
+  let barra = null;
+  if (!hilo.hasAttribute("role")) hilo.setAttribute("role", "log");
+  const volver = crear("button", "ob-boton ob-boton--sm ob-hilo__volver", `Ir a lo último${icono("chevron-abajo", 14)}`);
+  volver.type = "button";
+  volver.hidden = true;
+  const falta = () => hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight;
+  const asomar = () => (volver.hidden = sigue || falta() < 48);
+  const bajar = () => {
+    if (sigue) hilo.scrollTo({ top: hilo.scrollHeight, behavior: reducido() ? "auto" : "smooth" });
+    asomar();
+  };
+  hilo.addEventListener(
+    "scroll",
+    () => {
+      const y = hilo.scrollTop;
+      if (falta() < 3) sigue = true;
+      else if (y < antes - 1) sigue = false; // subió: manda quien está leyendo
+      antes = y;
+      asomar();
+    },
+    { passive: true }
+  );
+  volver.addEventListener("click", () => {
+    sigue = true;
+    bajar();
+  });
+  // Solo se mira cuando algo cambia de alto: escribir dentro de un renglón no cuesta nada
+  const alto = new ResizeObserver(() => {
+    // Quien vaya debajo (el cuadro de escribir) puede reservar el mismo ancho que la barra
+    const ancho = hilo.offsetWidth - hilo.clientWidth;
+    if (ancho !== barra) hilo.parentElement?.style.setProperty("--ob-barra", `${(barra = ancho)}px`);
+    bajar();
+  });
+  [hilo, ...hilo.children].forEach((h) => alto.observe(h));
+  hilo.append(volver);
+  new MutationObserver((cambios) => {
+    for (const { addedNodes } of cambios)
+      for (const h of addedNodes) {
+        if (h.nodeType !== 1 || h === volver) continue;
+        alto.observe(h);
+        if (h.matches('.ob-turno[data-de="persona"]')) sigue = true; // acaba de escribir: va abajo con lo suyo
+      }
+    if (!volver.isConnected) hilo.append(volver);
+  }).observe(hilo, { childList: true });
+}
+/* ========================================================================================== */
+/* Efectos: el equipo decide cuánto adorno caro lleva. Las animaciones quedan todas              */
+/* ========================================================================================== */
+/*
+ * Lo único caro del sistema es el desenfoque de lo que queda detrás de una ventana: la tarjeta
+ * gráfica lo calcula otra vez en cada cuadro mientras la ventana crece. Un equipo normal puede; uno
+ * justo de gráfica pierde cuadros en la animación que más se ve. Por eso se mide al abrir las
+ * primeras ventanas: si dos seguidas van a saltos, <html> queda con data-efectos="ligeros" y el
+ * desenfoque se cambia por un velo más denso. Se recuerda una semana y se vuelve a mirar.
+ *
+ *   Obsidiana.efectos.nivel()             "plenos" o "ligeros"
+ *   Obsidiana.efectos.fijar("ligeros")    lo decide la aplicación: "plenos", "ligeros" o "auto"
+ */
+const CLAVE_EFECTOS = "obsidiana:efectos";
+const efectosLigeros = () => raiz.getAttribute("data-efectos") === "ligeros";
+let aSaltos = 0; // ventanas seguidas que no fluyeron
+let fluidas = 0; // con tres que fluyen ya no hace falta mirar
+let midiendo = false;
+function medirEfectos() {
+  if (midiendo || fluidas > 2 || raiz.hasAttribute("data-efectos") || reducido()) return;
+  midiendo = true;
+  const cuadros = [];
+  requestAnimationFrame(function paso(ahora) {
+    cuadros.push(ahora);
+    if (ahora - cuadros[0] < 420) return requestAnimationFrame(paso);
+    midiendo = false;
+    // Los dos primeros cuadros arman la ventana; lo que se juzga es el viaje
+    const viaje = cuadros.slice(3).map((t, i) => t - cuadros[i + 2]);
+    const total = viaje.reduce((s, ms) => s + ms, 0);
+    const tarde = viaje.reduce((s, ms) => s + (ms > 25 ? ms : 0), 0);
+    if (viaje.length > 3 && tarde / total < 0.4) {
+      aSaltos = 0;
+      fluidas++;
+    } else if (++aSaltos > 1) {
+      raiz.setAttribute("data-efectos", "ligeros");
+      almacen.guardar(CLAVE_EFECTOS, `ligeros ${Date.now() + 6048e5}`);
+    }
+  });
+}
+O.efectos = {
+  nivel: () => (efectosLigeros() ? "ligeros" : "plenos"),
+  fijar(nivel) {
+    aSaltos = fluidas = 0;
+    if (nivel === "ligeros" || nivel === "plenos") raiz.setAttribute("data-efectos", nivel);
+    else raiz.removeAttribute("data-efectos");
+    almacen.guardar(CLAVE_EFECTOS, raiz.getAttribute("data-efectos") || "");
+  }
+};
+{
+  const [nivel, hasta] = (almacen.leer(CLAVE_EFECTOS) || "").split(" ");
+  if (nivel && !raiz.hasAttribute("data-efectos") && !(hasta < Date.now())) raiz.setAttribute("data-efectos", nivel);
+}
+// El velo se enciende: una ventana está naciendo
+doc.addEventListener("transitionrun", (e) => e.propertyName === "opacity" && e.target.classList?.contains("ob-velo") && e.target.getAttribute("data-estado") === "abierta" && medirEfectos());
+/* ========================================================================================== */
+/* La campana: lo que terminó mientras mirabas otra cosa                                         */
+/* ========================================================================================== */
+/*
+ *   <button type="button" class="ob-boton ob-boton--icono" data-ob-bandeja aria-label="Pendientes">…</button>
+ *
+ * Con una campana en la página, la cápsula que termina y el aviso que dejó algo por hacer no se
+ * desvanecen: se recogen en ella y quedan ahí con su acción viva. Debajo del icono va el guion:
+ * parpadea mientras algo trabaja y se queda quieto si hay algo sin ver. Sin campana, todo se retira
+ * solo, como siempre.
+ */
+const pendientesDe = []; // { titulo, detalle, tono, accion: { texto, hacer }, cuando, visto }
+const MAX_BANDEJA = 20;
+const campanas = new Set(); // la de la barra y, si las hay, otras: vale la que esté a la vista
+let panelBandeja = null;
+let trabajando = 0;
+const campanaVisible = () => [...campanas].filter((c) => c.isConnected && visible(c)).pop() || null;
+function pintarCampana() {
+  const nuevos = pendientesDe.filter((p) => !p.visto).length;
+  const estado = trabajando ? "trabajando" : nuevos ? "nuevo" : "";
+  for (const campana of campanas) {
+    campana.setAttribute("data-bandeja", estado);
+    $(".ob-cursor", campana)?.toggleAttribute("data-vivo", trabajando > 0);
+    campana.setAttribute("aria-label", nuevos ? `Pendientes, ${nuevos} sin ver` : trabajando ? "Pendientes, hay algo en marcha" : "Pendientes");
+  }
+}
+const haceCuanto = (cuando) => {
+  const min = Math.floor((Date.now() - cuando) / 6e4);
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  return min < 60 * 12 ? `hace ${Math.floor(min / 60)} h` : new Date(cuando).toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+};
+function pintarBandeja() {
+  panelBandeja.innerHTML =
+    '<div class="ob-bandeja__cabeza"><h2 class="ob-popover__titulo">Pendientes</h2>' +
+    (pendientesDe.length ? '<button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-limpiar>Limpiar</button>' : "") +
+    "</div>" +
+    (pendientesDe.length
+      ? `<ul class="ob-lista ob-bandeja__lista">${pendientesDe
+          .map(
+            (p, i) =>
+              `<li class="ob-lista__elemento"${p.visto ? "" : " data-nuevo"}><span class="ob-lista__icono" data-tono="${p.tono}">${icono(ICONO_TONO[p.tono] || "info", 16)}</span>` +
+              `<div class="ob-lista__cuerpo"><p class="ob-lista__titulo">${escapar(p.titulo)}</p><p class="ob-lista__subtitulo">${escapar([haceCuanto(p.cuando), p.detalle].filter(Boolean).join(" · "))}</p></div>` +
+              (p.accion ? `<div class="ob-lista__fin"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-i="${i}">${escapar(p.accion.texto)}</button></div>` : "") +
+              "</li>"
+          )
+          .join("")}</ul>`
+      : '<p class="ob-bandeja__vacia">Lo que termine mientras miras otra cosa queda aquí.</p>');
+}
+/** Guarda algo en la campana. Devuelve una función que lo saca. */
+function dejarEnBandeja(cosa) {
+  const p = { tono: "exito", cuando: Date.now(), visto: false, ...cosa };
+  pendientesDe.unshift(p);
+  pendientesDe.length = Math.min(pendientesDe.length, MAX_BANDEJA);
+  pintarCampana();
+  emitir(doc, "bandeja", { cuantos: pendientesDe.length });
+  return () => {
+    const i = pendientesDe.indexOf(p);
+    if (i >= 0) pendientesDe.splice(i, 1);
+    pintarCampana();
+  };
+}
+/**
+ * Una pieza que se retira: si hay campana vuela hasta ella y queda guardada. Devuelve cómo sacarla de
+ * ahí; o null si no hay campana.
+ */
+function recogerEnCampana(el, cosa) {
+  const destino = campanaVisible();
+  if (!destino) return null;
+  const sacar = dejarEnBandeja(cosa);
+  const vecinas = Array.from(el.parentNode.children).filter((x) => x !== el);
+  const quitar = () => el.parentNode?.removeChild(el);
+  if (reducido() || doc.hidden) return quitar(), sacar;
+  el.setAttribute("data-estado", "recogiendo");
+  volver(el, origenDe(destino), { duracion: tiempo("--t-morfo", 480), seVe: 0.94 }).then(() => {
+    flip(vecinas, quitar);
+    animar(destino, [{ scale: "1" }, { scale: "1.08" }, { scale: "1" }], { duration: 240, easing: "ease-out" });
+  });
+  return sacar;
+}
+function iniciarBandeja(boton) {
+  campanas.add(boton);
+  if (!$(".ob-cursor", boton)) boton.insertAdjacentHTML("beforeend", '<span class="ob-cursor" aria-hidden="true"></span>');
+  if (!panelBandeja) {
+    panelBandeja = crear("div", "ob-popover ob-bandeja");
+    panelBandeja.id = uid("bandeja");
+    panelBandeja.setAttribute("aria-label", "Pendientes");
+    panelBandeja.setAttribute("data-alinear", "end");
+    panelBandeja.hidden = true;
+    doc.body.appendChild(panelBandeja);
+    panelBandeja.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-i]");
+      if (b) {
+        const [p] = pendientesDe.splice(Number(b.getAttribute("data-i")), 1);
+        cerrarFlotante(panelBandeja, true);
+        pintarCampana();
+        loQueHace(p?.accion)?.();
+      } else if (e.target.closest("[data-limpiar]")) {
+        pendientesDe.length = 0;
+        pintarCampana();
+        cerrarFlotante(panelBandeja, true);
+      }
+    });
+  }
+  boton.setAttribute("data-ob-popover", panelBandeja.id);
+  // Se pinta antes de que el popover se mida; lo que se vio deja de ser nuevo
+  boton.addEventListener(
+    "click",
+    () => {
+      if (flotanteAbierto(panelBandeja)) return;
+      pintarBandeja();
+      pendientesDe.forEach((p) => (p.visto = true));
+      pintarCampana();
+    },
+    true
+  );
+  pintarCampana(); // el popover lo arranca su propio iniciador, que va después
+}
+O.bandeja = {
+  /** Deja algo por atender: { titulo, detalle, tono, accion: { texto, hacer } }. */
+  dejar: dejarEnBandeja,
+  cuantos: () => pendientesDe.length
+};
+/* --- La pestaña del navegador también cuenta cómo va -------------------------------------------- */
+let tituloPropio = "";
+let tituloPuesto = "";
+function contarEnPestana(texto) {
+  if (!doc.hidden || !texto) return;
+  if (!tituloPuesto) tituloPropio = doc.title;
+  doc.title = tituloPuesto = `${texto} · ${tituloPropio}`;
+}
+doc.addEventListener("visibilitychange", () => {
+  if (doc.hidden || !tituloPuesto) return;
+  if (doc.title === tituloPuesto) doc.title = tituloPropio; // si la aplicación puso otro, se respeta
+  tituloPuesto = "";
+});
+/* ========================================================================================== */
+/* Teclas: cada botón dice la suya y responde a ella                                             */
+/* ========================================================================================== */
+/*
+ *   <button … data-ob-atajo="N">Nuevo pedido</button>        una letra suelta, fuera de los campos
+ *   <button … data-ob-atajo="Ctrl Enter">Enviar</button>     con Ctrl (⌘ en un Mac), también dentro de un campo
+ *   <input … data-ob-atajo="/">                              en un campo, la tecla lleva el foco
+ *
+ * De ahí salen solas la tecla de su pista, la del menú y la de la paleta. Al dejar Ctrl (⌘) pulsado un
+ * momento, cada control a la vista enseña su tecla; con «?» sale la lista completa.
+ * Con Ctrl usa pocas: casi todas son del navegador (Ctrl R recarga, Ctrl D guarda la página…).
+ */
+const ATAJOS_FIJOS = [
+  ["[data-ob-paleta-abrir]", "Ctrl K", "Buscar o ir a"],
+  ["[data-ob-plegar]", "Ctrl B", "Plegar la barra lateral"]
+];
+// Donde una letra ya quiere decir algo: un campo, o una lista en la que salta a la opción que empieza por ella
+const ESCRIBE = 'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]), textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"], [role="combobox"]';
+const loQueDice = (el) => {
+  const copia = el.cloneNode(true);
+  $$("[hidden], .ob-boton__contador", copia).forEach((x) => x.remove());
+  return copia.textContent;
+};
+const nombreDe = (el) => (el.getAttribute("aria-label") || el.getAttribute("data-ob-pista") || $(".ob-menu__texto, .ob-boton__cara--reposo", el)?.textContent || el.labels?.[0]?.textContent || loQueDice(el)).trim().replace(/\s+/g, " ");
+const aLaMano = (el) => visible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true" && !el.closest("[inert], [data-estado='cerrando']");
+const conAtajo = () => $$("[data-ob-atajo]").filter(aLaMano);
+function iniciarAtajo(el) {
+  const atajo = el.getAttribute("data-ob-atajo");
+  el.setAttribute("aria-keyshortcuts", atajo.replace("Ctrl", esMac ? "Meta" : "Control").replace(/\s+/g, "+"));
+  if (el.hasAttribute("data-ob-pista") && !el.hasAttribute("data-pista-atajo")) el.setAttribute("data-pista-atajo", atajo);
+  if (el.closest(".ob-menu") && !$(".ob-menu__meta", el)) el.insertAdjacentHTML("beforeend", `<span class="ob-menu__meta">${escapar(atajo.split(/\s+/).map(tecla).join(esMac ? "" : " "))}</span>`);
+}
+/* --- Responder ---------------------------------------------------------------------------------- */
+doc.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.altKey || e.isComposing || paletaAbierta) return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (!ctrl && (e.target.closest?.(ESCRIBE) || flotantes.length)) return; // un menú abierto usa las letras para buscar
+  const pulsada = `${ctrl ? "Ctrl " : ""}${e.key.length === 1 ? e.key.toUpperCase() : e.key}`;
+  if (pulsada === "?" && !doc.querySelector(".ob-dialogo[data-ob-atajos]")) {
+    e.preventDefault();
+    return listaDeAtajos();
+  }
+  const el = conAtajo().find((x) => x.getAttribute("data-ob-atajo").replace(/\s+/g, " ").toUpperCase() === pulsada.toUpperCase());
+  if (!el) return;
+  e.preventDefault();
+  // La tecla se hunde igual que con el ratón: se ve cuál respondió
+  if (!reducido()) animar(el, [{ translate: "0 1px" }, { translate: "0 1px", offset: 0.4 }, { translate: "0 0" }], { duration: 180, easing: "ease-out" });
+  if (el.matches("input, textarea")) enfocar(el);
+  else el.click();
+});
+/* --- Enseñarse ---------------------------------------------------------------------------------- */
+let capaTeclas = null;
+let esperaTeclas = 0;
+function ensenarTeclas() {
+  const lista = [...ATAJOS_FIJOS.flatMap(([sel, atajo]) => $$(sel).filter(aLaMano).slice(0, 1).map((el) => [el, atajo])), ...conAtajo().map((el) => [el, el.getAttribute("data-ob-atajo")])];
+  if (!lista.length) return;
+  ocultarPista(true);
+  capaTeclas = crear("div", "ob-atajos");
+  capaTeclas.setAttribute("aria-hidden", "true");
+  lista.forEach(([el, atajo], i) => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    const caja = crear("span", "ob-atajos__tecla", htmlTeclas(atajo.split(/\s+/)));
+    caja.style.cssText = `left:${limitar(r.right, 30, raiz.clientWidth - 6)}px;top:${Math.max(4, r.top - 9)}px;--ob-i:${Math.min(i, 12)}`;
+    capaTeclas.appendChild(caja);
+  });
+  doc.body.appendChild(capaTeclas);
+}
+function esconderTeclas() {
+  clearTimeout(esperaTeclas);
+  capaTeclas?.remove();
+  capaTeclas = null;
+}
+doc.addEventListener("keydown", (e) => {
+  const sola = e.key === (esMac ? "Meta" : "Control");
+  if (!sola) return esconderTeclas();
+  if (e.repeat || capaTeclas) return;
+  clearTimeout(esperaTeclas);
+  esperaTeclas = setTimeout(ensenarTeclas, 600);
+});
+doc.addEventListener("keyup", esconderTeclas);
+["pointerdown", "wheel"].forEach((t) => doc.addEventListener(t, esconderTeclas, { passive: true, capture: true }));
+window.addEventListener("blur", esconderTeclas);
+/** Todas las teclas que responden en esta pantalla. */
+function listaDeAtajos() {
+  const fila = ([que, atajo]) => `<div class="ob-descripcion__par"><dt>${escapar(que)}</dt><dd>${htmlTeclas(atajo.split(/\s+/))}</dd></div>`;
+  const aqui = conAtajo().map((el) => [nombreDe(el), el.getAttribute("data-ob-atajo")]);
+  const siempre = [
+    ...ATAJOS_FIJOS.filter(([sel]) => $(sel)).map(([, atajo, que]) => [que, atajo]),
+    ...(deshacibles.length ? [["Deshacer lo último", "Ctrl Z"]] : []),
+    ["Ir a los avisos", "F6"],
+    ["Cerrar lo que está encima", "Esc"]
+  ];
+  const d = crear("div", "ob-dialogo");
+  d.setAttribute("data-ob-atajos", "");
+  d.setAttribute("data-ob-efimero", "");
+  d.hidden = true;
+  const grupo = (titulo, filas) => (filas.length ? `<h3 class="ob-atajos__titulo">${titulo}</h3><dl class="ob-descripcion ob-descripcion--filas">${filas.map(fila).join("")}</dl>` : "");
+  d.innerHTML =
+    '<div class="ob-dialogo__encabezado"><div class="ob-dialogo__textos"><h2 class="ob-dialogo__titulo">Teclas</h2>' +
+    `<p class="ob-dialogo__descripcion">Deja pulsado ${tecla("Ctrl")} y cada botón enseña la suya.</p></div></div>` +
+    `<div class="ob-dialogo__cuerpo">${grupo("En esta pantalla", aqui)}${grupo("Siempre", siempre)}</div>` +
+    '<div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar data-ob-foco-inicial>Cerrar</button></div></div>';
+  doc.body.appendChild(d);
+  abrirModal(d);
+}
+/** `deAqui()`: lo que se puede hacer en esta pantalla, por grupos: lo elegido y los botones de la cabecera. */
+O.atajos = { lista: listaDeAtajos, deAqui: gruposDeAqui };
+/* ========================================================================================== */
+/* Papel: Ctrl P da un documento, no una foto de la ventana (css/papel.css)                      */
+/* ========================================================================================== */
+/*
+ * Antes de imprimir la página pasa a claro y se emite ob:imprimir en el documento, para que quien
+ * tenga filas por páginas las ponga todas; al terminar, ob:impreso y todo vuelve a como estaba.
+ */
+let temaDePantalla = null;
+window.addEventListener("beforeprint", () => {
+  temaDePantalla = raiz.getAttribute("data-theme");
+  raiz.setAttribute("data-theme", "claro");
+  luz.apagar();
+  emitir(doc, "imprimir", {});
+});
+window.addEventListener("afterprint", () => {
+  if (temaDePantalla) raiz.setAttribute("data-theme", temaDePantalla);
+  temaDePantalla = null;
+  emitir(doc, "impreso", {});
+});
+/* ========================================================================================== */
+/* Arranque: cada atributo con su iniciador                                                      */
+/* ========================================================================================== */
+/* Las vistas van al final: al mostrarse, lo de dentro ya está listo. */
+const INICIADORES = [
+  ["[data-ob-atajo]", iniciarAtajo],
+  ["[data-ob-bandeja]", iniciarBandeja],
+  ["[data-ob-popover]", iniciarPopover],
+  ["[data-ob-cifra]", iniciarCifra],
+  ["[data-ob-grafica]", iniciarGrafica],
+  ["[data-ob-arbol]", iniciarArbol],
+  ["[data-ob-division]", iniciarDivision],
+  ["[data-ob-tablero]", iniciarTablero],
+  ["[data-ob-cronograma]", iniciarCronograma],
+  ["[data-ob-permiso]", iniciarPermiso],
+  ["[data-ob-cita]", iniciarCita],
+  ["[data-ob-hilo]", iniciarHilo],
+].map(([selector, fn]) => ({ selector, fn, hechos: new WeakSet() }));
+let todos = INICIADORES.map((x) => x.selector).join(", ");
+const vacias = new Map(); // piezas que llegaron sin nada adentro, con su iniciador: arrancan cuando se llenan
+function arrancarPieza(el, quien) {
+  if (quien.hechos.has(el)) return;
+  quien.hechos.add(el);
+  try {
+    if (quien.fn(el) !== false) return;
+    quien.hechos.delete(el);
+    vacias.set(el, quien);
+  } catch (error) {
+    console.error(`Obsidiana: no se pudo iniciar ${quien.selector}`, el, error);
+  }
+}
+/** Prepara lo que haya en un contexto. Repetirlo no hace nada: cada pieza arranca una sola vez. */
+function iniciar(ctx = doc) {
+  // Casi todo lo que se agrega (filas, opciones, trazos) no trae piezas, o trae una: se sabe con una sola
+  // mirada, y a cada pieza se le busca su iniciador en vez de buscar cuarenta veces en cada fila
+  const piezas = $$(todos, ctx);
+  if (ctx !== doc && ctx.matches?.(todos)) piezas.unshift(ctx);
+  if (piezas.length) for (const quien of INICIADORES) for (const el of piezas) if (el.matches(quien.selector)) arrancarPieza(el, quien);
+  llenar(ctx);
+  luz.observar(ctx);
+}
+/** Lo que llegó vacío arranca cuando le cae algo adentro. */
+function llenar(ctx) {
+  for (const [el, quien] of vacias) {
+    if (el === ctx || !el.contains(ctx)) continue;
+    vacias.delete(el);
+    arrancarPieza(el, quien);
+  }
+}
+O.iniciar = (ctx) => iniciar(ctx ? elemento(ctx) : doc);
+/** Suma un componente propio: Obsidiana.registrar("[data-mi-pieza]", (el) => { … }). */
+O.registrar = (selector, fn) => {
+  INICIADORES.push({ selector, fn, hechos: new WeakSet() });
+  todos += `, ${selector}`;
+  if (raiz.hasAttribute("data-ob-listo")) iniciar();
+};
+O.utilidades = { normalizar, formatear, leerNumero, calcular, numeroEscrito, resultadoDe, escapar, icono, almacen, pixel };
+function arrancar() {
+  if (!raiz.getAttribute("data-theme")) raiz.setAttribute("data-theme", almacen.leer(CLAVE_TEMA) === "claro" ? "claro" : "oscuro");
+  // Lo que se agregue después también arranca solo. Se mira desde antes de empezar: una vista puede
+  // armarse mientras se abre, y eso ya cuenta como «después».
+  let pendientes = [];
+  const vistos = new WeakSet(); // ordenar una tabla vuelve a meter filas que ya se miraron
+  new MutationObserver((cambios) => {
+    const vacio = !pendientes.length;
+    for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1 && !n.matches(".ob-pista, .ob-voz, svg, svg *")) pendientes.push(n);
+    if (!vacio || !pendientes.length) return;
+    queueMicrotask(() => {
+      const lista = pendientes;
+      pendientes = [];
+      lista.forEach((n) => {
+        if (!n.isConnected) return;
+        if (vistos.has(n)) return llenar(n);
+        vistos.add(n);
+        iniciar(n);
+      });
+    });
+  }).observe(doc.body, { childList: true, subtree: true });
+  iniciar();
+  doc.fonts?.ready.then(recolocar);
+  raiz.setAttribute("data-ob-listo", "");
+  emitir(doc, "listo", { version: O.version });
+}
+if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", arrancar);
+else arrancar();
+})();

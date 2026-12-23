@@ -1,0 +1,84 @@
+<!--{ "id": "asistente", "titulo": "Asistente", "grupo": "Con una IA", "icono": "firma", "claves": "ia conversacion chat permiso propuesta aprobar rechazar agente pasos fuentes cita detener", "contexto": "Lo que propone una IA va hundido: todavía no es verdad. Al aprobarlo, sube" }-->
+<muestra id="asistente-permiso" titulo="Pedir permiso, dato por dato" texto="Toca un valor para dejarlo por fuera. Pasa por una palabra subrayada y se enciende su prueba. Aprobar siempre se puede deshacer." escena="bandeja" ancha>
+  <div class="cat-permiso">
+    <article class="ob-turno" data-de="asistente">
+      <header class="ob-turno__quien"><span class="ob-turno__marca" aria-hidden="true"><span class="ob-cursor"></span></span><b>Asistente</b><time>10:42</time></header>
+      <p class="ob-turno__texto">Altamira paga 6 días antes desde hace dos años: puede tener más <a class="ob-cita" href="#cambio-plazo" data-ob-cita>plazo</a> y más <a class="ob-cita" href="#cambio-cupo" data-ob-cita>cupo</a>. No tiene <a class="ob-cita" href="#cambio-responsable" data-ob-cita>responsable</a>, y Ana ya lleva su pedido en curso.</p>
+    </article>
+    <section class="ob-permiso" data-ob-permiso aria-label="Cambios propuestos">
+      <header class="ob-permiso__cabeza">Cambiar las condiciones de Altamira</header>
+      <p class="ob-permiso__alcance">Se aplica a los pedidos nuevos. Los que van en camino siguen igual.</p>
+      <dl class="ob-cambios">
+        <div class="ob-cambio" id="cambio-plazo"><dt>Plazo de pago</dt><dd><button type="button" class="ob-propuesta" data-id="plazo"><s>45 días</s><ins>60 días</ins></button></dd></div>
+        <div class="ob-cambio" id="cambio-cupo"><dt>Cupo</dt><dd><button type="button" class="ob-propuesta" data-id="cupo"><s>USD 60.000</s><ins>USD 80.000</ins></button></dd></div>
+        <div class="ob-cambio" id="cambio-responsable"><dt>Responsable</dt><dd><button type="button" class="ob-propuesta" data-id="responsable"><s>—</s><ins>Ana Navarro</ins></button></dd></div>
+      </dl>
+      <footer class="ob-permiso__pie"><span class="ob-permiso__nota">Nada ha cambiado todavía</span><button type="button" class="ob-boton ob-boton--fantasma" data-ob-rechazar>Rechazar</button><button type="button" class="ob-boton ob-boton--primario" data-ob-aprobar>Aprobar</button></footer>
+    </section>
+  </div>
+  <guion>
+const permiso = document.querySelector("[data-ob-permiso]");
+const aplicar = (cuales) => new Promise((listo) => setTimeout(() => listo(true), 600)); // aquí va tu petición
+permiso.addEventListener("ob:permiso", async (e) => {
+  const { aprobado, aprobadas, devolver } = e.detail; // aprobadas: ["plazo", "cupo"]
+  if (aprobado && !(await aplicar(aprobadas))) devolver();
+});
+// Si los valores están en otra parte de la pantalla: data-ob-propuestas="#tabla" en la petición
+  </guion>
+</muestra>
+<muestra id="asistente-hilo" titulo="Conversación" texto="Sin burbujas. Lo que hizo queda plegado en una línea, y de dónde sacó cada cosa, a la vista. Mientras contesta, «Enviar» dice «Detener»." escena="tarjeta" ancha codigo="js">
+  <div class="cat-conversacion" data-cat-conversacion>
+    <div class="ob-hilo">
+      <article class="ob-turno" data-de="persona"><header class="ob-turno__quien"><span class="ob-avatar ob-avatar--sm">AN</span><b>Ana Navarro</b><time>10:42</time></header><p class="ob-turno__texto">¿Qué pedidos corren riesgo de llegar tarde esta semana?</p></article>
+      <article class="ob-turno" data-de="asistente"><header class="ob-turno__quien"><span class="ob-turno__marca" aria-hidden="true"><span class="ob-cursor"></span></span><b>Asistente</b><time>10:42</time></header>
+        <details class="ob-trabajo"><summary>{i:chevron-derecha:14}Hizo 3 pasos en 4 s</summary><ol class="ob-registro"><li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span>Leyó los pedidos en curso<span class="ob-registro__dato">6</span></li><li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span>Buscó por dónde va cada uno<span class="ob-registro__dato">6</span></li><li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span>Revisó sus documentos<span class="ob-registro__dato">falta 1</span></li></ol></details>
+        <p class="ob-turno__texto">Dos de seis. Ferrovía Sur entrega hoy en Ciudad de Panamá y su barco todavía no atraca. A Monteverde Café, que entrega mañana en Guadalajara, le falta un documento. Los otros cuatro van a tiempo.</p>
+        <div class="ob-fuentes"><a class="ob-fuente" href="#pantalla-pedidos">{i:tabla:14}Pedidos · 48 filas</a><a class="ob-fuente" href="#pantalla-despachos">{i:camion:14}Despachos</a></div>
+      </article>
+    </div>
+    <div class="ob-redactor" data-ob-redactor>
+      <textarea class="ob-redactor__area" rows="1" placeholder="Pregunta o pide un cambio" aria-label="Escribirle al asistente"></textarea>
+      <div class="ob-redactor__pie"><button type="button" class="ob-boton ob-boton--icono ob-boton--sm" aria-label="Adjuntar" data-ob-pista="Adjuntar">{i:adjunto}</button><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm">{i:tabla:14}Pedidos{i:cerrar:12}</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-enviar>Enviar</button></div>
+    </div>
+  </div>
+  <guion>
+redactor.addEventListener("ob:enviar", (e) => {
+  const { texto, mientras } = e.detail;
+  mientras(async (senal) => { // el botón dice «Detener» hasta que esto termine
+    const r = await fetch("/asistente", { method: "POST", body: texto, signal: senal });
+    // Cada trozo es texto o una cita: "Sube " · { texto: "Altamira", cita: "#fila-altamira" }
+    await Obsidiana.asistente.escribir(agregarTurno("asistente"), trozosDe(r));
+  });
+});
+  </guion>
+</muestra>
+<muestra id="asistente-pasos" titulo="Lo que va haciendo" texto="Un paso a la vez, con lo que encontró. Se puede detener en cualquier momento y al terminar se pliega solo." escena="tarjeta" codigo="js">
+  <div class="cat-trabajo" data-cat-trabajo>
+    <article class="ob-turno" data-de="asistente"><header class="ob-turno__quien"><span class="ob-turno__marca" aria-hidden="true"><span class="ob-cursor"></span></span><b>Asistente</b><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Detener</button></header></article>
+  </div>
+  <guion>
+const trabajo = Obsidiana.asistente.trabajar(turno, [
+  "Leer los pedidos entregados",
+  "Cruzarlos con los pagos",
+  "Sumar lo que falta"
+]);
+trabajo.avanzar("27");
+trabajo.avanzar("16 pagados");
+trabajo.listo(); // se pliega en «Hizo 3 pasos en 3 s»
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Mostrar el dato de hoy junto al propuesto
+Sí | Decir de dónde salió cada afirmación. Se cita un nombre o un dato, no una frase entera
+No | Aplicar algo porque la IA está segura
+No | Destellos, degradados ni robots para decir «esto es IA»
+</uso>
+<teclas>
+Espacio | sobre un valor propuesto, lo deja por fuera o lo incluye
+Ctrl+Z | deshace lo último que se aprobó
+Enter | envía
+Mayús+Enter | baja de línea
+Esc | detiene la respuesta
+</teclas>
+</div>

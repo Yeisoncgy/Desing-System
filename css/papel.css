@@ -1,0 +1,201 @@
+/*
+ * Obsidiana · papel. Se imprime el documento, no la ventana: sin marco, sin botones, sin sombras,
+ * en claro y con todas las hojas que hagan falta. El JS pone el tema claro en «beforeprint».
+ */
+@page {
+  margin: 14mm 12mm 16mm;
+  @bottom-right {
+    content: counter(page) " de " counter(pages);
+    font: 500 9px "Asap Sharp Variable", system-ui, sans-serif; /* en el margen de la hoja no llegan las variables */
+  }
+}
+@media print {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  :root,
+  [data-theme] {
+    --sombra-tarjeta: none;
+    --sombra-hoja: none;
+    --sombra-tecla: none;
+    --sombra-hundido: none;
+    --marco: var(--sup-1);
+    --lienzo: var(--sup-1);
+    --tabla-cabecera: var(--sup-1);
+    --txt-titulo: 22px;
+    --txt-cifra: 28px;
+    --txt-cifra-alto: 32px;
+  }
+  /* Lo que en pantalla se desliza por dentro, en papel corre entero */
+  html,
+  body,
+  .ob-app,
+  .ob-app__principal,
+  .ob-app__contenido,
+  .ob-pagina,
+  .ob-tabla-marco,
+  .ob-tabla-ventana,
+  .ob-tabla-desplazable {
+    display: block;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none;
+    max-height: none !important;
+    margin: 0;
+    padding: 0;
+    overflow: visible !important;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Lo que se pulsa no se imprime */
+  .ob-lateral,
+  .ob-superior,
+  .ob-app__principal::before,
+  .ob-saltar,
+  .ob-pagina__acciones,
+  .ob-barra-herramientas,
+  .ob-lote,
+  .ob-tabla__pie,
+  .ob-tarjeta__acciones,
+  .ob-cifra__grafica,
+  .ob-avisos,
+  .ob-procesos,
+  .ob-pista,
+  .ob-tira__indicador,
+  .ob-tabla :is(th, td)[data-elegir],
+  .ob-tabla__asa,
+  .ob-tabla__orden-flecha,
+  .ob-tabla__sombra-derecha {
+    display: none !important;
+  }
+  /* Con una ventana abierta el documento es ella: una sola vez, entera y sin botones. Solo lo que cuelga del
+     body: las copias quietas de una página salen como se ven */
+  body > :is(.ob-velo, .ob-paleta, .ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante),
+  body > :is(.ob-ventana, .ob-dialogo, .ob-cajon) :is(.ob-ventana__acciones, .ob-ventana__pestanas, .ob-ventana__pie, .ob-dialogo__pie, .ob-cajon__pie, .ob-dialogo__cerrar, .ob-cajon__encabezado .ob-boton, .ob-numero__paso, .ob-fecha__boton, .ob-selector__chevron) {
+    display: none !important;
+  }
+  body:has(> :is(.ob-ventana, .ob-dialogo, .ob-cajon)[data-estado="abierta"]) > .ob-app {
+    display: none !important;
+  }
+  body > :is(.ob-ventana, .ob-dialogo, .ob-cajon)[data-estado="abierta"] {
+    position: static !important;
+    display: block;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    background: none;
+    box-shadow: none;
+    filter: none !important;
+  }
+  body > :is(.ob-ventana, .ob-dialogo, .ob-cajon) :is(.ob-ventana__cuerpo, .ob-ventana__contenido, .ob-dialogo__cuerpo, .ob-cajon__cuerpo) {
+    display: block;
+    overflow: visible !important;
+  }
+  body > .ob-ventana .ob-ventana__carril {
+    border: 0;
+    background: none;
+  }
+  body > .ob-ventana .ob-ventana__resumen {
+    flex-direction: row;
+    gap: 28px;
+    margin: 0;
+    padding: 10px 24px;
+    border: 0;
+  }
+  body > .ob-ventana .ob-ventana__panel[hidden] {
+    display: block !important;
+  }
+  body > :is(.ob-ventana, .ob-dialogo, .ob-cajon) .ob-numero > .ob-entrada {
+    padding-inline: var(--esp-2-5);
+    text-align: left;
+  }
+  body > :is(.ob-ventana, .ob-dialogo, .ob-cajon) .ob-numero::after {
+    inset-inline-start: calc(var(--esp-2-5) + 1px);
+    place-items: center start;
+  }
+  .ob-pagina__encabezado {
+    margin-bottom: 12px;
+  }
+  .ob-pila {
+    display: block;
+  }
+  .ob-pila > * {
+    margin-bottom: 14px;
+  }
+  .ob-tira {
+    grid-template-columns: repeat(var(--columnas, 5), auto);
+    grid-auto-flow: row;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .ob-tira__elemento {
+    padding: 0 8px 0 0;
+  }
+  .ob-tira__elemento::before {
+    display: none;
+  }
+  /* Al pasar a PDF, el canto de una máscara deja una raya: la forma se pinta un poco más adentro que su máscara */
+  .ob-glifo {
+    box-sizing: content-box;
+    margin: -1px;
+    padding: 1px;
+    background-clip: content-box;
+    -webkit-mask-size: calc(100% - 2px) calc(100% - 2px);
+    mask-size: calc(100% - 2px) calc(100% - 2px);
+  }
+  .ob-tarjeta,
+  .ob-grupo-cifras {
+    border: 1px solid var(--linea-fuerte);
+    background: none;
+  }
+  .ob-tabla {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+  }
+  .ob-tabla col {
+    width: auto !important;
+  }
+  .ob-tabla :is(th, td) {
+    position: static !important;
+    height: 26px;
+    padding: 0 6px;
+    overflow: visible;
+    background: none;
+    font-size: 11px;
+  }
+  /* El guion de la fila elegida se mide contra su celda, y aquí las celdas ya no lo sujetan */
+  .ob-tabla tbody td:first-child::before {
+    display: none;
+  }
+  .ob-tabla thead {
+    display: table-header-group;
+  }
+  .ob-tabla tr,
+  .ob-tarjeta,
+  .ob-tira,
+  .ob-grupo-cifras,
+  .ob-hito {
+    break-inside: avoid;
+  }
+  /* El estado se dice con forma: sin esto, el navegador no la pinta */
+  .ob-glifo,
+  .ob-cursor,
+  .ob-grafica *,
+  .ob-leyenda__muestra,
+  .ob-progreso *,
+  .ob-cronograma *,
+  .ob-hito__punto,
+  .ob-insignia {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

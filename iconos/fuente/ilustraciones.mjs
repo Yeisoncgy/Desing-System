@@ -13,7 +13,7 @@
  *   ob-il-hueco    contorno discontinuo (huecos por llenar)
  *   ob-il-linea    línea de contenido (texto-4, 1.5)
  *   ob-il-fina     línea estructural (linea-fuerte, 1)
- *   ob-il-acento   trazo de acento (acento, 1.5)
+ *   ob-il-acento   lo que falta o lo que sigue: el cursor de la marca (cursor, 2.5, puntas rectas)
  *   ob-il-acento-suave / ob-il-punto-acento   rellenos de acento
  *   ob-il-rojo     trazo de error (solo en la ilustración «error»)
  *   ob-il-t        se dibuja al entrar (necesita pathLength="1")
@@ -28,20 +28,19 @@ export const ESTILO_ILUSTRACION = `
 .ob-ilustracion .ob-il-sup{fill:var(--sup-2,rgba(128,136,152,.08));stroke:var(--linea-hover,rgba(128,136,152,.42));stroke-width:1}
 .ob-ilustracion .ob-il-frente{fill:var(--sup-1,rgba(128,136,152,.06));stroke:none}
 .ob-ilustracion .ob-il-hueco{fill:none;stroke:var(--linea-hover,rgba(128,136,152,.5));stroke-width:1.25;stroke-dasharray:4 4;stroke-linecap:round}
-.ob-ilustracion .ob-il-hueco-acento{fill:var(--acento-tenue,rgba(76,141,255,.08));stroke:var(--acento,#4c8dff);stroke-width:1.25;stroke-dasharray:4 4;stroke-linecap:round}
-.ob-ilustracion .ob-il-linea{fill:none;stroke:var(--texto-3,#7a8294);stroke-opacity:.62;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ob-ilustracion .ob-il-hueco-acento{fill:none;stroke:var(--cursor,#4884ba);stroke-width:1.25;stroke-dasharray:4 4;stroke-linecap:round}
+.ob-ilustracion .ob-il-linea{fill:none;stroke:var(--texto-3,#7a8294);stroke-opacity:.62;stroke-width:1.5;stroke-linejoin:round}
 .ob-ilustracion .ob-il-fina{fill:none;stroke:var(--linea-fuerte,rgba(128,136,152,.34));stroke-width:1;stroke-linecap:round}
-.ob-ilustracion .ob-il-acento{fill:none;stroke:var(--acento,#4c8dff);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.ob-ilustracion .ob-il-acento-suave{fill:var(--acento-suave,rgba(76,141,255,.14));stroke:none}
-.ob-ilustracion .ob-il-punto-acento{fill:var(--acento,#4c8dff);stroke:none}
-.ob-ilustracion .ob-il-rojo{fill:none;stroke:var(--rojo,#ff6b6b);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.ob-ilustracion .ob-il-punto-rojo{fill:var(--rojo,#ff6b6b);stroke:none}
-.ob-ilustracion .ob-il-mapa{fill:var(--punto-mapa,rgba(128,136,152,.18));stroke:none}
-.ob-ilustracion .ob-il-t{stroke-dasharray:1;animation:ob-il-trazar 760ms ${CURVA} var(--d,0ms) both}
-.ob-ilustracion .ob-il-a{animation:ob-il-aparecer 560ms ${CURVA} var(--d,0ms) both}
+.ob-ilustracion .ob-il-acento{fill:none;stroke:var(--cursor,#4884ba);stroke-width:2.5}
+.ob-ilustracion .ob-il-acento-suave{fill:none;stroke:none}
+.ob-ilustracion .ob-il-punto-acento{fill:var(--cursor,#4884ba);stroke:none}
+.ob-ilustracion .ob-il-rojo{fill:none;stroke:var(--rojo,#e5655c);stroke-width:2}
+.ob-ilustracion .ob-il-punto-rojo{fill:var(--rojo,#e5655c);stroke:none}
+.ob-ilustracion .ob-il-t{stroke-dasharray:1;animation:ob-il-trazar 760ms ${CURVA} var(--d,0ms) backwards}
+.ob-ilustracion .ob-il-a{animation:ob-il-aparecer 560ms ${CURVA} var(--d,0ms) backwards}
 @keyframes ob-il-trazar{from{stroke-dashoffset:1;opacity:0}12%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
 @keyframes ob-il-aparecer{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.ob-ilustracion .ob-il-t,.ob-ilustracion .ob-il-a{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-movimiento=pleno]) .ob-ilustracion :is(.ob-il-t,.ob-il-a){animation:none}}
 `
   .trim()
   .replace(/\n/g, '');
@@ -57,17 +56,6 @@ const RA = (x, y, w, h, rx, clase = 'ob-il-sup', ms = 0) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="ob-il-a ${clase}" style="--d:${ms}ms"/>`;
 /** Elemento cualquiera que aparece al entrar. */
 const A = (elemento, ms = 0) => elemento.replace(/^<(\w+)/, `<$1 style="--d:${ms}ms"`).replace('class="', 'class="ob-il-a ');
-
-/** Campo de puntos sobrio (el motivo del mapa de rutas). */
-function campoPuntos(x0, y0, columnas, filas, paso) {
-  let c = '';
-  for (let f = 0; f < filas; f++) {
-    for (let k = 0; k < columnas; k++) {
-      c += `<circle cx="${x0 + k * paso}" cy="${y0 + f * paso}" r="1"/>`;
-    }
-  }
-  return `<g class="ob-il-a ob-il-mapa" style="--d:0ms">${c}</g>`;
-}
 
 export const ILUSTRACIONES = {
   'sin-datos': {
@@ -153,10 +141,13 @@ export const ILUSTRACIONES = {
     titulo: 'Todo al día',
     uso: 'No queda nada pendiente: bandeja vacía, tareas cumplidas.',
     cuerpo: [
-      A('<circle cx="80" cy="60" r="34" class="ob-il-fina"/>', 0),
-      A('<circle cx="80" cy="60" r="24" class="ob-il-sup"/>', 100),
-      T('m70 60.5 7 7 14-15', 'ob-il-acento', 320),
-      A('<circle cx="80" cy="26" r="2" class="ob-il-punto-acento"/>', 520),
+      RA(34, 22, 92, 76, 12),
+      T('M66 42h44', 'ob-il-linea', 180),
+      T('M66 60h32', 'ob-il-linea', 240),
+      T('M66 78h38', 'ob-il-linea', 300),
+      T('m48 42 3.5 3.5 6.5-7.5', 'ob-il-acento', 360),
+      T('m48 60 3.5 3.5 6.5-7.5', 'ob-il-acento', 460),
+      T('m48 78 3.5 3.5 6.5-7.5', 'ob-il-acento', 560),
     ],
   },
 
@@ -228,11 +219,11 @@ export const ILUSTRACIONES = {
     titulo: 'Sin viajes en curso',
     uso: 'No hay rutas activas en el mapa.',
     cuerpo: [
-      campoPuntos(24, 18, 9, 7, 14),
-      T('M32 88C58 84 60 50 88 44s32-12 40-14', 'ob-il-acento', 200),
-      A('<circle cx="32" cy="88" r="5" class="ob-il-sup"/>', 120),
-      A('<circle cx="128" cy="30" r="5" class="ob-il-sup"/>', 160),
-      A('<circle cx="32" cy="88" r="1.75" class="ob-il-punto-acento"/>', 700),
+      RA(24, 22, 112, 76, 12),
+      A('<path d="M48 74C66 72 66 54 84 50s20-4 28-6" class="ob-il-hueco"/>', 200),
+      RA(39, 65, 18, 18, 5, 'ob-il-sup', 120),
+      RA(103, 35, 18, 18, 5, 'ob-il-sup', 160),
+      T('M43 90h10', 'ob-il-acento', 460),
     ],
   },
 

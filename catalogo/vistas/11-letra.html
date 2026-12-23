@@ -1,0 +1,31 @@
+<!--{ "id": "letra", "titulo": "Letra", "grupo": "Base", "icono": "documento", "claves": "tipografia asap sharp jetbrains mono escala numeros titulos", "contexto": "Asap Sharp, una sola familia que se estrecha. Escribe encima y arrastra el final de la frase" }-->
+<div class="cat-bandeja cat-letra" data-cat-letra>
+  <div class="cat-letra__linea" data-letra-linea>
+    <p class="cat-letra__frase" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Frase de prueba. Se puede escribir otra" data-letra-frase></p>
+    <span class="cat-letra__ahorro" data-letra-ahorro></span>
+    <b class="cat-letra__menos" data-letra-menos></b>
+    <span class="cat-letra__surco"></span>
+    <span class="cat-letra__cota" data-letra-cota></span>
+    <span class="cat-letra__fin" data-letra-fin><b data-letra-cuanto></b></span>
+    <input type="range" class="ob-deslizador" step="any" aria-label="Ancho de la letra" data-letra-ancho>
+  </div>
+  <div class="cat-letra__pie">
+    <b class="cat-letra__largo" data-letra-largo></b>
+    <button type="button" class="cat-tope" data-letra-tope="--ancho-cifra" style="--fila: 0"><b>Cifras</b><span></span></button>
+    <button type="button" class="cat-tope" data-letra-tope="--ancho-titulo" style="--fila: 1"><b>Títulos</b><span></span></button>
+    <button type="button" class="cat-tope" data-letra-tope="--ancho-texto" style="--fila: 2"><b>Texto</b><span></span></button>
+    <label class="cat-letra__peso"><span>Peso</span><input type="range" class="ob-deslizador" min="100" max="900" step="10" value="640" data-ob-deslizador data-salida="#letra-peso" data-letra-peso><output id="letra-peso">640</output></label>
+  </div>
+</div>
+
+<parte titulo="La escala" texto="Cada papel tiene su tamaño, su peso y su ancho. El peso no cambia el largo: marcar una palabra no corre las demás."/>
+<div class="cat-escala" data-letra-escala></div>
+
+<parte titulo="Los números" texto="El mismo dígito se escribe distinto según dónde caiga."/>
+<div class="cat-numeros" data-letra-numeros style="min-height: 268px"></div>
+<uso>
+Sí | Estrechar (<code class="ob-codigo-linea">font-stretch: var(--ancho-titulo)</code>) los títulos y las cifras grandes
+Sí | JetBrains Mono para referencias y códigos: PE-26014, NIT, IP
+No | Cursivas, serif ni palabras en mayúsculas para decorar
+No | Tamaños sueltos fuera de la escala
+</uso>

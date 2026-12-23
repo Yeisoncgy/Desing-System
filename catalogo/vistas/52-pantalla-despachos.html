@@ -1,0 +1,19 @@
+<!--{ "id": "pantalla-despachos", "titulo": "Despachos", "grupo": "Pantallas", "icono": "camion", "libre": true, "claves": "tablero cronograma kanban gantt semana ejemplo pantalla transporte" }-->
+<div class="ob-pagina ob-pagina--llena cat-despachos" data-cat-despachos>
+  <header class="ob-pagina__encabezado">
+    <div class="ob-pagina__titulos"><h1 class="ob-pagina__titulo">Despachos</h1><p class="ob-pagina__contexto" aria-live="polite" data-pd-contexto></p></div>
+    <div class="ob-pagina__acciones">
+      <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Pedido, cliente o tarea" aria-label="Buscar despachos" data-ob-atajo="/" data-pd-buscar></div>
+      <div class="ob-segmentado" role="radiogroup" aria-label="Vista" data-ob-segmentado data-pd-vista>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="tablero" data-ob-atajo="T">{i:kanban}Tablero</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="cronograma" data-ob-atajo="C">{i:calendario}Cronograma</button>
+      </div>
+      <button type="button" class="ob-boton ob-boton--primario" data-ob-atajo="N" data-pd-nuevo>{i:nuevo}<span>Nuevo<span class="cat-despachos__rotulo"> despacho</span></span></button>
+    </div>
+  </header>
+  <div data-pd-semana></div>
+  <div class="cat-despachos__vistas">
+    <div class="ob-tablero" data-ob-tablero data-lleno aria-label="Despachos por etapa" data-pd-tablero></div>
+    <div class="ob-cronograma" data-lleno role="group" aria-label="Despachos por fecha" data-pd-cronograma hidden></div>
+  </div>
+</div>

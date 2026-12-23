@@ -64,19 +64,34 @@ select.ob-selector {
   color: var(--texto-3);
 }
 .ob-selector__chevron {
+  display: grid;
   flex: none;
   width: 14px;
   height: 14px;
   color: var(--texto-3);
-  transition: transform var(--t-estado) var(--curva);
+  transition: rotate var(--t-estado) var(--curva);
 }
 .ob-selector__disparador[aria-expanded="true"] .ob-selector__chevron[data-gira] {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 .ob-selector-caja--sm .ob-selector__disparador,
 .ob-selector-caja--sm select.ob-selector {
   height: var(--alto-control-compacto);
   font-size: var(--txt-etiqueta);
+}
+
+/* Varias a la vez: <select multiple data-ob-selector>. El disparador resume lo elegido. */
+.ob-selector__cuenta {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: var(--r-mini);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font-size: var(--txt-mini);
+  line-height: 18px;
+  font-weight: var(--peso-fuerte);
+  font-feature-settings: var(--rasgos-cifras);
 }
 
 /* Lista flotante (selector, combobox) */
@@ -93,19 +108,20 @@ select.ob-selector {
   align-items: center;
   gap: var(--esp-2);
   padding: 0 var(--esp-3);
-  border-bottom: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea-fuerte);
   color: var(--texto-3);
 }
 .ob-lista-flotante__buscar input {
   width: 100%;
-  height: 36px;
+  height: calc(var(--alto-control) + 4px);
   border: 0;
   background: transparent;
   color: var(--texto-1);
   outline: none;
 }
 .ob-lista-flotante__opciones {
-  max-height: 256px;
+  max-height: min(288px, calc(100dvh - 120px));
+  /* obsidiana-permitir: mide menos de 300 px */
   overflow: auto;
   padding: var(--esp-1);
   overscroll-behavior: contain;

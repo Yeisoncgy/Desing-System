@@ -1,82 +1,93 @@
-import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
-import { type ReactNode, useEffect, useRef } from 'react';
-import {
-  CURVA,
-  DESPLAZAMIENTO,
-  DURACION,
-  TRANSICION_VISTA,
-  TRANSICION_VISTA_SALIDA,
-} from '../lib/movimiento';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { ContextoVistaConocida, DURACION } from '../lib/movimiento';
+import { motor } from '../motor';
 
 /*
- * Transición de vista (gemela de css/movimiento.css › [data-ob-vista]), cada vez que cambia
- * `clave` (normalmente, la ruta sin parámetros de búsqueda: filtrar o paginar no debe dispararla).
- * 220 ms en total, pensada para repetirse todo el día:
+ * Cambio de pantalla. Dura 240 ms en total: la que sale se funde en 70 sin moverse y la que entra
+ * sube 10 px. La primera no se anima. Si se navega dos veces seguidas la salida se omite, así que
+ * nunca se hace cola. La que entra empieza arriba, salvo al volver con Atrás o Adelante: entonces
+ * queda en el sitio donde iba.
  *
- *   1. la vista saliente se funde en 70 ms, sin moverse;
- *   2. la entrante sube 8 px con fundido en 150 ms.
+ *   <TransicionVista clave={ruta} orden={['panel', 'pedidos', 'despachos']}>{pantalla}</TransicionVista>
  *
- * La primera vista de la página no se anima. Si se navega otra vez antes de 220 ms, la salida se
- * omite (nunca se hace cola), y con movimiento reducido queda un fundido de 120 ms sin recorrido.
- * La vista entrante empieza siempre arriba (el desplazamiento de la anterior no se hereda).
+ * La clave es la ruta sin la búsqueda: filtrar o pasar de página no es cambiar de pantalla. Con
+ * `orden`, el del menú, cada pantalla entra por el lado hacia donde se va. Los fotogramas son los
+ * del sistema ([data-ob-vista], en movimiento.css).
  *
- *   <TransicionVista clave={location.pathname}>{vista}</TransicionVista>
+ * A una pantalla que ya se vio se vuelve sin estreno: sus cifras y sus gráficas aparecen puestas
+ * (`useVistaConocida`).
  */
-/** La vista entrante empieza arriba: pone a cero el contenedor con desplazamiento más cercano. */
-function empezarArriba(vista: HTMLDivElement | null) {
+
+/** El contenedor que se desliza más cercano. */
+function desplazable(vista: Element | null): Element | null {
   for (let el = vista?.parentElement; el; el = el.parentElement) {
-    const desborde = getComputedStyle(el).overflowY;
-    if (desborde === 'auto' || desborde === 'scroll') {
-      el.scrollTop = 0;
-      return;
-    }
+    if (/auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
   }
+  return null;
 }
 
-export function TransicionVista({ clave, children }: { clave: string; children: ReactNode }) {
-  // Preferencia del sistema o interruptor propio (<ProveedorMovimiento>).
-  const reducido = useReducedMotionConfig();
-  // Instantes de los dos últimos cambios de vista. Se leen al empezar la salida, no en el render.
-  const cambios = useRef({ ultimo: Number.NEGATIVE_INFINITY, previo: Number.NEGATIVE_INFINITY });
-  const anterior = useRef(clave);
-  useEffect(() => {
-    if (anterior.current === clave) return;
-    anterior.current = clave;
-    cambios.current = { previo: cambios.current.ultimo, ultimo: performance.now() };
-  }, [clave]);
+/* Por dónde iba cada pantalla, y si se llegó a esta con Atrás o Adelante */
+const alturas = new Map<string, number>();
+let volviendo = false;
+(window as { navigation?: EventTarget }).navigation?.addEventListener('navigate', (e) => {
+  volviendo = (e as Event & { navigationType?: string }).navigationType === 'traverse';
+});
+
+export interface PropsTransicionVista {
+  clave: string;
+  /** Las claves en el orden del menú. */
+  orden?: readonly string[];
+  children: ReactNode;
+}
+
+export function TransicionVista({ clave, orden, children }: PropsTransicionVista) {
+  // La que está pintada: mientras se va, sigue enseñando lo último que enseñó
+  const [{ puesta, lado, conocida }, setVista] = useState({ puesta: clave, lado: 0, conocida: false });
+  const sale = puesta !== clave;
+  const caja = useRef<HTMLDivElement>(null);
+  const ultimo = useRef(children);
+  const cambio = useRef(Number.NEGATIVE_INFINITY);
+
+  useLayoutEffect(() => {
+    if (!sale) ultimo.current = children;
+  });
+
+  useLayoutEffect(() => {
+    if (!sale) return;
+    alturas.set(puesta, desplazable(caja.current)?.scrollTop ?? 0);
+    const siguiente = {
+      puesta: clave,
+      lado: orden && orden.indexOf(clave) < orden.indexOf(puesta) ? -1 : 1,
+      conocida: alturas.has(clave),
+    };
+    const ahora = performance.now();
+    const seguida = ahora - cambio.current < DURACION.vista * 1000;
+    cambio.current = ahora;
+    if (seguida || motor.movimiento.reducido()) return setVista(siguiente);
+    const reloj = setTimeout(() => setVista(siguiente), DURACION.vistaSalida * 1000);
+    return () => clearTimeout(reloj);
+    // `orden` solo cuenta en el momento de cambiar
+  }, [sale, clave, puesta]);
+
+  // La que llega se coloca antes de verse
+  useLayoutEffect(() => {
+    const contenedor = lado ? desplazable(caja.current) : null;
+    if (!contenedor || !caja.current) return;
+    return motor.movimiento.llevarA(contenedor, caja.current, (volviendo && alturas.get(puesta)) || 0);
+  }, [puesta, lado]);
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={clave}
-        variants={{
-          fuera: { opacity: 0, y: reducido ? 0 : DESPLAZAMIENTO.vista },
-          puesta: {
-            opacity: 1,
-            y: 0,
-            transition: reducido ? { duration: DURACION.reducido, ease: CURVA } : TRANSICION_VISTA,
-          },
-          // Función: se resuelve cuando la salida empieza, con el reloj de ese momento.
-          sale: () => {
-            const ahora = performance.now();
-            const { ultimo, previo } = cambios.current;
-            // Si el efecto de este mismo cambio ya corrió, `ultimo` es este cambio: vale el previo.
-            const cambioAnterior = ahora - ultimo < 16 ? previo : ultimo;
-            const seguida = ahora - cambioAnterior < DURACION.vista * 1000;
-            return {
-              opacity: 0,
-              transition: reducido || seguida ? { duration: 0 } : TRANSICION_VISTA_SALIDA,
-            };
-          },
-        }}
-        initial="fuera"
-        animate="puesta"
-        exit="sale"
-        ref={empezarArriba}
+    // Lo que asoma de la que entra corrida se recorta aquí: si no, sacaría un instante la barra de la hoja
+    <div className="grid min-h-full grid-cols-1" data-ob-vistas="">
+      <div
+        key={puesta}
+        ref={caja}
         className="min-h-full"
+        data-ob-vista={sale ? 'sale' : lado ? 'entra' : undefined}
+        style={{ '--ob-dy': lado || 1 } as CSSProperties}
       >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+        <ContextoVistaConocida value={conocida}>{sale ? ultimo.current : children}</ContextoVistaConocida>
+      </div>
+    </div>
   );
 }

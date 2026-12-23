@@ -1,13 +1,23 @@
 /*
- * Obsidiana · tokens del sistema de diseño.
+ * Obsidiana 2 · tokens del sistema de diseño.
  *
  * Variables CSS puras, sin dependencias: sirven en HTML plano, React, Vue o cualquier otra base.
- * Única fuente de color, radio, sombra, tipografía y movimiento. Ningún componente escribe un
- * color o una medida a mano.
+ * Única fuente de color, forma, sombra, letra y movimiento. Ningún componente escribe un color a mano.
  *
- * Temas: `data-theme="oscuro"` (nativo, por defecto) y `data-theme="claro"` en <html>. Los mismos
- * atributos en un contenedor reescriben los tokens dentro de él.
- * Variante de barra lateral en tema claro: `data-lateral="oscura"` en <html> (por defecto, clara).
+ * CÓMO SE ARMA EL COLOR
+ *   1. La marca es UN color: `--marca`. De ahí salen el acento, los botones, la luz y la selección.
+ *   2. Cada tema trae una tabla de luminosidades (`--lum-*`). Como la luminosidad es fija, el texto
+ *      se lee con cualquier marca: 4,5:1 o más en los 360 tonos (lo comprueba `tokens/generar.mjs`).
+ *   3. Las fórmulas viven una sola vez, al final, en «Derivados».
+ *
+ * CÓMO SE ARMA LA LUZ
+ *   Hay una sola luz y viene de arriba a la izquierda. Lo que sobresale brilla en el canto de arriba
+ *   (`--canto`, `--canto-tecla`); lo que se hunde brilla en el labio de abajo (`--canto-hundido`).
+ *
+ * Temas: `data-theme="oscuro"` (nativo, por defecto) y `data-theme="claro"`, en <html> o en
+ * cualquier contenedor. Marca: `data-marca="cliente"`, también en cualquier contenedor.
+ * Densidad: `data-densidad="compacta"` o `"amplia"`. Barra lateral oscura en tema claro:
+ * `data-lateral="oscura"` en <html>.
  *
  * Este archivo es la fuente: `node tokens/generar.mjs` regenera tokens.json y la copia de React
  * (react/src/estilos/tokens.css). No edites esos dos a mano.
@@ -17,64 +27,102 @@
 /* Constantes comunes a los dos temas                                                          */
 /* ------------------------------------------------------------------------------------------ */
 :root {
-  /* Forma: 8 controles · 12 dentro de tarjeta · 14 tarjetas · 18 ventanas */
-  --r-mini: 5px;
-  --r-elemento: 6px;
-  --r-control: 8px;
-  --r-interno: 12px;
-  --r-tarjeta: 14px;
-  --r-ventana: 18px;
-  --r-hoja: 14px;
+  /* Marca: azul acero de Subproceso, el guion bajo de su logo */
+  --marca: #4884ba;
+  /* Tono y croma del negro y de los grises: el frío de la piedra. Una marca puede cambiarlos. */
+  --neutro-h: 264;
+  --neutro-c: 0.014;
+
+  /* Forma: 7 controles · 8 dentro de tarjeta · 12 tarjetas · 16 hoja y ventanas. Redondas del todo: la
+     esquina de curva continua (corner-shape) se ve igual a este tamaño y al navegador le cuesta el doble */
+  --r-mini: 3px;
+  --r-elemento: 5px;
+  --r-control: 7px;
+  --r-interno: 8px;
+  --r-tarjeta: 12px;
+  --r-ventana: 16px;
+  --r-hoja: 16px;
   --r-pildora: 999px;
 
   /* Medidas del armazón y de los controles */
-  --ancho-lateral: 232px;
+  --ancho-lateral: 244px;
   --ancho-lateral-plegada: 64px;
   --alto-superior: 56px;
-  --alto-control: 32px;
+  --margen-hoja: 8px;
+  --alto-control: 34px;
   --alto-control-compacto: 28px;
-  --alto-fila: 44px;
+  --alto-control-grande: 40px;
+  --alto-fila: 46px;
   --alto-fila-compacta: 36px;
-  --alto-encabezado-tabla: 36px;
+  --alto-encabezado-tabla: 38px;
   --ancho-ventana: 920px;
   --ancho-dialogo: 480px;
-  --ancho-carril: 212px;
-  --ancho-paleta: 640px;
+  --ancho-carril: 220px;
+  --ancho-paleta: 660px;
   --alto-paleta-lista: 440px;
-  --ancho-filtros: 540px;
+  --ancho-filtros: 560px;
   --ancho-categorias-filtro: 188px;
   --alto-ventana: 640px;
-  --ancho-trabajo-min: 1180px;
   --ancho-trabajo-max: 1680px;
+  --ancho-lectura: 68ch;
 
-  /* Tipografía */
+  /* Letra: una sola familia variable. El ancho (75 a 125) hace el trabajo que otros sistemas
+     reparten entre dos letras: los títulos y las cifras se estrechan, el texto respira. */
   --fuente-texto:
-    "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    "Asap Sharp Variable", "Asap Sharp", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fuente-codigo:
-    "Geist Mono Variable", "Geist Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
-  /* Rasgos de Inter: cv11 (a de un piso) y ss03 (comillas y comas redondas). "calt" queda activo
-     por defecto (3x4 → 3×4, -> → →). No se usan "case" (solo sirve en texto todo en mayúsculas,
-     que el sistema prohíbe) ni "zero" (el cero con barra es cosa del código, y Geist Mono no lo
-     trae). Las cifras añaden "tnum": mismo ancho por dígito donde se comparan números. */
-  --rasgos-texto: "cv11", "ss03";
-  --rasgos-cifras: "cv11", "ss03", "tnum";
+    "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --ancho-texto: 100%;
+  --ancho-titulo: 88%;
+  --ancho-cifra: 82%;
+  --peso-medio: 540;
+  --peso-fuerte: 640;
+  --rasgos-texto: normal;
+  --rasgos-cifras: "tnum";
 
   /* Movimiento */
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
   --curva-media: cubic-bezier(0.65, 0, 0.35, 1);
   --curva-suave: cubic-bezier(0.2, 0, 0, 1);
   --t-hover: 120ms;
-  --t-menu: 160ms;
-  --t-vista: 220ms;
-  --t-ventana: 260ms;
+  --t-menu: 180ms;
+  --t-vista: 240ms;
+  --t-ventana: 380ms;
   --t-estado: 240ms;
   --t-ruta: 900ms;
   --t-pulso: 2400ms;
-  --t-brillo: 1800ms;
-  --t-girar: 700ms;
+  --t-cursor: 1100ms;
+  --t-brillo: 1600ms;
 
-  /* Grano: la textura (ruido fino de alfa muy baja) la fija cada tema en --grano */
+  /* Grano: la textura la fija cada tema en --grano. La dibuja tokens/grano.mjs */
   --grano-opacidad: 1;
+  --grano-lado: 96px;
+}
+/* Un grano mide un punto de la pantalla en cada escala, también en las de Windows (125, 150 y 175 %) */
+@media (min-resolution: 1.2dppx) {
+  :root {
+    --grano-lado: 76.8px;
+  }
+}
+@media (min-resolution: 1.45dppx) {
+  :root {
+    --grano-lado: 64px;
+  }
+}
+@media (min-resolution: 1.7dppx) {
+  :root {
+    --grano-lado: 54.857px;
+  }
+}
+@media (min-resolution: 1.95dppx) {
+  :root {
+    --grano-lado: 48px;
+  }
+}
+@media (min-resolution: 2.9dppx) {
+  :root {
+    --grano-lado: 32px;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -84,182 +132,164 @@
 [data-theme="oscuro"] {
   color-scheme: dark;
 
-  /* Planos: marco (barra lateral y barra superior) → hoja (lienzo) → superficies 1 a 3 */
-  --marco: #040507;
-  --lienzo: #07080c;
-  --lienzo-luz:
-    radial-gradient(1000px 460px at 26% -150px, rgba(86, 148, 255, 0.15), transparent 70%),
-    radial-gradient(900px 400px at 84% -190px, rgba(0, 178, 227, 0.08), transparent 70%);
-  --sup-1: #0c0e13;
-  --sup-2: #11141b;
-  --sup-3: #171b24;
-  --lateral: #040507;
-  --hoja-linea: rgba(255, 255, 255, 0.075);
-  --sombra-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* Luminosidad (OKLCH) de cada papel del acento. Fija = contraste fijo con cualquier marca. */
+  --lum-acento: 0.68;
+  --lum-acento-texto: 0.78;
+  --lum-relleno: 0.5;
+  --lum-relleno-alto: 0.535;
+  --lum-relleno-bajo: 0.455;
+  --lum-relleno-pulsado: 0.44;
+  --lum-destello: 0.93;
+  --croma-destello: 0.035; /* más no cabe en la pantalla con esta luz: el azul se volvería cian */
+  --lum-cursor-min: 0.62;
+  --lum-cursor-max: 1;
+  --luz-piel-fuerza: 0.055;
+  --croma-tope: 0.15;
 
-  --linea: rgba(255, 255, 255, 0.065);
-  --linea-fuerte: rgba(255, 255, 255, 0.12);
-  --linea-hover: rgba(255, 255, 255, 0.2);
-  --realce: rgba(255, 255, 255, 0.06);
+  /* Planos: marco → hoja (lienzo) → superficies 1 a 3. Cada uno sube un escalón de luz. */
+  --marco: oklch(0.122 var(--neutro-c) var(--neutro-h));
+  --lienzo: oklch(0.162 var(--neutro-c) var(--neutro-h));
+  --sup-1: oklch(0.198 var(--neutro-c) var(--neutro-h));
+  --sup-2: oklch(0.232 var(--neutro-c) var(--neutro-h));
+  --sup-3: oklch(0.262 var(--neutro-c) var(--neutro-h));
+  --sup-ventana: oklch(0.214 var(--neutro-c) var(--neutro-h));
+  --lateral: var(--marco);
+  --campo: oklch(0.142 var(--neutro-c) var(--neutro-h));
+  --campo-hover: oklch(0.152 var(--neutro-c) var(--neutro-h));
+  --pulgar: oklch(0.31 0.018 var(--neutro-h));
+  --tabla-cabecera: oklch(0.214 var(--neutro-c) var(--neutro-h));
+  --grano: url("data:image/png;base64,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");
 
-  --texto-1: #f0f2f6;
-  --texto-2: #a6aebd;
-  --texto-3: #7f8799;
-  --texto-4: #4d5463;
+  --linea: rgba(255, 255, 255, 0.07);
+  --linea-fuerte: rgba(255, 255, 255, 0.13);
+  --linea-hover: rgba(255, 255, 255, 0.22);
 
-  --acento: #4c8dff;
-  --acento-fuerte: #6aa1ff;
-  --acento-suave: rgba(76, 141, 255, 0.16);
-  --acento-tenue: rgba(76, 141, 255, 0.08);
-  --acento-relleno: #2f6be6;
-  --acento-relleno-hover: #346fe9;
-  --acento-texto: #6aa1ff;
+  /* Texto: hueso (el del logo) y tres grises fríos */
+  --texto-1: #f2f2f0;
+  --texto-2: oklch(0.772 0.018 var(--neutro-h));
+  --texto-3: oklch(0.64 0.02 var(--neutro-h));
+  --texto-4: oklch(0.46 0.02 var(--neutro-h));
+  --peso-texto: 430;
+
   --sobre-acento: #ffffff;
-  --filo-hover: rgba(76, 141, 255, 0.45);
 
-  --vivo: #35d6c0;
-  --ambar: #f2b34b;
-  --rojo: #ff6b6b;
-  --verde: #4ade80;
-  --gris-estado: #7b8494;
-  --vivo-texto: #4fdfca;
-  --ambar-texto: #f5bd5f;
-  --rojo-texto: #ff8a8a;
-  --verde-texto: #5fe391;
-  --gris-texto: #9aa2b1;
-  --rojo-relleno: #cf3a3a;
-  --rojo-relleno-hover: #d43e3e;
-  --tinte-estado: 13%;
-  --tinte-borde-estado: 22%;
+  /* Estados: minerales, no neones. Turquesa, ámbar, cinabrio y malaquita con la misma luz. */
+  --vivo: oklch(0.77 0.105 190);
+  --ambar: oklch(0.79 0.125 78);
+  --rojo: oklch(0.69 0.165 24);
+  --verde: oklch(0.75 0.13 155);
+  --gris-estado: oklch(0.6 0.02 var(--neutro-h));
+  --vivo-texto: oklch(0.83 0.095 190);
+  --ambar-texto: oklch(0.84 0.115 80);
+  --rojo-texto: oklch(0.77 0.13 24);
+  --verde-texto: oklch(0.82 0.12 155);
+  --gris-texto: oklch(0.73 0.018 var(--neutro-h));
+  --rojo-relleno: oklch(0.52 0.17 25);
+  --rojo-relleno-hover: oklch(0.545 0.175 25);
+  --rojo-relleno-pulsado: oklch(0.46 0.155 25);
+  --tinte-estado: 14%;
+  --tinte-borde-estado: 24%;
 
   /* Lavados para hover y selección */
   --lavado: rgba(255, 255, 255, 0.035);
   --lavado-2: rgba(255, 255, 255, 0.06);
-  --lavado-3: rgba(255, 255, 255, 0.09);
+  --lavado-3: rgba(255, 255, 255, 0.1);
 
-  /* Superficies con profundidad: la luz cae desde arriba */
-  --sup-degradado: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.04),
-    rgba(255, 255, 255, 0.012) 96px,
-    rgba(255, 255, 255, 0) 260px
-  );
-  --campo: #090b0f;
-  --campo-hover: #0c0e14;
-  /* Borde de los controles que solo se reconocen por su borde (campo, casilla, radio, carril del
-     interruptor): 3,1:1 medido contra --campo; al pasar el cursor, 5,3:1 */
-  --campo-borde: rgba(255, 255, 255, 0.35);
-  --campo-borde-hover: rgba(255, 255, 255, 0.5);
-  --pulgar: #20252f;
-  --boton-2: rgba(255, 255, 255, 0.05);
-  --boton-2-hover: rgba(255, 255, 255, 0.085);
-  /* Relieve de los botones: en reposo sobresalen, al pulsarlos se hunden y la sombra se aplana */
-  --boton-2-pulsado: rgba(255, 255, 255, 0.03);
-  --acento-relleno-pulsado: #2a5fd0;
-  --rojo-relleno-pulsado: #bf3b3b;
-  --sombra-boton-2:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 2px 5px -2px rgba(0, 0, 0, 0.5);
-  --sombra-boton-2-pulsado:
-    inset 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
-  --sombra-boton-acento-pulsado:
-    inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0),
-    0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
-  /* Carriles hundidos (interruptor apagado, deslizador) y su pulgar */
-  --interruptor-carril: rgba(255, 255, 255, 0.09);
-  --sombra-carril: inset 0 1px 2px rgba(0, 0, 0, 0.55);
-  --sombra-pulgar:
-    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --boton-brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%);
-  --carril: rgba(0, 0, 0, 0.28);
-  --carril-indicador: rgba(255, 255, 255, 0.075);
-  --sombra-carril-indicador:
-    inset 0 0 0 1px var(--linea), inset 0 1px 0 var(--realce), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --interruptor-pulgar: #b3bac8;
-  --interruptor-borde: transparent;
-  --tabla-cabecera: #0f1117;
-  --tira-activa: rgba(76, 141, 255, 0.09);
-  --sombra-tira-activa: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --sombra-tarjeta:
-    inset 0 1px 0 var(--realce), 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 12px 32px -18px rgba(0, 0, 0, 0.7);
+  /* La luz sobre el material. Sobresale: canto de arriba encendido. Se hunde: labio de abajo. */
+  --canto:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.085) 18%, rgba(255, 255, 255, 0.05) 58%, rgba(255, 255, 255, 0.095));
+  --canto-hoja:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.075) 12%, rgba(255, 255, 255, 0.045) 60%, rgba(255, 255, 255, 0.08));
+  --canto-flotante:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.13) 22%, rgba(255, 255, 255, 0.075) 62%, rgba(255, 255, 255, 0.14));
+  --canto-tecla:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1) 42%, rgba(255, 255, 255, 0.07));
+  --canto-hundido:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.13) 52%, rgba(255, 255, 255, 0.37));
+  --canto-hundido-hover:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.22) 52%, rgba(255, 255, 255, 0.52));
+  /* Lo hundido que es grande (una bandeja, un escenario): el mismo labio, más callado */
+  --canto-bandeja:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.07) 60%, rgba(255, 255, 255, 0.22));
+  --piel: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 140px);
+  --piel-corta: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 58px);
+  --piel-tecla: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0));
+
+  /* Casilla, radio e interruptor solo se reconocen por su borde: 3:1 en todo el contorno */
+  --campo-borde: rgba(255, 255, 255, 0.4);
+  --campo-borde-hover: rgba(255, 255, 255, 0.58);
+
+  --boton-2: oklch(0.255 var(--neutro-c) var(--neutro-h));
+  --boton-2-hover: oklch(0.292 var(--neutro-c) var(--neutro-h));
+  --boton-2-pulsado: oklch(0.205 var(--neutro-c) var(--neutro-h));
+  --carril: oklch(0.15 var(--neutro-c) var(--neutro-h));
+  --carril-indicador: oklch(0.285 var(--neutro-c) var(--neutro-h));
+  --ficha: var(--sup-2);
+  --ficha-hover: var(--sup-3);
+  --interruptor-carril: rgba(255, 255, 255, 0.1);
+  --interruptor-pulgar: oklch(0.83 0.01 var(--neutro-h));
+  --interruptor-borde: rgba(255, 255, 255, 0.4);
+
+  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.34), 0 16px 32px -20px rgba(0, 0, 0, 0.72);
+  --sombra-hoja: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 24px 60px -24px rgba(0, 0, 0, 0.8);
   --sombra-flotante:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.45),
-    0 8px 20px -6px rgba(0, 0, 0, 0.5), 0 28px 64px -16px rgba(0, 0, 0, 0.72);
+    0 0 0 1px rgba(0, 0, 0, 0.5), 0 6px 14px -4px rgba(0, 0, 0, 0.5),
+    0 26px 56px -14px rgba(0, 0, 0, 0.78);
   --sombra-ventana:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.55),
-    0 16px 40px -12px rgba(0, 0, 0, 0.6), 0 48px 120px -24px rgba(0, 0, 0, 0.85);
-  --sombra-control: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sombra-campo: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.035);
-  --sombra-boton-acento:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px -3px rgba(0, 0, 0, 0.5);
-  --sombra-lateral-activo: inset 0 1px 0 var(--lateral-realce);
+    0 0 0 1px rgba(0, 0, 0, 0.6), 0 16px 36px -12px rgba(0, 0, 0, 0.6),
+    0 56px 120px -28px rgba(0, 0, 0, 0.9);
+  --sombra-tecla: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.5), 0 3px 6px -2px rgba(0, 0, 0, 0.45);
+  --sombra-tecla-pulsada: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0), 0 0 0 0 rgba(0, 0, 0, 0);
+  --sombra-mini: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --sombra-hundido: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  --sombra-hundido-fuerte: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+  --sombra-pulgar:
+    0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
   --sombra-fija: rgba(0, 0, 0, 0.7);
-  --oscurecer: rgba(2, 3, 5, 0.66);
-  --esqueleto: rgba(255, 255, 255, 0.055);
-  --esqueleto-brillo: rgba(255, 255, 255, 0.085);
-  --ilustracion-trazo: #646c7d;
+  --oscurecer: oklch(0.09 0.012 var(--neutro-h) / 0.68);
+  --oscurecer-denso: oklch(0.09 0.012 var(--neutro-h) / 0.82);
+
+  --esqueleto: rgba(255, 255, 255, 0.06);
+  --esqueleto-brillo: rgba(255, 255, 255, 0.1);
+  --ilustracion-trazo: oklch(0.55 0.02 var(--neutro-h));
   --ilustracion-relleno: rgba(255, 255, 255, 0.03);
-  --barra-desplazamiento: rgba(255, 255, 255, 0.1);
-  --barra-desplazamiento-hover: rgba(255, 255, 255, 0.18);
-  --seleccion-texto: rgba(76, 141, 255, 0.35);
-  --punto-mapa: rgba(162, 170, 186, 0.16);
-  --luz-ruta: #ffffff;
-  --resplandor-acento: 0 0 10px rgba(76, 141, 255, 0.6);
-  --luz-cursor: rgba(110, 190, 255, 0.6);
+  --barra-desplazamiento: rgba(255, 255, 255, 0.2);
+  --barra-desplazamiento-hover: rgba(255, 255, 255, 0.34);
 
-  /* Acento de dos tonos ("llama"): del azul al cian. El cian nunca lleva texto encima. */
-  --acento-2: #35c6f4;
-  --acento-relleno-2: #0b77c5;
-  --boton-hover-brillo: 1.1;
-  --sombra-boton-primario:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5),
-    0 8px 22px -8px rgba(40, 120, 255, 0.75);
-
-  /* Gráficas. Paleta categórica validada sobre --sup-1 (cada serie ≥ 3:1; vecinas distinguibles
-     con daltonismo, ΔE ≥ 11). Los estados (en curso, pendiente…) siguen usando sus tokens. */
-  --grafica-1: #4c8dff;
-  --grafica-2: #db7428;
-  --grafica-3: #16a696;
-  --grafica-4: #9879ee;
-  --grafica-5: #e3588f;
-  --grafica-neutra: #6b7385;
-  --grafica-barra: var(--grafica-1);
-  --grafica-barra-tenue: #3561b8;
-  --grafica-brillo: 16%;
-  --grafica-rejilla: rgba(255, 255, 255, 0.055);
-  --grafica-base: rgba(255, 255, 255, 0.17);
-  --grafica-eje: var(--texto-3);
-  --grafica-area: 0.26;
-  --grafica-guia: rgba(255, 255, 255, 0.24);
+  /* Gráficas. Seis minerales en orden fijo: acero, latón, turquesa, amatista, granate y musgo.
+     Validados sobre --sup-1: 3:1 cada uno y vecinos distinguibles con daltonismo (ΔE ≥ 12).
+     Una sola serie usa `--grafica-barra` (la marca); varias series usan 1 a 6 y no cambian. */
+  --grafica-1: #4f92cc;
+  --grafica-2: #bd9535;
+  --grafica-3: #189c95;
+  --grafica-4: #7d5ec1;
+  --grafica-5: #c14469;
+  --grafica-6: #7aa745;
+  --grafica-neutra: oklch(0.53 0.02 var(--neutro-h));
+  --grafica-brillo: 14%;
+  --grafica-rejilla: rgba(255, 255, 255, 0.06);
+  --grafica-base: rgba(255, 255, 255, 0.18);
+  --grafica-area: 0.13;
+  --grafica-guia: rgba(255, 255, 255, 0.26);
   --grafica-columna: rgba(255, 255, 255, 0.045);
-  --grafica-carril: rgba(255, 255, 255, 0.07);
-  --grafica-atenuar: 0.42;
-  --ruta-pendiente: rgba(255, 255, 255, 0.26);
+  --grafica-carril: rgba(255, 255, 255, 0.08);
+  --grafica-atenuar: 0.36;
+  /* Mapa de calor: de casi la superficie al destello, un solo tono */
+  --calor-0: 0.24;
+  --calor-1: 0.8;
 
   /* Barra lateral: en el tema oscuro apunta a los valores generales */
   --lateral-texto-1: var(--texto-1);
   --lateral-texto-2: var(--texto-2);
   --lateral-texto-3: var(--texto-3);
   --lateral-linea: var(--linea);
-  --lateral-lavado: var(--lavado);
-  --lateral-activo: rgba(76, 141, 255, 0.1);
-  --lateral-acento: var(--acento);
-  --lateral-contador: rgba(255, 255, 255, 0.055);
-  --lateral-realce: var(--realce);
-  --lateral-foco: var(--acento);
-  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(76, 141, 255, 0.11), transparent 74%);
+  --lateral-lavado: var(--lavado-2);
+  --lateral-activo: oklch(0.225 var(--neutro-c) var(--neutro-h));
+  --lateral-canto: var(--canto-tecla);
+  --lateral-contador: rgba(255, 255, 255, 0.07);
   --lateral-tarjeta: rgba(255, 255, 255, 0.03);
-  --sombra-lateral-tarjeta: inset 0 0 0 1px var(--lateral-linea), inset 0 1px 0 var(--lateral-realce);
-
-  /* Logo: sobre fondo oscuro el gris pasa a un neutro claro; el azul se conserva */
-  --ibc-logo-tinta: #c9ced8;
-  --ibc-logo-azul: #487fc1;
-  --lateral-logo-tinta: #c9ced8;
+  --sombra-lateral-activo: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 14px -8px rgba(0, 0, 0, 0.7);
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -268,256 +298,232 @@
 [data-theme="claro"] {
   color-scheme: light;
 
-  /* Tres planos fríos con tinta azul marino: marco acero → hoja de trabajo → tarjetas blancas */
-  --marco: #e2e6ef;
-  --lienzo: #eef1f7;
-  --lienzo-luz:
-    radial-gradient(920px 400px at 20% -170px, rgba(37, 99, 235, 0.13), transparent 70%),
-    radial-gradient(860px 380px at 82% -190px, rgba(0, 178, 227, 0.12), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 420px);
+  --lum-acento: 0.53;
+  --lum-acento-texto: 0.46;
+  --lum-relleno: 0.45;
+  --lum-relleno-alto: 0.49;
+  --lum-relleno-bajo: 0.405;
+  --lum-relleno-pulsado: 0.385;
+  --lum-destello: 0.78;
+  --croma-destello: 0.07;
+  --lum-cursor-min: 0;
+  --lum-cursor-max: 0.57;
+  --luz-piel-fuerza: 0; /* una cara blanca no puede brillar más */
+  --croma-tope: 0.16;
+
+  /* Los mismos tres planos en acero claro: marco → hoja → tarjetas blancas. Frío, nunca crema. */
+  --marco: oklch(0.898 0.013 var(--neutro-h));
+  --lienzo: oklch(0.955 0.007 var(--neutro-h));
   --sup-1: #ffffff;
-  --sup-2: #f4f6fa;
+  --sup-2: oklch(0.972 0.005 var(--neutro-h));
   --sup-3: #ffffff;
-  --lateral: #e2e6ef;
-  --hoja-linea: rgba(8, 27, 71, 0.1);
-  --sombra-hoja: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --sup-ventana: #ffffff;
+  --lateral: var(--marco);
+  --campo: oklch(0.978 0.004 var(--neutro-h));
+  --campo-hover: #ffffff;
+  --pulgar: #ffffff;
+  --tabla-cabecera: oklch(0.977 0.005 var(--neutro-h));
   --grano: none;
 
-  --linea: rgba(8, 27, 71, 0.09);
-  --linea-fuerte: rgba(8, 27, 71, 0.17);
-  --linea-hover: rgba(8, 27, 71, 0.3);
-  --realce: rgba(255, 255, 255, 0.9);
+  --linea: rgba(10, 22, 48, 0.095);
+  --linea-fuerte: rgba(10, 22, 48, 0.17);
+  --linea-hover: rgba(10, 22, 48, 0.3);
 
-  --texto-1: #0b1330;
-  --texto-2: #3c4560;
-  --texto-3: #566078;
-  --texto-4: #98a1b5;
+  --texto-1: oklch(0.175 0.02 var(--neutro-h));
+  --texto-2: oklch(0.39 0.026 var(--neutro-h));
+  --texto-3: oklch(0.487 0.026 var(--neutro-h));
+  --texto-4: oklch(0.7 0.02 var(--neutro-h));
+  --peso-texto: 450;
 
-  --acento: #2563eb;
-  --acento-fuerte: #1b4fd0;
-  --acento-suave: rgba(37, 99, 235, 0.14);
-  --acento-tenue: rgba(37, 99, 235, 0.06);
-  --acento-relleno: #2460e8;
-  --acento-relleno-hover: #1c54d6;
-  --acento-texto: #1b4fd0;
   --sobre-acento: #ffffff;
-  --filo-hover: rgba(37, 99, 235, 0.4);
 
-  --vivo: #0d9488;
-  --ambar: #c27a12;
-  --rojo: #d92d2d;
-  --verde: #16924f;
-  --gris-estado: #6b7384;
-  --vivo-texto: #0a6b62;
-  --ambar-texto: #85500a;
-  --rojo-texto: #b3261e;
-  --verde-texto: #126b3a;
-  --gris-texto: #525a6a;
-  --rojo-relleno: #d63333;
-  --rojo-relleno-hover: #c02828;
-  --tinte-estado: 10%;
-  --tinte-borde-estado: 20%;
+  --vivo: oklch(0.57 0.095 190);
+  --ambar: oklch(0.62 0.125 70);
+  --rojo: oklch(0.56 0.19 26);
+  --verde: oklch(0.56 0.13 152);
+  --gris-estado: oklch(0.55 0.02 var(--neutro-h));
+  --vivo-texto: oklch(0.44 0.08 190);
+  --ambar-texto: oklch(0.46 0.1 66);
+  --rojo-texto: oklch(0.47 0.17 27);
+  --verde-texto: oklch(0.44 0.11 152);
+  --gris-texto: oklch(0.45 0.022 var(--neutro-h));
+  --rojo-relleno: oklch(0.52 0.18 26);
+  --rojo-relleno-hover: oklch(0.49 0.175 26);
+  --rojo-relleno-pulsado: oklch(0.44 0.16 26);
+  --tinte-estado: 11%;
+  --tinte-borde-estado: 24%;
 
-  --lavado: rgba(8, 27, 71, 0.035);
-  --lavado-2: rgba(8, 27, 71, 0.06);
-  --lavado-3: rgba(8, 27, 71, 0.09);
+  --lavado: rgba(10, 22, 48, 0.035);
+  --lavado-2: rgba(10, 22, 48, 0.06);
+  --lavado-3: rgba(10, 22, 48, 0.1);
 
-  --sup-degradado: linear-gradient(180deg, rgba(255, 255, 255, 0) 50%, rgba(0, 72, 180, 0.022));
-  --campo: #ffffff;
-  --campo-hover: #ffffff;
-  /* 3,1:1 medido contra el campo blanco (antes 1,4:1); al pasar el cursor, 5,3:1 */
-  --campo-borde: rgba(8, 27, 71, 0.47);
-  --campo-borde-hover: rgba(8, 27, 71, 0.64);
-  --pulgar: #ffffff;
-  --boton-2: #ffffff;
-  --boton-2-hover: #f3f6fb;
-  /* El secundario es una tecla sobre el papel: canto inferior más oscuro y sombra corta */
-  --boton-2-pulsado: #eef0f4;
-  --acento-relleno-pulsado: #1a4cc4;
-  --rojo-relleno-pulsado: #ad2424;
-  --sombra-boton-2:
-    inset 0 -1px 0 rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
-    0 2px 4px -1px rgba(8, 27, 71, 0.1);
-  --sombra-boton-2-pulsado:
-    inset 0 1px 2px rgba(8, 27, 71, 0.13), 0 0 0 0 rgba(8, 27, 71, 0),
-    0 0 0 0 rgba(8, 27, 71, 0);
-  --sombra-boton-acento-pulsado:
-    inset 0 1px 3px rgba(10, 24, 66, 0.42), inset 0 -1px 0 rgba(10, 24, 66, 0),
-    0 0 0 0 rgba(8, 27, 71, 0), 0 0 0 0 rgba(8, 27, 71, 0);
-  --interruptor-carril: rgba(8, 27, 71, 0.13);
-  --sombra-carril: inset 0 1px 2px rgba(8, 27, 71, 0.14);
-  --sombra-pulgar:
-    0 0 0 1px rgba(8, 27, 71, 0.1), 0 1px 2px rgba(8, 27, 71, 0.22),
-    0 2px 4px -1px rgba(8, 27, 71, 0.16);
-  --boton-brillo: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
-  --carril: rgba(8, 27, 71, 0.055);
+  --canto:
+    linear-gradient(168deg, rgba(10, 22, 48, 0.07), rgba(10, 22, 48, 0.085) 30%, rgba(10, 22, 48, 0.11) 70%, rgba(10, 22, 48, 0.17));
+  --canto-hoja:
+    linear-gradient(168deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.75) 30%, rgba(10, 22, 48, 0.1));
+  --canto-flotante:
+    linear-gradient(168deg, rgba(10, 22, 48, 0.1), rgba(10, 22, 48, 0.12) 60%, rgba(10, 22, 48, 0.2));
+  --canto-tecla:
+    linear-gradient(180deg, rgba(10, 22, 48, 0.11), rgba(10, 22, 48, 0.14) 60%, rgba(10, 22, 48, 0.28));
+  --canto-hundido:
+    linear-gradient(180deg, rgba(10, 22, 48, 0.54), rgba(10, 22, 48, 0.24) 46%, rgba(10, 22, 48, 0.13));
+  --canto-hundido-hover:
+    linear-gradient(180deg, rgba(10, 22, 48, 0.7), rgba(10, 22, 48, 0.38) 46%, rgba(10, 22, 48, 0.24));
+  --canto-bandeja:
+    linear-gradient(180deg, rgba(10, 22, 48, 0.2), rgba(10, 22, 48, 0.07) 50%, rgba(255, 255, 255, 0.95));
+  --piel: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(10, 22, 48, 0));
+  --piel-corta: var(--piel);
+  --piel-tecla: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+
+  --campo-borde: rgba(10, 22, 48, 0.5);
+  --campo-borde-hover: rgba(10, 22, 48, 0.68);
+
+  --boton-2: oklch(0.985 0.003 var(--neutro-h));
+  --boton-2-hover: oklch(0.955 0.008 var(--neutro-h));
+  --boton-2-pulsado: oklch(0.925 0.01 var(--neutro-h));
+  --carril: oklch(0.924 0.01 var(--neutro-h));
   --carril-indicador: #ffffff;
-  --sombra-carril-indicador:
-    0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
-    0 2px 4px -1px rgba(8, 27, 71, 0.1);
+  --ficha: var(--sup-1);
+  --ficha-hover: oklch(0.985 0.004 var(--neutro-h));
+  --interruptor-carril: rgba(10, 22, 48, 0.16);
   --interruptor-pulgar: #ffffff;
-  --interruptor-borde: rgba(8, 27, 71, 0.16);
-  --tabla-cabecera: #f6f8fc;
-  --tira-activa: #f1f5fe;
-  --sombra-tira-activa: 0 1px 2px rgba(31, 78, 196, 0.1);
-  --sombra-tarjeta:
-    0 1px 1px rgba(8, 27, 71, 0.04), 0 3px 6px -2px rgba(8, 27, 71, 0.07),
-    0 18px 34px -18px rgba(8, 27, 71, 0.22);
+  --interruptor-borde: rgba(10, 22, 48, 0.48);
+
+  --sombra-tarjeta: 0 1px 2px rgba(10, 22, 48, 0.05), 0 14px 28px -18px rgba(10, 22, 48, 0.24);
+  --sombra-hoja: 0 1px 2px rgba(10, 22, 48, 0.06), 0 18px 44px -22px rgba(10, 22, 48, 0.3);
   --sombra-flotante:
-    0 0 0 1px rgba(8, 27, 71, 0.03), 0 2px 4px rgba(8, 27, 71, 0.04),
-    0 8px 18px -4px rgba(8, 27, 71, 0.1), 0 24px 56px -12px rgba(8, 27, 71, 0.22);
+    0 2px 5px rgba(10, 22, 48, 0.06), 0 10px 20px -6px rgba(10, 22, 48, 0.13),
+    0 28px 56px -16px rgba(10, 22, 48, 0.27);
   --sombra-ventana:
-    0 0 0 1px rgba(8, 27, 71, 0.04), 0 4px 10px -2px rgba(8, 27, 71, 0.06),
-    0 20px 44px -12px rgba(8, 27, 71, 0.18), 0 48px 110px -24px rgba(8, 27, 71, 0.36);
-  --sombra-control: 0 1px 1px rgba(8, 27, 71, 0.04), 0 1px 2px rgba(8, 27, 71, 0.06);
-  --sombra-campo: inset 0 1px 2px rgba(8, 27, 71, 0.06);
-  --sombra-boton-acento:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(10, 24, 66, 0.22),
-    0 1px 2px rgba(8, 27, 71, 0.24), 0 3px 7px -2px rgba(8, 27, 71, 0.22);
-  --sombra-lateral-activo:
-    0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 1px rgba(8, 27, 71, 0.05),
-    0 4px 10px -3px rgba(8, 27, 71, 0.16);
-  --sombra-fija: rgba(8, 27, 71, 0.1);
-  --oscurecer: rgba(15, 20, 34, 0.34);
-  --esqueleto: rgba(8, 27, 71, 0.07);
-  --esqueleto-brillo: rgba(255, 255, 255, 0.8);
-  --ilustracion-trazo: #a3aab8;
-  --ilustracion-relleno: rgba(8, 27, 71, 0.035);
-  --barra-desplazamiento: rgba(8, 27, 71, 0.16);
-  --barra-desplazamiento-hover: rgba(8, 27, 71, 0.28);
-  --seleccion-texto: rgba(37, 99, 235, 0.2);
-  --punto-mapa: rgba(74, 82, 98, 0.16);
-  --luz-ruta: #2563eb;
-  --resplandor-acento: 0 0 10px rgba(0, 150, 235, 0.55);
-  --luz-cursor: rgba(0, 150, 235, 0.6);
+    0 4px 10px -2px rgba(10, 22, 48, 0.08), 0 22px 46px -14px rgba(10, 22, 48, 0.22),
+    0 56px 120px -28px rgba(10, 22, 48, 0.42);
+  --sombra-tecla: 0 0 0 0 rgba(10, 22, 48, 0), 0 1px 1px rgba(10, 22, 48, 0.06), 0 2px 5px -2px rgba(10, 22, 48, 0.16);
+  --sombra-tecla-pulsada: 0 0 0 0 rgba(10, 22, 48, 0), 0 0 0 rgba(10, 22, 48, 0), 0 0 0 0 rgba(10, 22, 48, 0);
+  --sombra-mini: 0 1px 1px rgba(10, 22, 48, 0.12);
+  --sombra-hundido: inset 0 1px 2px rgba(10, 22, 48, 0.07);
+  --sombra-hundido-fuerte: inset 0 2px 3px rgba(10, 22, 48, 0.14);
+  --sombra-pulgar:
+    0 0 0 0.5px rgba(10, 22, 48, 0.2), 0 1px 3px rgba(10, 22, 48, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  --sombra-fija: rgba(10, 22, 48, 0.12);
+  --oscurecer: oklch(0.25 0.025 var(--neutro-h) / 0.42);
+  --oscurecer-denso: oklch(0.25 0.025 var(--neutro-h) / 0.56);
 
-  /* Acento de dos tonos ("llama"): del azul al cian. El cian nunca lleva texto encima. */
-  --acento-2: #00a6d6;
-  --acento-relleno-2: #0b77c5;
-  --boton-hover-brillo: 0.93;
-  --sombra-boton-primario:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(4, 20, 70, 0.24),
-    0 1px 2px rgba(8, 27, 71, 0.26), 0 8px 18px -8px rgba(20, 96, 230, 0.7);
+  --esqueleto: rgba(10, 22, 48, 0.07);
+  --esqueleto-brillo: rgba(255, 255, 255, 0.85);
+  --ilustracion-trazo: oklch(0.7 0.018 var(--neutro-h));
+  --ilustracion-relleno: rgba(10, 22, 48, 0.035);
+  --barra-desplazamiento: rgba(10, 22, 48, 0.3);
+  --barra-desplazamiento-hover: rgba(10, 22, 48, 0.48);
 
-  /* Gráficas. Misma paleta categórica, escalonada para fondo blanco (cada serie ≥ 3:1) */
-  --grafica-1: #2563eb;
-  --grafica-2: #d9631a;
-  --grafica-3: #0d9488;
-  --grafica-4: #8b5cf6;
-  --grafica-5: #d6457f;
-  --grafica-neutra: #858e9f;
-  --grafica-barra: var(--grafica-1);
-  --grafica-barra-tenue: #628bec;
+  /* Los mismos seis minerales, escalonados para fondo blanco (3:1 y ΔE ≥ 12 entre vecinos) */
+  --grafica-1: #2970aa;
+  --grafica-2: #ca8516;
+  --grafica-3: #1a9e93;
+  --grafica-4: #683da5;
+  --grafica-5: #ad305c;
+  --grafica-6: #669227;
+  --grafica-neutra: oklch(0.64 0.018 var(--neutro-h));
   --grafica-brillo: 9%;
-  --grafica-rejilla: rgba(8, 27, 71, 0.07);
-  --grafica-base: rgba(8, 27, 71, 0.24);
-  --grafica-eje: var(--texto-3);
-  --grafica-area: 0.17;
-  --grafica-guia: rgba(8, 27, 71, 0.3);
-  --grafica-columna: rgba(8, 27, 71, 0.04);
-  --grafica-carril: rgba(8, 27, 71, 0.075);
-  --grafica-atenuar: 0.45;
-  --ruta-pendiente: rgba(8, 27, 71, 0.34);
+  --grafica-rejilla: rgba(10, 22, 48, 0.075);
+  --grafica-base: rgba(10, 22, 48, 0.26);
+  --grafica-area: 0.11;
+  --grafica-guia: rgba(10, 22, 48, 0.32);
+  --grafica-columna: rgba(10, 22, 48, 0.04);
+  --grafica-carril: rgba(10, 22, 48, 0.09);
+  --grafica-atenuar: 0.4;
+  --calor-0: 0.945;
+  --calor-1: 0.4;
 
-  /* Barra lateral clara: mismo plano que la barra superior; el elemento activo es una ficha blanca */
-  --lateral-texto-1: #0b1330;
-  --lateral-texto-2: #3a4460;
-  --lateral-texto-3: #525c75;
-  --lateral-linea: rgba(8, 27, 71, 0.1);
-  --lateral-lavado: rgba(255, 255, 255, 0.62);
+  --lateral-texto-1: var(--texto-1);
+  --lateral-texto-2: oklch(0.37 0.028 var(--neutro-h));
+  --lateral-texto-3: oklch(0.455 0.028 var(--neutro-h));
+  --lateral-linea: rgba(10, 22, 48, 0.11);
+  --lateral-lavado: rgba(255, 255, 255, 0.55);
   --lateral-activo: #ffffff;
-  --lateral-acento: #2563eb;
-  --lateral-contador: rgba(8, 27, 71, 0.08);
-  --lateral-realce: rgba(255, 255, 255, 0.9);
-  --lateral-foco: #2563eb;
-  --lateral-luz:
-    radial-gradient(250px 340px at 0% -40px, rgba(255, 255, 255, 1), transparent 74%),
-    linear-gradient(180deg, transparent 28%, rgba(8, 27, 71, 0.07));
-  --lateral-tarjeta: rgba(255, 255, 255, 0.55);
-  --sombra-lateral-tarjeta: 0 0 0 1px rgba(8, 27, 71, 0.07), 0 1px 2px rgba(8, 27, 71, 0.05);
-
-  --ibc-logo-tinta: #5a5c63;
-  --ibc-logo-azul: #487fc1;
-  --lateral-logo-tinta: #3a3f4b;
+  --lateral-canto: var(--canto-tecla);
+  --lateral-contador: rgba(10, 22, 48, 0.09);
+  --lateral-tarjeta: rgba(255, 255, 255, 0.5);
+  --sombra-lateral-activo: 0 1px 2px rgba(10, 22, 48, 0.08), 0 6px 14px -8px rgba(10, 22, 48, 0.28);
 }
 
-/* Variante: barra lateral oscura en tema claro (la de IBC CORE 2.0) */
+/* Variante: marco oscuro con la hoja clara encima */
 :root[data-theme="claro"][data-lateral="oscura"] {
-  --lateral: #04163c;
-  --lateral-texto-1: #eef0f4;
-  --lateral-texto-2: #a0a8b7;
-  --lateral-texto-3: #808898;
-  --lateral-linea: rgba(255, 255, 255, 0.08);
-  --lateral-lavado: rgba(255, 255, 255, 0.05);
-  --lateral-activo: rgba(0, 178, 227, 0.16);
-  --lateral-acento: #4c8dff;
-  --lateral-contador: rgba(255, 255, 255, 0.07);
-  --lateral-realce: rgba(255, 255, 255, 0.06);
-  --lateral-foco: #6aa1ff;
-  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(0, 178, 227, 0.22), transparent 74%);
-  --lateral-tarjeta: rgba(255, 255, 255, 0.04);
-  --sombra-lateral-tarjeta: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --lateral-logo-tinta: #c9ced8;
-  --sombra-lateral-activo: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --marco: oklch(0.17 0.02 var(--neutro-h));
+  --lateral: var(--marco);
+  --lateral-texto-1: #f2f2f0;
+  --lateral-texto-2: oklch(0.785 0.018 var(--neutro-h));
+  --lateral-texto-3: oklch(0.67 0.02 var(--neutro-h));
+  --lateral-linea: rgba(255, 255, 255, 0.09);
+  --lateral-lavado: rgba(255, 255, 255, 0.07);
+  --lateral-activo: oklch(0.275 0.02 var(--neutro-h));
+  --lateral-canto: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+  --lateral-contador: rgba(255, 255, 255, 0.09);
+  --lateral-tarjeta: rgba(255, 255, 255, 0.05);
+  --sombra-lateral-activo: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --canto-hoja: linear-gradient(168deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.6));
 }
 
-/* ========================================================================================== */
-/* Ampliación del sistema portable (Obsidiana núcleo)                                          */
-/* Tokens nuevos: no cambian ningún valor anterior; nombran lo que en la app vivía en clases   */
-/* de Tailwind (escala tipográfica, espaciado, capas) y lo que piden los componentes nuevos.   */
-/* ========================================================================================== */
+/* ------------------------------------------------------------------------------------------ */
+/* Escala tipográfica, espacio, medidas, capas y tiempos                                       */
+/* ------------------------------------------------------------------------------------------ */
 :root {
-  /* Escala tipográfica (DISENO.md › Tipografía): tamaño, interlínea, peso e interletraje */
-  --txt-titulo: 24px;
-  --txt-titulo-alto: 32px;
+  /* Tamaño, interlínea, peso, interletraje y ancho de cada papel */
+  --txt-portada: 56px;
+  --txt-portada-alto: 56px;
+  --txt-portada-peso: 640;
+  --txt-portada-espacio: -0.03em;
+
+  --txt-titulo: 28px;
+  --txt-titulo-alto: 34px;
   --txt-titulo-peso: 640;
-  --txt-titulo-espacio: -0.024em;
+  --txt-titulo-espacio: -0.018em;
 
-  --txt-titulo-ventana: 17px;
-  --txt-titulo-ventana-alto: 24px;
-  --txt-titulo-ventana-peso: 620;
-  --txt-titulo-ventana-espacio: -0.014em;
+  --txt-titulo-ventana: 19px;
+  --txt-titulo-ventana-alto: 26px;
+  --txt-titulo-ventana-peso: 640;
+  --txt-titulo-ventana-espacio: -0.01em;
 
-  --txt-titulo-tarjeta: 14px;
+  --txt-titulo-tarjeta: 15px;
   --txt-titulo-tarjeta-alto: 20px;
-  --txt-titulo-tarjeta-peso: 600;
-  --txt-titulo-tarjeta-espacio: -0.008em;
+  --txt-titulo-tarjeta-peso: 620;
+  --txt-titulo-tarjeta-espacio: -0.004em;
 
-  --txt-cifra: 36px;
-  --txt-cifra-alto: 40px;
+  --txt-cifra: 42px;
+  --txt-cifra-alto: 44px;
   --txt-cifra-peso: 560;
-  --txt-cifra-espacio: -0.034em;
+  --txt-cifra-espacio: -0.024em;
 
-  --txt-cifra-2: 20px;
-  --txt-cifra-2-alto: 26px;
-  --txt-cifra-2-peso: 560;
-  --txt-cifra-2-espacio: -0.022em;
+  --txt-cifra-2: 24px;
+  --txt-cifra-2-alto: 28px;
+  --txt-cifra-2-peso: 580;
+  --txt-cifra-2-espacio: -0.014em;
 
-  --txt-cuerpo: 13px;
+  --txt-cuerpo: 14px;
   --txt-cuerpo-alto: 20px;
 
-  --txt-etiqueta: 12px;
+  --txt-etiqueta: 12.5px;
   --txt-etiqueta-alto: 16px;
-  --txt-etiqueta-espacio: 0.002em;
+  --txt-etiqueta-espacio: 0.004em;
 
-  --txt-columna: 11.5px;
+  --txt-columna: 12.5px;
   --txt-columna-alto: 16px;
-  --txt-columna-espacio: 0.01em;
+  --txt-columna-espacio: 0.004em;
 
   --txt-codigo: 12.5px;
   --txt-codigo-alto: 18px;
-  --txt-codigo-peso: 450;
+  --txt-codigo-peso: 500;
 
-  --txt-paleta: 15px;
-  --txt-paleta-alto: 22px;
+  --txt-paleta: 16px;
+  --txt-paleta-alto: 24px;
 
-  --txt-mini: 11px;
+  --txt-mini: 12px;
   --txt-mini-alto: 14px;
-  --txt-mini-espacio: 0.01em;
+  --txt-mini-espacio: 0.008em;
 
-  --txt-micro: 10px;
+  --txt-micro: 11px;
   --txt-micro-alto: 12px;
-  --txt-micro-espacio: 0.015em;
+  --txt-micro-espacio: 0.012em;
 
   /* Espaciado: retícula de 4 px */
   --esp-0-5: 2px;
@@ -536,24 +542,23 @@
   --esp-10: 40px;
   --esp-12: 48px;
   --esp-14: 56px;
+  --esp-20: 80px;
 
-  /* Medidas de componentes nuevos o que en la app vivían en clases */
-  --alto-control-grande: 36px;
-  --alto-encabezado-tarjeta: 48px;
+  /* Medidas de componentes */
+  --alto-encabezado-tarjeta: 50px;
   --alto-pie-tabla: 48px;
-  --alto-subnav: 44px;
-  --alto-elemento-menu: 32px;
-  --alto-elemento-paleta: 40px;
+  --alto-subnav: 46px;
+  --alto-elemento-menu: 34px;
+  --alto-elemento-paleta: 42px;
   --alto-insignia: 22px;
   --alto-ficha: 28px;
-  --ancho-buscador: 380px;
+  --ancho-buscador: 400px;
   --ancho-busqueda-barra: 288px;
-  --ancho-cajon: 440px;
-  --ancho-aviso: 360px;
-  --ancho-menu-min: 208px;
-  --ancho-calendario: 288px;
-  --separacion-flotante: 6px;
-  --margen-flotante: 12px;
+  --ancho-cajon: 460px;
+  --ancho-aviso: 372px;
+  --ancho-menu-min: 212px;
+  --ancho-calendario: 296px;
+  --ancho-proceso: 380px;
   --relleno-pagina: 32px;
 
   /* Capas */
@@ -564,60 +569,62 @@
   --z-modal: 50;
   --z-flotante: 60;
   --z-pista: 70;
+  --z-proceso: 75;
   --z-avisos: 80;
+  --z-lampara: 90;
 
-  /* Movimiento: el resorte de los indicadores (rigidez 560, amortiguación 48: amortiguamiento
-     crítico, sin sobreimpulso), muestreado cada 16 ms como curva CSS. Es el mismo resorte que
-     RESORTE_INDICADOR en React. */
+  /* Movimiento. `--curva-resorte` es un resorte crítico (560/48): lo usan los indicadores.
+     `--curva-morfo` es el resorte de las formas que se transforman: llega con medio punto de
+     sobra (0,5 %), lo justo para que se sienta con peso sin que se vea rebotar. */
   --curva-resorte: linear(0, 0.056, 0.176, 0.314, 0.446, 0.563, 0.661, 0.74, 0.803, 0.853, 0.891,
       0.92, 0.942, 0.958, 0.97, 0.98, 0.986, 0.991, 0.995, 0.998, 1);
-  --t-resorte: 320ms;
+  --curva-morfo: linear(0, 0.021, 0.075, 0.15, 0.238, 0.331, 0.424, 0.513, 0.596, 0.671, 0.738,
+      0.795, 0.844, 0.885, 0.918, 0.945, 0.965, 0.981, 0.991, 0.999, 1.003, 1.005, 1.005, 1.003, 1);
+  --t-resorte: 340ms;
+  --t-morfo: 480ms;
   --t-pulsar: 100ms;
-  --t-salida: 120ms;
-  --t-cajon: 260ms;
-  --t-aviso: 240ms;
-  --t-cifra: 600ms;
+  --t-salida: 140ms;
+  --t-cajon: 340ms;
+  --t-aviso: 340ms;
+  --t-cifra: 700ms;
   --t-trazo: 700ms;
-  --t-tema: 260ms;
-  --escalonado: 24ms;
-  --escala-pulsar: 0.97;
-  --escala-pulsar-tarjeta: 0.995;
-  --escalonado-cifra: 14ms;
-  /* Filo de luz que sigue al cursor en las tarjetas interactivas: radio del degradado */
-  --luz-cursor-radio: 260px;
-  --escala-flotante: 0.97;
-  --escala-ventana: 0.98;
-  --desplazamiento-vista: 8px;
-  --desenfoque-entrada: 4px;
+  --t-tema: 700ms;
   --t-foco: 160ms;
-  --desenfoque-modal: 6px;
-
-  /* Cambio de vista: la saliente se funde primero y más rápido; la entrante sube y aparece.
-     Salida + entrada = --t-vista (220 ms). */
-  --t-vista-salida: 70ms;
-  --t-vista-entrada: 150ms;
-  /* Entradas pequeñas (elementos de una lista escalonada, mensajes): recorrido corto */
-  --desplazamiento-corto: 4px;
-  --escalonado-pasos: 8;
-  /* Las salidas son más pequeñas que las entradas */
+  --t-luz: 420ms;
+  --escalonado: 26ms;
+  --escalonado-pasos: 10;
+  --escala-pulsar: 0.985;
+  --escala-flotante: 0.96;
   --escala-flotante-salida: 0.985;
-  --escala-ventana-salida: 0.99;
+  --escala-ventana: 0.97;
+  --escala-ventana-salida: 0.985;
+  --desplazamiento-vista: 10px;
+  --desplazamiento-corto: 5px;
+  --desenfoque-modal: 8px;
+
+  /* Cambio de vista: la saliente se funde primero y más rápido; la entrante sube y aparece */
+  --t-vista-salida: 70ms;
+  --t-vista-entrada: 170ms;
   /* Movimiento reducido: duración del fundido que se conserva y de los cambios de estado */
   --t-reducido: 120ms;
   --t-reducido-estado: 60ms;
 
-  /* Controles de formulario: grosor del anillo de foco de un campo y del halo del pulgar */
-  --anillo-campo: 3px;
-  --halo-pulgar: 5px;
+  /* La luz que sigue al cursor: alcance sobre los cantos y sobre la piel de la superficie */
+  --luz-radio: 300px;
+  /* El cursor: el guion bajo que marca dónde estás y qué está vivo */
+  --cursor-alto: 0.15em;
+  --cursor-ancho: 0.5em;
 
-  /* Foco: anillo de 2 px separado 2 px; al llegar recorre --foco-vuelo y se posa (--t-foco) */
+  /* Controles de formulario y foco: anillo de 2 px separado 2 px */
+  --anillo-campo: 3px;
+  --halo-pulgar: 6px;
   --foco-grosor: 2px;
   --foco-separacion: 2px;
-  --foco-vuelo: 3px;
+  --foco-vuelo: 4px;
 
   /* Detalles del navegador */
   --ancho-barra-desplazamiento: 10px;
-  --margen-barra-desplazamiento: 3px;
+  --margen-barra-desplazamiento: 2px;
   --subrayado-grosor: 1px;
   --subrayado-separacion: 3px;
   --subrayado-tinte: 45%;
@@ -627,135 +634,146 @@
   /* Gráficas: medidas y tiempos comunes a los dos temas (los colores van en cada tema) */
   --grafica-luz: #ffffff;
   --grafica-radio: 4px;
-  --grafica-barra-max: 24px;
   --grafica-trazo: 2px;
   --grafica-trazo-fino: 1.5px;
   --grafica-separacion: 2px;
-  --t-grafica: 520ms;
-  --t-grafica-cambio: 280ms;
+  --t-grafica: 560ms;
 }
 
-/* ========================================================================================== */
+/* ------------------------------------------------------------------------------------------ */
+/* Densidad: la misma pantalla para trabajar todo el día (compacta) o para mostrar (amplia)    */
+/* ------------------------------------------------------------------------------------------ */
+[data-densidad="compacta"] {
+  --alto-control: 30px;
+  --alto-control-compacto: 26px;
+  --alto-control-grande: 36px;
+  --alto-fila: 38px;
+  --alto-encabezado-tabla: 34px;
+  --alto-encabezado-tarjeta: 44px;
+  --alto-pie-tabla: 42px;
+  --alto-elemento-menu: 30px;
+  --txt-cuerpo: 13px;
+  --txt-cuerpo-alto: 18px;
+  --txt-etiqueta: 12px;
+  --txt-columna: 12px;
+  --txt-cifra: 36px;
+  --txt-cifra-alto: 38px;
+  --txt-cifra-2: 21px;
+  --txt-cifra-2-alto: 24px;
+  --relleno-pagina: 24px;
+}
+[data-densidad="amplia"] {
+  --alto-control: 40px;
+  --alto-control-compacto: 34px;
+  --alto-control-grande: 48px;
+  --alto-fila: 56px;
+  --alto-encabezado-tabla: 44px;
+  --alto-encabezado-tarjeta: 58px;
+  --alto-pie-tabla: 56px;
+  --alto-elemento-menu: 40px;
+  --txt-cuerpo: 15px;
+  --txt-cuerpo-alto: 22px;
+  --txt-etiqueta: 13.5px;
+  --txt-etiqueta-alto: 18px;
+  --txt-columna: 13.5px;
+  --txt-columna-alto: 18px;
+  --txt-cifra: 50px;
+  --txt-cifra-alto: 52px;
+  --txt-cifra-2: 28px;
+  --txt-cifra-2-alto: 32px;
+}
+
+/* ------------------------------------------------------------------------------------------ */
 /* Marcas (clientes)                                                                           */
-/* Una marca cambia solo el acento y su luz; superficies, texto, estados y medidas no cambian. */
-/* Se activa con `data-marca="nombre"` en <html>. Para un cliente nuevo: copia los dos bloques */
-/* de una marca, cambia el nombre y los valores, y ejecuta `node tokens/generar.mjs`.          */
-/* Reglas: texto blanco sobre --acento-relleno y --acento-relleno-2 con contraste ≥ 4.5;       */
-/* --acento-texto ≥ 4.5 sobre tarjeta; --acento-2 es solo luz (nunca lleva texto encima).      */
-/* El bloque del tema claro debe redefinir todo lo que define el del oscuro.                   */
-/* ========================================================================================== */
-
-/* Promigas · azul marino #00205C y cian #00B2E3 — tema oscuro */
-:root[data-marca="promigas"] {
-  --acento: #3d9eff;
-  --acento-fuerte: #72b9ff;
-  --acento-suave: rgba(61, 158, 255, 0.17);
-  --acento-tenue: rgba(61, 158, 255, 0.08);
-  --acento-relleno: #1463d8;
-  --acento-relleno-hover: #1463d8;
-  --acento-relleno-2: #0b77c5;
-  --acento-texto: #72b9ff;
-  --acento-2: #00c2f3;
-  --boton-hover-brillo: 1.12;
-  --filo-hover: rgba(0, 178, 227, 0.5);
-  --seleccion-texto: rgba(0, 178, 227, 0.35);
-  --tira-activa: rgba(0, 178, 227, 0.09);
-  --lateral-activo: rgba(0, 178, 227, 0.11);
-  --resplandor-acento: 0 0 10px rgba(0, 194, 243, 0.65);
-  --luz-cursor: rgba(0, 194, 243, 0.65);
-  --lienzo-luz:
-    radial-gradient(1000px 460px at 26% -150px, rgba(20, 99, 216, 0.2), transparent 70%),
-    radial-gradient(900px 400px at 84% -190px, rgba(96, 178, 60, 0.09), transparent 70%);
-  --lateral-luz: radial-gradient(250px 340px at 0% -40px, rgba(0, 178, 227, 0.13), transparent 74%);
-  --sombra-boton-primario:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5),
-    0 8px 22px -8px rgba(0, 150, 240, 0.75);
-  --grafica-1: #3d9eff;
-  --grafica-barra-tenue: #24589e;
+/* Una marca nueva es una línea: su color. El acento, los botones, la luz, el foco, la          */
+/* selección y las gráficas de una serie salen de ahí en los dos temas, con el contraste ya     */
+/* asegurado. Opcional: `--neutro-h` y `--neutro-c` (el tinte del negro), los radios `--r-*` y   */
+/* `--fuente-texto`. El Taller de marca del catálogo escribe este bloque por ti.                */
+/* ------------------------------------------------------------------------------------------ */
+[data-marca="subproceso"] {
+  --marca: #4884ba;
 }
 
-/* Promigas — tema claro */
-:root[data-theme="claro"][data-marca="promigas"] {
-  --acento: #0b4cc2;
-  --acento-fuerte: #00308f;
-  --acento-suave: rgba(11, 76, 194, 0.15);
-  --acento-tenue: rgba(11, 76, 194, 0.06);
-  --acento-relleno: #00205c;
-  --acento-relleno-hover: #00205c;
-  --acento-relleno-2: #0a4fb5;
-  --acento-texto: #0a45b0;
-  --acento-2: #00b2e3;
-  --boton-hover-brillo: 1.22;
-  --filo-hover: rgba(11, 76, 194, 0.42);
-  --seleccion-texto: rgba(0, 178, 227, 0.24);
-  --tira-activa: #eef4fd;
-  --lateral-activo: #ffffff;
-  --lateral-acento: #0b4cc2;
-  --lateral-foco: #0b4cc2;
-  --resplandor-acento: 0 0 10px rgba(0, 178, 227, 0.6);
-  --luz-cursor: rgba(0, 150, 220, 0.7);
-  --luz-ruta: #0b4cc2;
-  --lienzo-luz:
-    radial-gradient(920px 400px at 20% -170px, rgba(0, 60, 170, 0.15), transparent 70%),
-    radial-gradient(860px 380px at 82% -190px, rgba(96, 178, 60, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 420px);
-  --lateral-luz:
-    radial-gradient(250px 340px at 0% -40px, rgba(255, 255, 255, 1), transparent 74%),
-    linear-gradient(180deg, transparent 28%, rgba(0, 32, 92, 0.09));
-  --sombra-boton-primario:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 10, 40, 0.3),
-    0 1px 2px rgba(0, 32, 92, 0.3), 0 8px 18px -8px rgba(0, 60, 170, 0.7);
-  --grafica-1: #0b4cc2;
-  --grafica-barra-tenue: #7c9fe3;
-}
-
-/* Tokens derivados: se calculan en el mismo elemento que fija el tema, para que un contenedor
-   con su propio data-theme también los tenga correctos. */
+/* ------------------------------------------------------------------------------------------ */
+/* Derivados                                                                                    */
+/* Se calculan en el mismo elemento que fija el tema o la marca, para que un contenedor con su  */
+/* propio data-theme o data-marca también los tenga correctos.                                  */
+/* ------------------------------------------------------------------------------------------ */
 :root,
-[data-theme="oscuro"],
-[data-theme="claro"] {
+[data-theme],
+[data-marca] {
+  /* El croma de la marca, para los que salen de ella. De un color casi gris el navegador no sabe el
+     tono y lo toma por rojo: esa marca se queda gris del todo en vez de salir rosada */
+  --croma: calc(c * clamp(0, (c - 0.02) * 100, 1));
+
+  /* Acento */
+  --acento: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h);
+  --acento-fuerte: oklch(from var(--marca) var(--lum-acento-texto) min(var(--croma), var(--croma-tope)) h);
+  --acento-texto: oklch(from var(--marca) var(--lum-acento-texto) min(var(--croma), var(--croma-tope)) h);
+  --acento-suave: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.2);
+  --acento-tenue: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.09);
+  --acento-relleno: oklch(from var(--marca) var(--lum-relleno) min(var(--croma), var(--croma-tope)) h);
+  --acento-relleno-hover: oklch(from var(--marca) var(--lum-relleno-alto) min(var(--croma), var(--croma-tope)) h);
+  --acento-relleno-pulsado: oklch(from var(--marca) var(--lum-relleno-pulsado) min(var(--croma), var(--croma-tope)) h);
+  --acento-relleno-alto: oklch(from var(--marca) var(--lum-relleno-alto) min(var(--croma), var(--croma-tope)) h);
+  --acento-relleno-bajo: oklch(from var(--marca) var(--lum-relleno-bajo) min(var(--croma), var(--croma-tope)) h);
+  /* Destello: la luz sobre el acero. Es solo luz, nunca lleva texto encima. */
+  --acento-2: oklch(from var(--marca) var(--lum-destello) min(var(--croma), var(--croma-destello)) h);
+  /* El guion bajo del logo: marca dónde estás y qué está vivo */
+  --cursor: oklch(from var(--marca) clamp(var(--lum-cursor-min), l, var(--lum-cursor-max)) var(--croma) h);
+
+  /* Luz única. `--luz-canto` enciende el filo más cercano al cursor; `--luz-piel` roza la cara. */
+  --luz-canto: oklch(from var(--marca) var(--lum-destello) min(var(--croma), var(--croma-destello)) h / 0.85);
+  --luz-piel: oklch(from var(--marca) var(--lum-destello) min(var(--croma), var(--croma-destello)) h / var(--luz-piel-fuerza));
+  --lienzo-luz: radial-gradient(1100px 520px at 8% -220px, oklch(from var(--marca) 0.8 min(var(--croma), 0.07) h / 0.13), transparent 72%);
+  --marco-luz: radial-gradient(520px 420px at 0% -120px, oklch(from var(--marca) 0.8 min(var(--croma), 0.07) h / 0.1), transparent 74%);
+  --filo-luz: linear-gradient(140deg, var(--acento-2), var(--acento) 26%, var(--acento-suave) 58%, var(--acento));
+
+  /* Botón principal: una tecla de acero. La luz entra por arriba y el pie queda en sombra. */
+  --boton-primario-fondo: linear-gradient(180deg, var(--acento-relleno-alto), var(--acento-relleno) 46%, var(--acento-relleno-bajo));
+  --canto-acento: linear-gradient(180deg, oklch(from var(--marca) 0.86 min(var(--croma), 0.09) h), oklch(from var(--marca) 0.62 min(var(--croma), 0.12) h) 26%, oklch(from var(--marca) 0.4 min(var(--croma), 0.1) h));
+  --canto-acento-pulsado: linear-gradient(180deg, oklch(from var(--marca) 0.34 min(var(--croma), 0.1) h), oklch(from var(--marca) 0.44 min(var(--croma), 0.11) h) 55%, oklch(from var(--marca) 0.7 min(var(--croma), 0.11) h));
+  --boton-peligro-fondo: linear-gradient(180deg, var(--rojo-relleno-hover), var(--rojo-relleno) 46%, var(--rojo-relleno-pulsado));
+  --canto-peligro: linear-gradient(180deg, oklch(0.85 0.09 24), oklch(0.62 0.16 25) 26%, oklch(0.4 0.13 25));
+  --canto-peligro-pulsado: linear-gradient(180deg, oklch(0.34 0.12 25), oklch(0.44 0.15 25) 55%, oklch(0.7 0.15 25));
+  /* Golpe de luz al pasar el cursor y sombra al pulsar: capas sobre el metal, no cambian el contraste */
+  --boton-luz: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 62%);
+  --boton-hundido: rgba(0, 0, 0, 0.16);
+
+  --seleccion-texto: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.36);
+  --tira-activa: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.1);
+  --fila-elegida: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.11);
+  --lateral-foco: var(--acento-fuerte);
+
+  /* Gráficas de una sola serie: la marca */
+  --grafica-barra: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h);
+  --grafica-barra-tenue: oklch(from var(--marca) var(--lum-acento) min(var(--croma), var(--croma-tope)) h / 0.42);
+  --grafica-eje: var(--texto-3);
+
+  /* Estados: fondo y contorno teñidos sobre la superficie que tengan debajo */
   --fondo-acento: color-mix(in oklab, var(--acento) var(--tinte-estado), transparent);
   --fondo-vivo: color-mix(in oklab, var(--vivo) var(--tinte-estado), transparent);
   --fondo-ambar: color-mix(in oklab, var(--ambar) var(--tinte-estado), transparent);
   --fondo-rojo: color-mix(in oklab, var(--rojo) var(--tinte-estado), transparent);
   --fondo-verde: color-mix(in oklab, var(--verde) var(--tinte-estado), transparent);
   --fondo-gris: color-mix(in oklab, var(--gris-estado) var(--tinte-estado), transparent);
-  --filo-luz: linear-gradient(
-    135deg,
-    var(--acento-2) 0%,
-    var(--acento) 22%,
-    var(--acento-suave) 42%,
-    transparent 64%
-  );
-  --filo-llama: linear-gradient(180deg, var(--acento-2), var(--acento));
-  --filo-llama-h: linear-gradient(90deg, var(--acento), var(--acento-2));
-  --boton-primario-fondo:
-    var(--boton-brillo), linear-gradient(135deg, var(--acento-relleno) 25%, var(--acento-relleno-2));
   --contorno-acento: color-mix(in oklab, var(--acento) var(--tinte-borde-estado), transparent);
   --contorno-vivo: color-mix(in oklab, var(--vivo) var(--tinte-borde-estado), transparent);
   --contorno-ambar: color-mix(in oklab, var(--ambar) var(--tinte-borde-estado), transparent);
   --contorno-rojo: color-mix(in oklab, var(--rojo) var(--tinte-borde-estado), transparent);
   --contorno-verde: color-mix(in oklab, var(--verde) var(--tinte-borde-estado), transparent);
   --contorno-gris: color-mix(in oklab, var(--gris-estado) var(--tinte-borde-estado), transparent);
-  --borde-acento: color-mix(in oklab, var(--acento) 25%, transparent);
-  --borde-rojo: color-mix(in oklab, var(--rojo) 40%, transparent);
-  --lavado-rojo: color-mix(in oklab, var(--rojo) 10%, transparent);
-  --anillo-error: color-mix(in oklab, var(--rojo) 15%, transparent);
+  --borde-acento: color-mix(in oklab, var(--acento) 30%, transparent);
+  --borde-rojo: color-mix(in oklab, var(--rojo) 45%, transparent);
+  --lavado-rojo: color-mix(in oklab, var(--rojo) 12%, transparent);
+  --anillo-error: color-mix(in oklab, var(--rojo) 20%, transparent);
+
   /* Campo: el anillo de foco llega desde --foco-vuelo más afuera y aterriza en --anillo-campo */
-  --sombra-campo-reposo:
-    var(--sombra-campo), 0 0 0 calc(var(--anillo-campo) + var(--foco-vuelo)) transparent;
-  --sombra-campo-foco: var(--sombra-campo), 0 0 0 var(--anillo-campo) var(--acento-suave);
-  --sombra-campo-error: var(--sombra-campo), 0 0 0 var(--anillo-campo) var(--anillo-error);
+  --sombra-campo-reposo: var(--sombra-hundido), 0 0 0 calc(var(--anillo-campo) + var(--foco-vuelo)) transparent;
+  --sombra-campo-foco: var(--sombra-hundido), 0 0 0 var(--anillo-campo) var(--acento-suave);
+  --sombra-campo-error: var(--sombra-hundido), 0 0 0 var(--anillo-campo) var(--anillo-error);
   /* Pulgar del deslizador: halo de acento al pasar el cursor, arrastrar o enfocar */
   --sombra-pulgar-reposo: var(--sombra-pulgar), 0 0 0 0 transparent;
   --sombra-pulgar-activo: var(--sombra-pulgar), 0 0 0 var(--halo-pulgar) var(--acento-suave);
-  --contador-sobre-acento: color-mix(in oklab, var(--sobre-acento) 22%, transparent);
-  /* Canto superior de las barras: el tono con un punto de luz (degradado vertical muy sutil) */
-  --grafica-barra-luz: color-mix(in oklab, var(--grafica-barra), var(--grafica-luz) var(--grafica-brillo));
-  --grafica-barra-tenue-luz: color-mix(
-    in oklab,
-    var(--grafica-barra-tenue),
-    var(--grafica-luz) var(--grafica-brillo)
-  );
+  --contador-sobre-acento: color-mix(in oklab, var(--sobre-acento) 24%, transparent);
 }

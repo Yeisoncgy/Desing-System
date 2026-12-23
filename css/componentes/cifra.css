@@ -1,9 +1,9 @@
 /*
- * Obsidiana · cifras: cifra (principal 34 px y secundaria 20 px), grupo de cifras y tira de cifras.
+ * Obsidiana · cifras: cifra (principal y secundaria), grupo de cifras y tira de cifras.
  *
  * Cifra
  *   <div class="ob-cifra">
- *     <div class="ob-cifra__etiqueta"><span data-icono="cartera"></span>Cartera por cobrar</div>
+ *     <div class="ob-cifra__etiqueta">Cartera por cobrar</div>
  *     <div class="ob-cifra__fila">
  *       <div class="ob-cifra__valor">
  *         <span class="ob-cifra__prefijo">USD</span>
@@ -14,20 +14,25 @@
  *     </div>
  *     <div class="ob-cifra__contexto"><span class="ob-delta" data-tono="verde">+4,2 %</span> frente al mes anterior</div>
  *   </div>
- *   secundaria: --secundaria · las unidades van a 13 px en texto-3 sobre la línea base.
- *   data-ob-cifra="valor" hace rodar los dígitos al entrar y al cambiar (600 ms); data-decimales="1".
+ *   secundaria: --secundaria · las unidades van pequeñas sobre la línea base.
+ *   data-ob-cifra="valor" hace rodar los dígitos al entrar y al cambiar; data-decimales="1".
+ *   data-recordar="clave" sale de la última que viste y suma al contexto cuánto cambió («+3 desde ayer»);
+ *   data-bueno="sube|baja" dice hacia dónde es buena noticia.
  *
  * Grupo de cifras: <section class="ob-grupo-cifras" style="--columnas: 4"> con .ob-cifra dentro,
- * separadas por divisores interiores.
+ * separadas por divisores interiores. La que manda va primero y lleva data-principal: el doble de grande,
+ * con su línea al lado hasta donde alcance, y las demás apoyadas en su misma línea base. Si no caben en
+ * una fila, ella se queda arriba y las otras pasan debajo (ahí --columnas no hace falta).
  *
- * Tira de cifras: una sola superficie con 4 a 6 cifras en fila. Si filtra, cada cifra es un botón
- * con aria-pressed y un indicador se desliza a la activa (data-ob-tira).
+ * Tira de cifras: una bandeja hundida con 4 a 6 cifras en fila. Si filtra, cada cifra es un botón
+ * con aria-pressed y una pieza se desliza y levanta la elegida (data-ob-tira).
  *   <div class="ob-tira" role="group" aria-label="Filtrar por estado" data-ob-tira style="--columnas: 5">
  *     <button class="ob-tira__elemento" aria-pressed="true">
  *       <span class="ob-tira__etiqueta">Todos</span>
  *       <span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra="447">447</span><span class="ob-tira__secundario">de 512</span></span>
  *     </button> …
  *   </div>
+ * Si no cabe pasa a otro renglón. Con .ob-tira--seguida no: es para lo que va en orden, como los días de la semana.
  */
 
 /* ------------------------------------------------------------------------------------------ */
@@ -47,19 +52,19 @@
   align-items: center;
   gap: var(--esp-2);
   min-width: 0;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
 }
 .ob-cifra__etiqueta > :is(svg, [data-icono], .ob-glifo) {
   flex: none;
-  color: var(--texto-3);
+  color: var(--ob-glifo, var(--texto-3));
 }
 .ob-cifra__fila {
   display: flex;
   align-items: flex-end;
   gap: var(--esp-4);
   min-width: 0;
-  margin-top: var(--esp-3);
+  margin-top: var(--esp-2-5);
 }
 .ob-cifra__valor {
   display: flex;
@@ -69,13 +74,18 @@
   white-space: nowrap;
   font-size: var(--txt-cifra);
   line-height: var(--txt-cifra-alto);
-  font-weight: 500;
+  font-weight: var(--txt-cifra-peso);
+  font-stretch: var(--ancho-cifra);
   letter-spacing: var(--txt-cifra-espacio);
   color: var(--texto-1);
-  font-feature-settings: var(--rasgos-cifras);
-  font-variant-numeric: tabular-nums;
 }
-@container (max-width: 220px) {
+@container (max-width: 240px) {
+  .ob-cifra__valor {
+    font-size: 32px;
+    line-height: 36px;
+  }
+}
+@container (max-width: 170px) {
   .ob-cifra__valor {
     font-size: var(--txt-cifra-2);
     line-height: var(--txt-cifra-2-alto);
@@ -86,7 +96,8 @@
 .ob-cifra__unidad {
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
+  font-stretch: var(--ancho-texto);
   letter-spacing: 0;
   color: var(--texto-3);
 }
@@ -101,16 +112,22 @@
 }
 .ob-cifra__contexto {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
-  margin-top: var(--esp-3);
+  margin-top: var(--esp-2);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
 }
+/* Lo que cambió desde la última vez que la viste (data-recordar) */
+.ob-cifra__contexto > [data-ob-cambio] {
+  display: inline-flex;
+  gap: 6px;
+}
 .ob-cifra--secundaria .ob-cifra__fila {
-  margin-top: var(--esp-2);
+  margin-top: var(--esp-1-5);
 }
 .ob-cifra--secundaria .ob-cifra__valor {
   font-size: var(--txt-cifra-2);
@@ -118,16 +135,25 @@
   font-weight: var(--txt-cifra-2-peso);
   letter-spacing: var(--txt-cifra-2-espacio);
 }
+/* En una tarjeta angosta cede la línea, no el número */
+.ob-cifra--secundaria .ob-cifra__grafica {
+  flex: 0 1 92px;
+  min-width: 0;
+  padding-left: var(--esp-2);
+}
+.ob-cifra--secundaria .ob-sparkline {
+  width: 100%;
+}
 .ob-cifra--secundaria .ob-cifra__contexto {
   margin-top: 6px;
 }
 
-/* Variación: signo, valor y tono (verde sube, rojo baja; el texto lo dice, no solo el color) */
+/* Variación: signo, valor y tono (verde sube, rojo baja; el signo lo dice, no solo el color) */
 .ob-delta {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
   font-feature-settings: var(--rasgos-cifras);
 }
@@ -142,92 +168,141 @@
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Rodillo de dígitos (data-ob-cifra): cada dígito es una columna 0–9 que se desplaza           */
+/* Rodillo (data-ob-cifra): existe solo mientras la cifra rueda                                 */
 /* ------------------------------------------------------------------------------------------ */
+/* La máscara recorta las cintas y difumina el borde por donde entran: una para todo el número */
 .ob-rodillo {
   display: inline-flex;
   align-items: baseline;
-  white-space: nowrap;
-}
-/*
- * La caja del dígito la da un carácter invisible (.ob-rodillo__sombra), así conserva la línea base
- * de la cifra; la máscara recorta la columna fuera de la caja y difumina los bordes al rodar.
- */
-.ob-rodillo__digito {
-  position: relative;
-  display: inline-block;
   -webkit-mask: linear-gradient(transparent, #000 14%, #000 86%, transparent);
   mask: linear-gradient(transparent, #000 14%, #000 86%, transparent);
 }
-.ob-rodillo__digito[data-quieto] {
-  -webkit-mask: linear-gradient(#000, #000);
-  mask: linear-gradient(#000, #000);
+/* El sitio lo da el dígito que va a quedar, escondido: así conserva su ancho y su línea base */
+.ob-rodillo__digito {
+  position: relative;
+  display: inline-block;
 }
-.ob-rodillo__columna {
-  display: flex;
-  flex-direction: column;
-  transform: translateY(calc(var(--ob-d, 0) * -1lh));
-  transition: transform var(--t-cifra) var(--curva);
-}
-.ob-rodillo__columna > span {
-  display: block;
-  height: 1lh;
-  text-align: center;
-}
-.ob-rodillo__digito > .ob-rodillo__sombra {
+.ob-rodillo__sombra {
   visibility: hidden;
 }
-.ob-rodillo__digito > .ob-rodillo__columna {
+.ob-rodillo__cinta {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
+  white-space: pre;
+  text-align: center;
 }
 .ob-rodillo__signo {
-  display: inline-block;
-  animation: ob-aparecer var(--t-cifra) var(--curva);
+  animation: ob-aparecer var(--t-estado) var(--curva-suave) var(--t-hover) backwards;
+}
+/* Los dígitos se mueven sueltos: sin pares ajustados, el número mide lo mismo rodando que quieto */
+[data-ob-cifra] {
+  font-kerning: none;
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Grupo de cifras                                                                              */
 /* ------------------------------------------------------------------------------------------ */
 .ob-grupo-cifras {
+  --ob-col: calc(100% / var(--columnas, 4));
   display: grid;
-  grid-template-columns: repeat(var(--columnas, 4), minmax(0, 1fr));
-  background-color: var(--sup-1);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea);
+  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 190px), var(--ob-col)), 1fr));
+  overflow: hidden;
   border-radius: var(--r-tarjeta);
   box-shadow: var(--sombra-tarjeta);
 }
+/* Los divisores son la separación entre celdas: valen también cuando bajan de fila */
 .ob-grupo-cifras > * {
   position: relative;
   min-width: 0;
   padding: var(--esp-4-5) var(--esp-5);
+  box-shadow:
+    -1px 0 0 var(--linea),
+    0 -1px 0 var(--linea);
 }
-.ob-grupo-cifras > * + *::after {
-  content: "";
-  position: absolute;
-  top: var(--esp-4-5);
-  bottom: var(--esp-4-5);
-  left: 0;
-  width: 1px;
-  background: var(--linea);
+/*
+ * Con una que manda: ella arriba, sola, y las demás se reparten la fila de abajo sin dejar huecos. Cuando
+ * el grupo da para todas (lo mira él mismo, no la pantalla), quedan en una sola fila.
+ */
+.ob-grupo-cifras:has(> [data-principal]) {
+  --ob-manda: calc(var(--txt-cifra) * 4 / 3);
+  container: ob-grupo / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+}
+/* En el celular las cifras bajan un escalón, pero la que manda tiene la pantalla entera para ella */
+@media screen and (max-width: 760px) {
+  .ob-grupo-cifras:has(> [data-principal]) {
+    --ob-manda: 56px;
+  }
+}
+.ob-grupo-cifras:has(> [data-principal]) > * {
+  flex: 1 1 160px;
+}
+.ob-grupo-cifras > [data-principal] {
+  flex-basis: 100%;
+}
+.ob-grupo-cifras > [data-principal] .ob-cifra__valor {
+  font-size: var(--ob-manda);
+  line-height: 1;
+  letter-spacing: var(--txt-portada-espacio);
+}
+.ob-grupo-cifras:has(> [data-principal]) > :not([data-principal]) .ob-cifra__valor {
+  font-size: calc(var(--txt-cifra-2) * 7 / 6);
+  line-height: calc(var(--txt-cifra-2-alto) * 8 / 7);
+  letter-spacing: var(--txt-cifra-2-espacio);
+}
+/* En una columna de menos de 300 px, la que manda baja un escalón */
+@container (max-width: 259px) {
+  .ob-grupo-cifras > [data-principal] .ob-cifra__valor {
+    font-size: var(--txt-cifra-alto);
+  }
+}
+/* Su línea ocupa lo que sobra, apoyada en la base de los dígitos */
+.ob-grupo-cifras > [data-principal] .ob-cifra__fila {
+  align-items: baseline;
+}
+.ob-grupo-cifras > [data-principal] .ob-cifra__grafica {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 var(--esp-2);
+}
+.ob-grupo-cifras > [data-principal] .ob-sparkline {
+  display: block;
+  width: 100%;
+  height: calc(var(--ob-manda) * 0.8);
+}
+@container ob-grupo (min-width: 780px) {
+  .ob-grupo-cifras > [data-principal] {
+    flex: 1.7 1 300px;
+  }
+  /* Un renglón sin ancho del tamaño de la que manda: todas apoyan en la misma línea y sus contextos también */
+  .ob-grupo-cifras > :not([data-principal]) .ob-cifra__fila {
+    align-items: baseline;
+  }
+  .ob-grupo-cifras > :not([data-principal]) .ob-cifra__fila::before {
+    content: "\200b";
+    width: 0;
+    margin-right: calc(var(--esp-4) * -1);
+    font-size: var(--ob-manda);
+    line-height: 1;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Tira de cifras                                                                               */
+/* Tira de cifras: la bandeja está hundida; la cifra elegida, levantada                         */
 /* ------------------------------------------------------------------------------------------ */
 .ob-tira {
+  --cara: color-mix(in oklab, var(--campo) 82%, var(--sup-1));
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--columnas, 5), minmax(0, 1fr));
   padding: var(--esp-1);
-  background-color: var(--sup-1);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea);
   border-radius: var(--r-tarjeta);
-  box-shadow: var(--sombra-tarjeta);
+  box-shadow: var(--sombra-hundido);
   isolation: isolate;
 }
 .ob-tira__elemento {
@@ -236,13 +311,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding: var(--esp-2-5) var(--esp-3-5);
+  padding: var(--esp-2-5) var(--esp-3-5) var(--esp-3);
   border-radius: var(--r-interno);
   text-align: left;
 }
-/* Divisor interior entre cifras, oculto junto a la activa */
+/* Divisor interior entre cifras, oculto junto a la elegida */
 .ob-tira__elemento + .ob-tira__elemento::before {
   content: "";
   position: absolute;
@@ -251,7 +326,7 @@
   left: 0;
   width: 1px;
   background: var(--linea);
-  transition: opacity var(--t-hover) ease;
+  transition: opacity var(--t-estado) var(--curva-suave);
 }
 .ob-tira__elemento[aria-pressed="true"]::before,
 .ob-tira__elemento[aria-pressed="true"] + .ob-tira__elemento::before {
@@ -259,10 +334,6 @@
 }
 button.ob-tira__elemento {
   width: 100%;
-  transition: background-color var(--t-hover) ease;
-}
-button.ob-tira__elemento:hover {
-  background: var(--lavado);
 }
 button.ob-tira__elemento:focus-visible {
   outline-offset: 0;
@@ -270,13 +341,13 @@ button.ob-tira__elemento:focus-visible {
 .ob-tira__etiqueta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   max-width: 100%;
   min-width: 0;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   white-space: nowrap;
-  color: var(--texto-2);
-  transition: color var(--t-hover) ease;
+  color: var(--texto-3);
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-tira__etiqueta > :is(svg, [data-icono], .ob-glifo) {
   flex: none;
@@ -287,6 +358,7 @@ button.ob-tira__elemento:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+button.ob-tira__elemento:hover .ob-tira__etiqueta,
 .ob-tira__elemento[aria-pressed="true"] .ob-tira__etiqueta {
   color: var(--texto-1);
 }
@@ -297,8 +369,6 @@ button.ob-tira__elemento:focus-visible {
   max-width: 100%;
   min-width: 0;
   white-space: nowrap;
-  font-feature-settings: var(--rasgos-cifras);
-  font-variant-numeric: tabular-nums;
 }
 .ob-tira__numero {
   display: inline-flex;
@@ -306,7 +376,8 @@ button.ob-tira__elemento:focus-visible {
   gap: var(--esp-1);
   font-size: var(--txt-cifra-2);
   line-height: var(--txt-cifra-2-alto);
-  font-weight: 500;
+  font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
   letter-spacing: var(--txt-cifra-2-espacio);
   color: var(--texto-1);
 }
@@ -314,7 +385,8 @@ button.ob-tira__elemento:focus-visible {
 .ob-tira__unidad {
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
+  font-stretch: var(--ancho-texto);
   letter-spacing: 0;
   color: var(--texto-3);
 }
@@ -325,23 +397,67 @@ button.ob-tira__elemento:focus-visible {
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
 }
 .ob-tira__indicador {
+  --cara: var(--carril-indicador);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
   border-radius: var(--r-interno);
-  background: var(--tira-activa);
-  box-shadow:
-    inset 0 0 0 1px var(--contorno-acento),
-    var(--sombra-tira-activa);
+  box-shadow: var(--sombra-tecla);
   pointer-events: none;
   transform-origin: 0 0;
 }
 .ob-tira:not([data-ob-listo]) .ob-tira__elemento[aria-pressed="true"] {
-  background: var(--tira-activa);
-  box-shadow:
-    inset 0 0 0 1px var(--contorno-acento),
-    var(--sombra-tira-activa);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-tecla);
+}
+/* En pantallas angostas la bandeja se desliza de lado con el dedo. Con ratón no hay cómo deslizarla, y a media
+   pantalla de un portátil se perderían las últimas: pasan a otro renglón, de a tres. Y de a dos en lo más
+   angosto, como una herramienta metida en el panel lateral del navegador */
+@media (max-width: 900px) {
+  .ob-tira {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(148px, 1fr);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ob-tira--seguida {
+    grid-auto-columns: minmax(max-content, 1fr);
+  }
+}
+@media (max-width: 500px) and (hover: hover) and (pointer: fine) {
+  .ob-tira:not(.ob-tira--seguida) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    overflow: visible;
+  }
+  .ob-tira:not(.ob-tira--seguida) > .ob-tira__elemento:nth-of-type(odd)::before {
+    opacity: 0;
+  }
+}
+@media (min-width: 501px) and (max-width: 900px) and (hover: hover) and (pointer: fine) {
+  .ob-tira:not(.ob-tira--seguida) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+    overflow: visible;
+  }
+  .ob-tira:not(.ob-tira--seguida) > .ob-tira__elemento:nth-of-type(3n + 1)::before {
+    opacity: 0;
+  }
+  /* Cuatro en su renglón, y siete en cuatro y tres: así no queda una sola en el último */
+  .ob-tira:not(.ob-tira--seguida):is(:has(> :nth-of-type(7)), :has(> :nth-last-of-type(4):nth-of-type(1))) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ob-tira:not(.ob-tira--seguida):is(:has(> :nth-of-type(7)), :has(> :nth-last-of-type(4):nth-of-type(1))) > .ob-tira__elemento::before {
+    opacity: 1;
+  }
+  .ob-tira:not(.ob-tira--seguida):is(:has(> :nth-of-type(7)), :has(> :nth-last-of-type(4):nth-of-type(1))) > :is(:nth-of-type(4n + 1), [aria-pressed="true"], [aria-pressed="true"] + *)::before {
+    opacity: 0;
+  }
 }

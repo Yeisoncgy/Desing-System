@@ -1,0 +1,176 @@
+/* ---------- Tablero ---------- */
+/* Las dos vistas en el mismo sitio y del mismo alto: lo que cambia es la forma de lo que hay adentro */
+.cat-mudar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 243px;
+}
+.cat-mudar > * {
+  grid-area: 1 / 1;
+}
+.cat-mudar > .ob-cronograma {
+  --ob-fila: 39px;
+  --ob-alto-dias: 46px;
+}
+
+/* ---------- Árbol y divisor ---------- */
+/* Cabe entero en un portátil. Al abrir ramas crece el árbol: el detalle se queda como está */
+@media (min-width: 761px) {
+  .cat-centro {
+    align-self: start;
+  }
+}
+/* Dos renglones en los 44 de la densidad compacta tocaban la línea */
+.cat-centro > .ob-tarjeta__encabezado {
+  min-height: 50px;
+}
+.cat-centro > .ob-tarjeta__cuerpo {
+  gap: var(--esp-3);
+  padding-block: var(--esp-3) var(--esp-1);
+}
+/* El valor siempre con su sitio: las fechas caen en una sola vertical */
+.cat-centro .ob-lista__fin > :last-child {
+  min-width: 6ch;
+  text-align: right;
+}
+.cat-centro .ob-lista__elemento {
+  min-height: var(--alto-elemento-menu);
+  padding-block: 0;
+}
+.cat-centro .ob-progreso__barra {
+  transition:
+    transform var(--t-cifra) var(--curva),
+    background-color var(--t-estado) var(--curva-suave);
+}
+
+/* ---------- Despachos ---------- */
+/* Llena la ventana (ob-pagina--llena): se desplazan las columnas, no la hoja.
+   Las dos vistas ocupan el mismo sitio: lo que cambia es la forma de lo que hay adentro */
+.cat-despachos__vistas {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  margin-top: var(--esp-3);
+}
+.cat-despachos__vistas > * {
+  grid-area: 1 / 1;
+}
+.cat-despachos__vistas > .ob-cronograma {
+  --ob-fila: var(--alto-fila-compacta);
+  --ob-alto-dias: 46px;
+}
+
+/* La semana en una línea: el día, cuántos vencen y un trazo por cada uno */
+.cat-semana .ob-tira__elemento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 5px var(--esp-2);
+  padding: 6px var(--esp-3) 9px;
+}
+.cat-semana .ob-tira__elemento:disabled {
+  cursor: default;
+}
+.cat-semana .ob-tira__numero {
+  font-size: 17px;
+  line-height: 20px;
+}
+.cat-semana .ob-tira__etiqueta {
+  display: block;
+  margin-top: 1px; /* apoya en la misma línea que el número, que es más alto */
+  line-height: 20px;
+}
+.cat-semana__libre {
+  position: relative;
+  top: 2px; /* a la misma línea que el día */
+  font-size: var(--txt-etiqueta);
+  font-weight: var(--peso-texto);
+  font-stretch: var(--ancho-texto);
+  color: var(--texto-3);
+}
+.cat-semana__carga {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 3px;
+}
+.cat-semana__carga > i {
+  flex: 1;
+  max-width: 14px;
+  background: var(--linea-hover);
+  transition: background-color var(--t-estado) var(--curva-suave);
+}
+.cat-semana__carga > [data-salio] {
+  background: var(--verde);
+}
+
+@media (forced-colors: active) {
+  .cat-semana__carga > i {
+    border: 1px solid CanvasText;
+  }
+  .cat-semana__carga > [data-salio] {
+    background: CanvasText;
+  }
+}
+
+@media screen and (max-width: 900px) and (not ((hover: hover) and (pointer: fine))) {
+  .cat-semana {
+    grid-template-columns: 136px;
+    grid-auto-columns: minmax(108px, 1fr);
+  }
+}
+/* A media pantalla los siete días caben en su renglón */
+@media screen and (max-width: 760px) and (hover: hover) and (pointer: fine) {
+  .cat-semana .ob-tira__elemento {
+    padding-inline: var(--esp-2);
+  }
+}
+/* En el celular nada se desplaza por dentro: la hoja baja entera y las columnas pasan de lado. Con ratón no: la
+   barra que lleva a la última columna quedaría al fondo de la página */
+@media screen and (max-width: 760px) and (not ((hover: hover) and (pointer: fine))) {
+  .cat-despachos {
+    height: auto;
+  }
+  .cat-despachos .ob-pagina__acciones {
+    width: 100%;
+  }
+  .cat-despachos .ob-segmentado {
+    flex: 1;
+  }
+  .cat-despachos .ob-segmentado__opcion {
+    flex: 1;
+  }
+  .cat-despachos__rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cat-despachos__vistas {
+    display: block;
+  }
+  .cat-despachos__vistas > .ob-tablero {
+    height: auto;
+    margin-inline: calc(var(--relleno-pagina) * -1); /* las columnas pasan por el borde de la pantalla */
+    padding-inline: var(--relleno-pagina);
+  }
+  .cat-despachos .ob-columna {
+    scroll-margin-inline: var(--relleno-pagina);
+  }
+  .cat-despachos__vistas > .ob-cronograma {
+    --ob-fila: var(--alto-fila);
+    max-height: none;
+  }
+}
+@media print {
+  .cat-despachos {
+    height: auto;
+  }
+  .cat-despachos__vistas {
+    display: block;
+  }
+}

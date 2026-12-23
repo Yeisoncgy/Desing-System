@@ -1,0 +1,122 @@
+<!--{ "id": "flotantes", "titulo": "Menús y flotantes", "grupo": "Piezas", "icono": "mas-opciones", "claves": "menu submenu contextual clic derecho pista tooltip popover tarjeta emergente columnas", "contexto": "Nacen del punto que los llamó y vuelven ahí. Nunca se salen de la pantalla" }-->
+<muestra titulo="Menú" texto="Cuelga de su botón, el submenú de su renglón y el de clic derecho, de donde está el cursor. Con la tecla E se abre «Exportar»." escena="capa menus" ancha>
+  <estampa forma="fondo"><div class="cat-capa__barra"><p class="ob-barra-herramientas__texto">48 pedidos · diciembre de 2026</p></div></estampa>
+  <button type="button" class="ob-boton ob-boton--secundario" data-ob-menu="menu-exportar" data-ob-atajo="E">{i:exportar}Exportar<span class="ob-boton__chevron" data-icono="chevron-abajo" data-tamano="14"></span></button>
+  <div class="ob-menu" id="menu-exportar" hidden>
+    <div class="ob-menu__etiqueta">48 pedidos</div>
+    <button type="button" class="ob-menu__elemento" role="menuitem">{i:tabla}<span class="ob-menu__texto">Excel</span><span class="ob-menu__meta">32 KB</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem">{i:documento}<span class="ob-menu__texto">PDF para imprimir</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-ob-submenu="menu-enviar">{i:correo}<span class="ob-menu__texto">Enviar a</span></button>
+    <div class="ob-menu__separador" role="separator"></div>
+    <button type="button" class="ob-menu__elemento ob-menu__elemento--peligro" role="menuitem">{i:eliminar}<span class="ob-menu__texto">Borrar las anteriores</span></button>
+  </div>
+  <div class="ob-menu" id="menu-enviar" hidden>
+    <button type="button" class="ob-menu__elemento" role="menuitem"><span class="ob-menu__texto">Ana Navarro</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem"><span class="ob-menu__texto">Bruno Salas</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem"><span class="ob-menu__texto">Todo el equipo</span></button>
+  </div>
+
+  <div data-ob-menu-contextual="menu-fila" class="cat-capa__tabla"><!-- tu tabla: el menú sabe sobre cuál fila se abrió --></div>
+  <div class="ob-menu" id="menu-fila" hidden>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-valor="abrir">{i:ver}<span class="ob-menu__texto">Abrir</span><span class="ob-menu__meta">Enter</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-valor="copiar">{i:copiar}<span class="ob-menu__texto">Copiar referencia</span><span class="ob-menu__meta" data-ob-mod>Ctrl C</span></button>
+    <div class="ob-menu__separador" role="separator"></div>
+    <button type="button" class="ob-menu__elemento ob-menu__elemento--peligro" role="menuitem" data-valor="anular">{i:eliminar}<span class="ob-menu__texto">Anular pedido</span></button>
+  </div>
+  <estampa de="menu-exportar" toca="[data-ob-menu]" forma="capa"/>
+  <estampa de="menu-enviar" toca="[data-ob-menu]" forma="capa"/>
+  <estampa de="menu-fila" forma="capa"/>
+  <guion>
+document.getElementById("menu-fila").addEventListener("ob:seleccion", (e) => {
+  const fila = e.detail.contexto.objetivo;                  // donde se hizo clic derecho
+  if (e.detail.valor === "copiar") Obsidiana.copiar(fila.dataset.id);
+});
+  </guion>
+</muestra>
+<muestra titulo="Elegir varias sin que se cierre" texto="Las casillas dejan el menú abierto y la tabla cambia detrás. Un radio también, con data-mantener." escena="capa columnas" media>
+  <estampa forma="fondo"><div class="cat-capa__tabla" data-cat-columnas></div></estampa>
+  <button type="button" class="ob-boton ob-boton--secundario cat-capa__boton cat-capa__boton--izquierda" data-ob-menu="menu-columnas">{i:columnas}Columnas<span class="ob-boton__chevron" data-icono="chevron-abajo" data-tamano="14"></span></button>
+  <div class="ob-menu" id="menu-columnas" hidden>
+    <button type="button" class="ob-menu__elemento" role="menuitemcheckbox" aria-checked="true"><span class="ob-menu__texto">Entrega</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitemcheckbox" aria-checked="true"><span class="ob-menu__texto">Responsable</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitemcheckbox" aria-checked="false"><span class="ob-menu__texto">Ciudad</span></button>
+    <div class="ob-menu__separador" role="separator"></div>
+    <div role="group" aria-label="Alto de las filas">
+      <div class="ob-menu__etiqueta">Alto de las filas</div>
+      <button type="button" class="ob-menu__elemento" role="menuitemradio" aria-checked="true" data-mantener><span class="ob-menu__texto">Normal</span></button>
+      <button type="button" class="ob-menu__elemento" role="menuitemradio" aria-checked="false" data-mantener><span class="ob-menu__texto">Compacta</span></button>
+    </div>
+  </div>
+  <estampa de="menu-columnas" toca="[data-ob-menu]" forma="capa"/>
+  <guion>
+document.getElementById("menu-columnas").addEventListener("ob:seleccion", (e) => {
+  const { valor, marcado } = e.detail; // «Ciudad», true
+  console.log(valor, marcado); // aquí se muestra o se esconde tu columna
+});
+  </guion>
+</muestra>
+<muestra titulo="Popover" texto="Para una tarea corta sin salir de la pantalla. El foco entra, y al cerrar vuelve al botón." escena="capa popover" media>
+  <estampa forma="fondo">
+    <div class="cat-capa__hoja">
+      <p class="ob-t-titulo-tarjeta">Pedido PE-26014</p>
+      <dl class="ob-descripcion ob-descripcion--filas">
+        <div class="ob-descripcion__par"><dt>Cliente</dt><dd>Altamira</dd></div>
+        <div class="ob-descripcion__par"><dt>Producto</dt><dd>Paneles acústicos</dd></div>
+        <div class="ob-descripcion__par"><dt>Cantidad</dt><dd data-cifras>412 unidades</dd></div>
+        <div class="ob-descripcion__par"><dt>Valor</dt><dd data-cifras>USD 12.480</dd></div>
+        <div class="ob-descripcion__par"><dt>Entrega</dt><dd data-cifras>23 dic 2026</dd></div>
+        <div class="ob-descripcion__par"><dt>Responsable</dt><dd>Ana Navarro</dd></div>
+      </dl>
+    </div>
+  </estampa>
+  <button type="button" class="ob-boton ob-boton--secundario cat-capa__boton" data-ob-popover="pop-compartir">{i:compartir}Compartir</button>
+  <div class="ob-popover" id="pop-compartir" aria-labelledby="pop-titulo" data-alinear="end" style="width: 320px" hidden>
+    <p class="ob-popover__titulo" id="pop-titulo">Compartir el pedido</p>
+    <p class="ob-popover__texto">Quien tenga el enlace podrá verlo, pero no editarlo.</p>
+    <div class="ob-entrada-caja" style="margin-top: 12px"><input class="ob-entrada ob-entrada--codigo" value="obsidiana.local/p/PE-26014" readonly aria-label="Enlace"><span class="ob-entrada-caja__accion"><button type="button" class="ob-boton ob-boton--icono ob-boton--sm" aria-label="Copiar enlace" data-ob-copiar data-texto="obsidiana.local/p/PE-26014">{i:copiar}</button></span></div>
+    <div class="ob-popover__pie"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-ob-cerrar>Cerrar</button></div>
+  </div>
+  <estampa de="pop-compartir" toca="[data-ob-popover]" forma="capa"/>
+</muestra>
+<muestra titulo="Pista" texto="Dice lo que el icono no dice, con su tecla. Sale a los 450 ms y, al recorrer la fila, las siguientes al instante." escena="capa pista" media>
+  <estampa forma="fondo">
+    <div class="cat-capa__hoja">
+      <p class="ob-t-titulo-tarjeta">Pedido PE-26014</p>
+      <dl class="ob-descripcion ob-descripcion--filas">
+        <div class="ob-descripcion__par"><dt>Estado</dt><dd><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></dd></div>
+        <div class="ob-descripcion__par"><dt>Valor</dt><dd data-cifras>USD 12.480</dd></div>
+        <div class="ob-descripcion__par"><dt>Entrega</dt><dd data-cifras>23 dic 2026</dd></div>
+      </dl>
+    </div>
+  </estampa>
+  <div class="ob-acciones cat-capa__iconos">
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Actualizar" data-ob-pista="Actualizar" data-ob-atajo="U">{i:actualizar}</button>
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Comentarios" data-ob-pista="Comentarios" data-pista-secundario="3 sin leer">{i:comentario}</button>
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Copiar enlace" data-ob-pista="Copiar enlace" data-ob-atajo="C" data-ob-copiar data-texto="obsidiana.local/p/PE-26014">{i:enlace}</button>
+  </div>
+  <estampa forma="capa"><div class="ob-pista" data-estatico>Actualizar<span class="ob-teclas"><kbd class="ob-tecla ob-tecla--sm">U</kbd></span></div></estampa>
+</muestra>
+<muestra titulo="Tarjeta emergente" texto="Lo justo para no tener que abrir el cliente. Sale al detenerse sobre el nombre o al llegar con Tab." escena="capa emergente" media>
+  <estampa forma="fondo"><div class="cat-capa__hoja cat-capa__mensaje"><span class="ob-avatar ob-avatar--sm" data-tono="3">CR</span><p class="ob-texto-3">Carla Ríos · hace 2 horas</p></div></estampa>
+  <p class="cat-capa__dicho">El pedido de <a class="ob-enlace" href="#pantalla-pedidos" data-ob-emergente="ficha-altamira">Altamira</a> sale mañana a las 6.</p>
+  <div class="ob-tarjeta-emergente" id="ficha-altamira" hidden>
+    <div class="ob-tarjeta-emergente__cabeza"><span class="ob-avatar ob-avatar--lg ob-avatar--empresa" data-tono="1">AL</span><div><p class="ob-tarjeta-emergente__titulo">Altamira</p><p class="ob-tarjeta-emergente__texto">Bogotá, cliente desde 2019</p></div></div>
+    <dl class="ob-tarjeta-emergente__datos"><div><dt>Pedidos</dt><dd>16</dd></div><div><dt>Abiertos</dt><dd>2</dd></div><div><dt>Por cobrar</dt><dd>USD 44.815</dd></div></dl>
+  </div>
+  <estampa de="ficha-altamira" forma="capa"/>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Decir en la pista lo que el icono no dice, con su tecla
+Sí | Lo peligroso al final del menú y separado
+No | Información indispensable dentro de una pista: con el dedo no existe
+No | Un menú de una sola opción
+</uso>
+<teclas>
+↓ | abre el menú y recorre. La inicial salta a su opción
+→ | entra al submenú
+← | sale del submenú
+Escape | cierra y devuelve el foco
+Mayús+F10 | menú de clic derecho
+</teclas>
+</div>

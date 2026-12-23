@@ -1,0 +1,124 @@
+<!--{ "id": "navegacion", "titulo": "Navegación", "grupo": "Piezas", "icono": "mapa", "claves": "pestanas secciones subnavegacion miga paginacion pasos acordeon linea de tiempo paleta comandos barra lateral buscar", "contexto": "El guion bajo dice siempre dónde estás: en el menú, en las pestañas y en los pasos" }-->
+<muestra titulo="Paleta de comandos" texto="Ir a cualquier parte y hacer casi todo sin soltar el teclado. Encuentra aunque falten letras: escribe tú en ella." escena="capa paleta" ancha>
+  <estampa forma="fondo"><div class="cat-capa__barra"><p class="ob-t-titulo-ventana">Pedidos</p></div><div data-cat-fondo="9"></div></estampa>
+  <button type="button" class="ob-buscador" data-ob-paleta-abrir>{i:buscar}<span class="ob-buscador__texto">Buscar o ir a…</span><span class="ob-buscador__atajo"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span></button>
+  <guion>
+const pedidos = [{ id: "PE-26014", cliente: "Altamira" }, { id: "PE-26015", cliente: "Nordika" }]; // los tuyos
+Obsidiana.paleta.registrar({
+  titulo: "Pedidos",
+  elementos: pedidos.map((p) => ({ titulo: `Pedido ${p.id} de ${p.cliente}`, icono: "documento", alElegir: () => Obsidiana.aviso({ titulo: `Aquí se abre ${p.id}` }) }))
+});
+  </guion>
+</muestra>
+<muestra titulo="Secciones" texto="Las de una página larga, fijas arriba. El guion avanza a medida que se lee: desplaza la caja o toca una." escena="libre">
+  <div class="ob-tarjeta" tabindex="0" role="region" aria-label="Ajustes de la empresa" style="height: 300px; overflow: hidden auto; background-color: var(--sup-1)">
+    <nav class="ob-subnav" aria-label="Secciones" data-ob-secciones>
+      <a class="ob-subnav__enlace" href="#sc-empresa">Empresa</a>
+      <a class="ob-subnav__enlace" href="#sc-facturas">Facturas</a>
+      <a class="ob-subnav__enlace" href="#sc-avisos">Avisos</a>
+      <a class="ob-subnav__enlace" href="#sc-equipo">Equipo</a>
+    </nav>
+    <section class="ob-tarjeta__cuerpo" id="sc-empresa"><h4 class="ob-t-titulo-tarjeta">Empresa</h4>
+      <dl class="ob-descripcion ob-descripcion--filas"><div class="ob-descripcion__par"><dt>Nombre</dt><dd>Subproceso</dd></div><div class="ob-descripcion__par"><dt>Ciudad</dt><dd>Bogotá</dd></div><div class="ob-descripcion__par"><dt>Moneda</dt><dd>Dólar</dd></div></dl></section>
+    <section class="ob-tarjeta__cuerpo" id="sc-facturas"><h4 class="ob-t-titulo-tarjeta">Facturas</h4>
+      <dl class="ob-descripcion ob-descripcion--filas"><div class="ob-descripcion__par"><dt>Numeración</dt><dd data-codigo>FV-2232</dd></div><div class="ob-descripcion__par"><dt>Plazo</dt><dd>30 días</dd></div><div class="ob-descripcion__par"><dt>Copia a</dt><dd>Finanzas</dd></div></dl></section>
+    <section class="ob-tarjeta__cuerpo" id="sc-avisos"><h4 class="ob-t-titulo-tarjeta">Avisos</h4>
+      <dl class="ob-descripcion ob-descripcion--filas"><div class="ob-descripcion__par"><dt>Pedido nuevo</dt><dd>Al momento</dd></div><div class="ob-descripcion__par"><dt>Pago recibido</dt><dd>Al momento</dd></div><div class="ob-descripcion__par"><dt>Resumen</dt><dd>Lunes a las 7</dd></div></dl></section>
+    <section class="ob-tarjeta__cuerpo" id="sc-equipo" style="min-height: 200px"><h4 class="ob-t-titulo-tarjeta">Equipo</h4>
+      <dl class="ob-descripcion ob-descripcion--filas"><div class="ob-descripcion__par"><dt>Personas</dt><dd data-cifras>14</dd></div><div class="ob-descripcion__par"><dt>Administran</dt><dd>Ana Navarro y Bruno Salas</dd></div></dl></section>
+  </div>
+</muestra>
+<muestra titulo="Pasos" texto="Para algo que se hace una vez y en orden. El guion marca el paso donde estás y el surco se llena al terminarlo." escena="tarjeta col">
+  <ol class="ob-pasos" id="importar" aria-label="Importar pedidos" data-cat-pasos>
+    <li class="ob-paso" data-estado="completado"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Archivo</span><span class="ob-paso__descripcion">pedidos.xlsx</span></span></li>
+    <li class="ob-paso" data-estado="actual" aria-current="step"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Columnas</span><span class="ob-paso__descripcion">12 de 14</span></span></li>
+    <li class="ob-paso" data-estado="pendiente"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Confirmar</span><span class="ob-paso__descripcion">Revisión final</span></span></li>
+  </ol>
+  <guion>
+function irAlPaso(n) {
+  document.querySelectorAll("#importar .ob-paso").forEach((paso, i) => {
+    paso.dataset.estado = i < n ? "completado" : i === n ? "actual" : "pendiente";
+    paso.ariaCurrent = i === n ? "step" : null;
+  });
+}
+  </guion>
+</muestra>
+<muestra titulo="Pestañas" texto="El guion se estira de una a otra. Si no caben, la fila se desliza." escena="tarjeta col" media>
+  <div class="cat-pestanas">
+  <div class="ob-pestanas" role="tablist" aria-label="Detalle del cliente" data-ob-pestanas>
+    <button type="button" class="ob-pestana" role="tab" aria-selected="true" aria-controls="pt-resumen">Resumen</button>
+    <button type="button" class="ob-pestana" role="tab" aria-selected="false" aria-controls="pt-abiertos">Abiertos<span class="ob-pestana__cuenta">2</span></button>
+    <button type="button" class="ob-pestana" role="tab" aria-selected="false" aria-controls="pt-contactos">Contactos</button>
+    <button type="button" class="ob-pestana" role="tab" aria-selected="false" aria-controls="pt-notas" disabled>Notas</button>
+  </div>
+  <div class="ob-panel-pestana" id="pt-resumen">
+    <dl class="ob-descripcion" style="--columnas: 2"><div class="ob-descripcion__par"><dt>Pedidos desde octubre</dt><dd data-cifras>16</dd></div><div class="ob-descripcion__par"><dt>A tiempo</dt><dd data-cifras>100 %</dd></div><div class="ob-descripcion__par"><dt>Valor</dt><dd data-cifras>USD 307.906</dd></div><div class="ob-descripcion__par"><dt>Por cobrar</dt><dd data-cifras>USD 44.815</dd></div></dl>
+  </div>
+  <div class="ob-panel-pestana" id="pt-abiertos" hidden>
+    <dl class="ob-descripcion" style="--columnas: 1"><div class="ob-descripcion__par"><dt>PE-26014 · 23 dic 2026</dt><dd>Paneles acústicos</dd></div><div class="ob-descripcion__par"><dt>PE-26040 · 30 dic 2026</dt><dd>Alfombra modular</dd></div></dl>
+  </div>
+  <div class="ob-panel-pestana" id="pt-contactos" hidden>
+    <dl class="ob-descripcion" style="--columnas: 2"><div class="ob-descripcion__par"><dt>Compras</dt><dd>Laura Méndez</dd></div><div class="ob-descripcion__par"><dt>Finanzas</dt><dd>Iván Reyes</dd></div></dl>
+  </div>
+  <div class="ob-panel-pestana" id="pt-notas" hidden></div>
+  </div>
+</muestra>
+<muestra titulo="Acordeón" texto="Lo que solo algunos necesitan leer. Con «uno», abrir otro cierra el anterior." escena="tarjeta col" media>
+  <div class="ob-acordeon" data-ob-acordeon="uno">
+    <div class="ob-acordeon__elemento"><h4><button type="button" class="ob-acordeon__disparador" aria-expanded="true" aria-controls="ac-pago">Condiciones de pago</button></h4><div class="ob-acordeon__panel" id="ac-pago" role="region"><div class="ob-acordeon__contenido"><p>30 % al confirmar y el saldo a 60 días de la entrega.</p></div></div></div>
+    <div class="ob-acordeon__elemento"><h4><button type="button" class="ob-acordeon__disparador" aria-expanded="false" aria-controls="ac-plazos">Plazos</button></h4><div class="ob-acordeon__panel" id="ac-plazos" role="region"><div class="ob-acordeon__contenido"><p>De 4 a 6 semanas, según la cantidad.</p></div></div></div>
+    <div class="ob-acordeon__elemento"><h4><button type="button" class="ob-acordeon__disparador" aria-expanded="false" aria-controls="ac-garantia">Garantía</button></h4><div class="ob-acordeon__panel" id="ac-garantia" role="region"><div class="ob-acordeon__contenido"><p>Dos años por defectos de fabricación.</p></div></div></div>
+  </div>
+</muestra>
+<muestra titulo="Pasos en columna" texto="Al lado de un formulario largo, o cuando cada paso lleva su explicación." escena="tarjeta col" media>
+  <ol class="ob-pasos ob-pasos--vertical" aria-label="Abrir una bodega">
+    <li class="ob-paso" data-estado="completado"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Dirección</span><span class="ob-paso__descripcion">Zona franca, bodega 14</span></span></li>
+    <li class="ob-paso" data-estado="completado"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Horario</span><span class="ob-paso__descripcion">Lunes a sábado, de 6 a 18</span></span></li>
+    <li class="ob-paso" data-estado="actual" aria-current="step"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Quién la maneja</span><span class="ob-paso__descripcion">Al menos dos personas</span></span></li>
+    <li class="ob-paso" data-estado="pendiente"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Existencias</span><span class="ob-paso__descripcion">Se cuentan una vez, al abrir</span></span></li>
+  </ol>
+</muestra>
+<muestra titulo="Línea de tiempo" texto="Lo que hizo el sistema solo se pliega en una línea. Lo que hizo una persona se cuenta." escena="tarjeta col" media>
+  <ol class="ob-linea-tiempo">
+    <li class="ob-hito"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Ana Navarro creó el pedido</p><p class="ob-hito__meta">2 nov 2026, 8:12</p></div></li>
+    <li class="ob-hito ob-hito--plegado"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__meta">6 cambios automáticos</p></div></li>
+    <li class="ob-hito" data-tono="verde"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Llegaron 120 de 412 unidades</p><p class="ob-hito__meta">21 dic 2026, 16:05</p></div></li>
+    <li class="ob-hito" data-tono="vivo" data-vivo><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">El resto va en camino a Bogotá</p><p class="ob-hito__meta">Llega mañana temprano</p></div></li>
+    <li class="ob-hito" data-previsto><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Entrega y firma</p><p class="ob-hito__meta">23 dic 2026</p></div></li>
+  </ol>
+</muestra>
+<muestra titulo="Miga" texto="De dónde se viene. Lo de la izquierda siempre lleva a una página." escena="tarjeta" media>
+  <nav class="ob-miga" aria-label="Ubicación"><ol>
+    <li><a class="ob-miga__enlace" href="#pantalla-panel">Ventas</a></li>
+    <li class="ob-miga__sep" aria-hidden="true">{i:chevron-derecha:14}</li>
+    <li><a class="ob-miga__enlace" href="#pantalla-pedidos">Pedidos</a></li>
+    <li class="ob-miga__sep" aria-hidden="true">{i:chevron-derecha:14}</li>
+    <li><span class="ob-miga__actual" aria-current="page">PE-26014</span></li>
+  </ol></nav>
+</muestra>
+<muestra titulo="Paginación" texto="Con cuántos hay en total. El cursor marca la página." escena="tarjeta" media>
+  <div class="ob-tabla__pie cat-pie" data-cat-paginas>
+    <span class="ob-tabla__conteo"></span>
+    <div class="ob-tabla__pie-derecha"><nav class="ob-paginacion" id="paginas" aria-label="Páginas"></nav></div>
+  </div>
+  <guion>
+const conteo = document.querySelector(".ob-tabla__conteo");
+const mostrar = (p) => (conteo.innerHTML = `<b>${p * 12 + 1}–${p * 12 + 12}</b> de 144 pedidos`);
+Obsidiana.paginacion("#paginas", { pagina: 3, total: 12, alCambiar: mostrar }); // se cuentan desde 0: esta es la 4
+mostrar(3);
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | De dos a seis pestañas, con nombres de una o dos palabras
+Sí | Guardar la dirección: al recargar se vuelve al mismo sitio
+No | Pestañas para pasos que van en orden
+No | Esconder en un acordeón lo que casi todos necesitan leer
+</uso>
+<teclas>
+Ctrl+K | abre la paleta desde cualquier sitio
+Ctrl+B | pliega la barra lateral
+← | pestaña anterior
+→ | pestaña siguiente
+</teclas>
+</div>

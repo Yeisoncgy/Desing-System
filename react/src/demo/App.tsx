@@ -1,41 +1,47 @@
-import { lazy, type ReactNode, Suspense, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import {
   Armazon,
-  aviso,
-  Boton,
+  Campana,
   type ElementoPaleta,
+  ESTADOS,
   type FuentePaleta,
   type GrupoNavegacion,
-  IconoActualizar,
-  IconoChevronAbajo,
+  IconoCamion,
   IconoClientes,
-  IconoCaja,
-  IconoEquipo,
-  IconoAyuda,
+  IconoComentario,
+  IconoDocumento,
+  IconoInventario,
   IconoNuevo,
   IconoPanel,
-  IconoGraficaBarras,
   IconoSistema,
-  Menu,
-  MenuContenido,
-  MenuDisparador,
-  MenuElemento,
-  MenuEtiqueta,
-  MenuSeparador,
+  plural,
 } from '../obsidiana';
-import { CLIENTES, esAbierto, ETIQUETA_ESTADO, PEDIDOS } from './datos';
-import { MarcaPromigas, SimboloPromigas } from './Marca';
-import { NoEncontrada, Provisional } from './paginas/Otras';
-import { Panel } from './paginas/Panel';
-import { Pedidos } from './paginas/Pedidos';
+import { aparte } from './aparte';
+import { usePedidos } from './compartido';
+import { CLIENTES, type Pedido, porUrgencia } from './datos';
+import { useDespachos } from './despachos';
+import { MarcaCompleta, Simbolo } from './Marca';
 import { hrefDe, navegar, useRuta } from './ruta';
-// La página Sistema es grande y solo se visita a ratos: su código se carga al abrirla.
-const Sistema = lazy(() =>
-  import('./paginas/sistema/Sistema').then((m) => ({ default: m.Sistema })),
-);
 
 /*
- * Aplicación de muestra: el armazón completo con su configuración. Todo lo específico de una
+ * Cada pantalla es un archivo aparte: al abrir baja solo la que se va a ver, y las demás llegan cuando
+ * el equipo queda libre. Quien entra al Panel no espera por la tabla ni por el asistente.
+ */
+const Panel = aparte(() => import('./paginas/Panel').then((m) => m.Panel));
+const Pedidos = aparte(() => import('./paginas/Pedidos').then((m) => m.Pedidos));
+const Despachos = aparte(() => import('./paginas/Despachos').then((m) => m.Despachos));
+const Asistente = aparte(() => import('./paginas/Asistente').then((m) => m.Asistente));
+const Piezas = aparte(() => import('./paginas/Piezas').then((m) => m.Piezas));
+const NoEncontrada = aparte(() => import('./paginas/Otras').then((m) => m.NoEncontrada));
+// Safari no trae requestIdleCallback
+const enReposo = window.requestIdleCallback ?? ((hacer: () => void) => setTimeout(hacer, 900));
+enReposo(() => {
+  // Si alguna no baja ahora, se pide otra vez al abrirla
+  for (const pantalla of [Panel, Pedidos, Despachos, Asistente, Piezas]) pantalla.traer().catch(() => {});
+});
+
+/*
+ * Herramienta de muestra: el armazón completo con su configuración. Todo lo propio de una
  * herramienta (marca, navegación, contadores, pie, comandos y datos de la paleta) vive aquí, en
  * props: el kit no sabe nada de pedidos ni de clientes.
  */
@@ -45,186 +51,94 @@ const NAVEGACION: readonly GrupoNavegacion[] = [
     nombre: 'Operación',
     destinos: [
       { ruta: '/', nombre: 'Panel', icono: IconoPanel, claves: 'inicio resumen' },
-      { ruta: '/pedidos', nombre: 'Pedidos', icono: IconoCaja, claves: 'ventas órdenes' },
-      { ruta: '/clientes', nombre: 'Clientes', icono: IconoClientes, claves: 'cuentas' },
+      { ruta: '/pedidos', nombre: 'Pedidos', icono: IconoInventario, claves: 'ventas órdenes tabla' },
+      { ruta: '/despachos', nombre: 'Despachos', icono: IconoCamion, claves: 'tablero cronograma' },
+      { ruta: '/asistente', nombre: 'Asistente', icono: IconoComentario, claves: 'ia preguntar' },
     ],
-  },
-  {
-    nombre: 'Análisis',
-    destinos: [{ ruta: '/informes', nombre: 'Informes', icono: IconoGraficaBarras, claves: 'ventas' }],
   },
   {
     nombre: 'Kit',
-    destinos: [
-      {
-        ruta: '/sistema',
-        nombre: 'Sistema',
-        icono: IconoSistema,
-        claves: 'tokens componentes iconos diseño obsidiana',
-      },
-    ],
+    destinos: [{ ruta: '/piezas', nombre: 'Piezas', icono: IconoSistema, claves: 'componentes obsidiana' }],
   },
 ];
 
-const MARCA = {
-  nombre: 'Promigas',
-  completa: <MarcaPromigas />,
-  simbolo: <SimboloPromigas />,
-};
-
-const CONTADORES = {
-  '/pedidos': {
-    n: PEDIDOS.filter(esAbierto).length,
-    descripcion: 'pedidos abiertos',
-    descripcionUno: 'pedido abierto',
-  },
-  '/clientes': { n: CLIENTES.length, descripcion: 'clientes', descripcionUno: 'cliente' },
-};
+const MARCA = { nombre: 'Subproceso', completa: <MarcaCompleta />, simbolo: <Simbolo /> };
 
 const COMANDOS: readonly ElementoPaleta[] = [
-  {
-    id: 'nuevo-pedido',
-    titulo: 'Nuevo pedido',
-    claves: 'crear alta',
-    icono: IconoNuevo,
-    ir: '/pedidos?nuevo=1',
-  },
+  { id: 'nuevo', titulo: 'Nuevo pedido', claves: 'crear', icono: IconoNuevo, ir: '/pedidos?nuevo=1' },
 ];
 
-/** Datos buscables en la paleta: pedidos y clientes, construidos una vez. */
-const FUENTES: readonly FuentePaleta[] = [
-  {
-    id: 'pedidos',
-    grupo: 'Pedidos',
-    elementos: PEDIDOS.map((p) => ({
-      id: p.id,
-      titulo: p.numero,
-      subtitulo: `${p.cliente} · ${ETIQUETA_ESTADO(p.estado)}`,
-      claves: [p.cliente, p.guia, p.destino].filter(Boolean).join(' '),
-      icono: IconoCaja,
-      ir: `/pedidos?pedido=${p.id}`,
-    })),
-    verTodos: (q) => `/pedidos?q=${encodeURIComponent(q)}`,
-  },
-  {
-    id: 'clientes',
-    grupo: 'Clientes',
-    elementos: CLIENTES.map((c) => ({
-      id: c,
-      titulo: c,
-      subtitulo: `${PEDIDOS.filter((p) => p.cliente === c).length} pedidos`,
-      icono: IconoClientes,
-      ir: `/pedidos?q=${encodeURIComponent(c)}`,
-    })),
-  },
-];
+/** Lo que se puede encontrar en la paleta, además de las páginas. Sale de los pedidos como estén ahora. */
+function fuentesDe(pedidos: readonly Pedido[]): readonly FuentePaleta[] {
+  const enPaleta = [...pedidos].sort(porUrgencia).map((p) => ({
+    id: p.id,
+    titulo: `${p.id} · ${p.cliente}`,
+    subtitulo: `${ESTADOS[p.estado]} · ${p.producto}`,
+    claves: p.ciudad,
+    icono: IconoDocumento,
+    ir: `/pedidos?pedido=${p.id}`,
+  }));
+  return [
+    { id: 'atender', grupo: 'Por atender', sinEscribir: true, elementos: enPaleta.slice(0, 5) },
+    {
+      id: 'pedidos',
+      grupo: 'Pedidos',
+      elementos: enPaleta,
+      verTodos: (q) => `/pedidos?q=${encodeURIComponent(q)}`,
+    },
+    {
+      id: 'clientes',
+      grupo: 'Clientes',
+      elementos: CLIENTES.map((c) => ({
+        id: c,
+        titulo: `Pedidos de ${c}`,
+        subtitulo: plural(pedidos.filter((p) => p.cliente === c).length, 'pedido', 'pedidos'),
+        icono: IconoClientes,
+        ir: `/pedidos?q=${encodeURIComponent(c)}`,
+      })),
+    },
+  ];
+}
 
 export function App() {
   const { ruta, parametros } = useRuta();
-  const q = parametros.get('q') ?? '';
-  const pedido = parametros.get('pedido');
-  const nuevo = parametros.get('nuevo') === '1';
-
-  const accionesPie = useMemo(
-    () => [
-      {
-        id: 'restablecer',
-        etiqueta: 'Restablecer demo',
-        icono: IconoActualizar,
-        alSeleccionar: () => {
-          navegar('/');
-          aviso.success('Demo restablecida', { description: 'Se volvió al Panel.' });
-        },
-      },
-    ],
-    [],
-  );
-
-  let vista: ReactNode;
-  if (ruta === '/') vista = <Panel />;
-  else if (ruta === '/pedidos')
-    vista = (
+  const [pedidos] = usePedidos();
+  const abiertos = useDespachos().lista.filter((d) => d.etapa !== 'despachado').length;
+  const fuentes = useMemo(() => fuentesDe(pedidos), [pedidos]);
+  const paginas: Record<string, ReactNode> = {
+    '/': <Panel />,
+    // Con otra dirección (una búsqueda, un pedido) la página empieza de nuevo
+    '/pedidos': (
       <Pedidos
-        key={`${q}|${pedido}|${nuevo}`}
-        busquedaInicial={q}
-        pedidoInicial={pedido}
-        nuevoInicial={nuevo}
+        key={parametros.toString()}
+        busquedaInicial={parametros.get('q')}
+        semanaInicial={parametros.get('semana')}
+        pedidoInicial={parametros.get('pedido')}
+        nuevoInicial={parametros.has('nuevo')}
       />
-    );
-  else if (ruta === '/clientes')
-    vista = (
-      <Provisional
-        titulo="Clientes"
-        descripcion="Fichas de cliente con su historial de pedidos."
-        icono={IconoClientes}
-      />
-    );
-  else if (ruta === '/informes')
-    vista = (
-      <Provisional
-        titulo="Informes"
-        descripcion="Ventas por periodo, categoría y destino."
-        icono={IconoGraficaBarras}
-      />
-    );
-  else if (ruta === '/sistema')
-    vista = (
-      <Suspense fallback={null}>
-        <Sistema />
-      </Suspense>
-    );
-  else vista = <NoEncontrada />;
-
+    ),
+    '/despachos': <Despachos />,
+    '/asistente': <Asistente />,
+    '/piezas': <Piezas />,
+  };
   return (
     <Armazon
       marca={MARCA}
       navegacion={NAVEGACION}
+      accionesSuperior={<Campana />}
       rutaActual={ruta}
       navegar={navegar}
       hrefDe={hrefDe}
-      contadores={CONTADORES}
-      estadoPie={{ icono: IconoEquipo, titulo: 'Datos de ejemplo', detalle: 'Ficticios, en memoria' }}
-      accionesPie={accionesPie}
-      textoBuscador="Buscar pedidos, clientes o ir a…"
+      contadores={{
+        '/pedidos': { n: pedidos.length, descripcion: 'pedidos', descripcionUno: 'pedido' },
+        '/despachos': { n: abiertos, descripcion: 'despachos abiertos', descripcionUno: 'despacho abierto' },
+      }}
+      persona={{ nombre: 'Ana Navarro', detalle: 'Operaciones' }}
+      textoBuscador="Buscar pedido, cliente o pantalla"
       comandos={COMANDOS}
-      fuentesPaleta={FUENTES}
-      accionesSuperior={<MenuAyuda />}
+      fuentesPaleta={fuentes}
     >
-      {vista}
+      {paginas[ruta] ?? <NoEncontrada />}
     </Armazon>
-  );
-}
-
-function MenuAyuda() {
-  return (
-    <Menu modal={false}>
-      <MenuDisparador asChild>
-        <Boton variante="fantasma" className="group gap-1.5 pr-2">
-          <IconoAyuda tamano={16} className="text-texto-3" />
-          Ayuda
-          <IconoChevronAbajo
-            tamano={14}
-            className="text-texto-3 transition-transform duration-(--t-estado) ease-salida group-data-[state=open]:rotate-180"
-          />
-        </Boton>
-      </MenuDisparador>
-      <MenuContenido align="end" className="w-72">
-        <MenuEtiqueta>Atajos de teclado</MenuEtiqueta>
-        <MenuElemento icono={<IconoAyuda tamano={16} />} meta="Ctrl K" onSelect={() => {}}>
-          Paleta de comandos
-        </MenuElemento>
-        <MenuElemento icono={<IconoAyuda tamano={16} />} meta="Ctrl B" onSelect={() => {}}>
-          Plegar la barra lateral
-        </MenuElemento>
-        <MenuSeparador />
-        <MenuElemento
-          icono={<IconoSistema tamano={16} />}
-          descripcion="Tokens, primitivas, componentes y movimiento"
-          onSelect={() => navegar('/sistema')}
-        >
-          Sistema de diseño
-        </MenuElemento>
-      </MenuContenido>
-    </Menu>
   );
 }

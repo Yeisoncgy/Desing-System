@@ -1,245 +1,360 @@
-# Guía de Obsidiana
+# Guía de Obsidiana 2
 
-Qué es el estilo, de qué está hecho y cómo se arma una pantalla. Los valores de esta guía son los de `tokens/tokens.css`; el catálogo `index.html` los muestra en vivo.
+El criterio: qué es el estilo, por qué y cómo se arma una pantalla. Los valores exactos están en `tokens/tokens.css`, el código de cada pieza en `PIEZAS.md`, y todo se ve en `index.html`.
 
-## Idea central
+## Las tres ideas
 
-**La luz es el material.** En los dos temas la interfaz se construye por capas y la luz se usa con avaricia: una línea, un punto, un borde. Lo que brilla es lo que importa (algo en curso, la acción principal, un dato que cambió). Todo lo demás retrocede.
+### 1. Una sola luz
 
-**Tres planos.** Toda pantalla tiene la misma profundidad, en oscuro y en claro:
+Hay una luz, arriba y un poco a la izquierda, y toda la interfaz la obedece.
 
-1. **Marco** (`--marco`): la barra lateral y la barra superior. Es el plano más bajo.
-2. **Hoja de trabajo** (`--lienzo`): el contenido. Se apoya sobre el marco con la esquina superior izquierda redondeada (`--r-hoja`), un borde fino (`--hoja-linea`) y la luz ambiental.
-3. **Tarjetas** (`--sup-1`): se despegan de la hoja con borde de un píxel y sombra en capas (`--sombra-tarjeta`). Los flotantes (`--sup-3`) van por encima con `--sombra-flotante` y las ventanas con `--sombra-ventana`.
-
-Seis rasgos sostienen el estilo:
-
-1. **Profundidad real.** Los tres planos de arriba, más el relieve de los controles: los botones sobresalen (`--sombra-control`, `--boton-brillo` en los rellenos) y los campos se hunden (`--sombra-campo`).
-2. **Tipografía con aire.** El interletraje se ajusta por tamaño y las cifras grandes se componen con cuidado: peso medio, unidades pequeñas y atenuadas, alineación por línea base.
-3. **Bordes vivos.** El elemento con foco, seleccionado o activo recibe un filo de luz en degradado (acento a transparente), nunca un borde plano de color. En tarjetas interactivas, una luz sigue al cursor por el canto.
-4. **Movimiento con intención.** Cada animación responde a una acción y muestra qué cambió.
-5. **Ningún dato cortado.** Las tablas no recortan columnas: desplazamiento horizontal con primera columna fija y sombra de borde.
-6. **Estados completos.** Cada control tiene reposo, hover, foco, activo, deshabilitado y cargando, en ambos temas.
-
-El tema claro no es el oscuro invertido: tiene sus propios planos (marco gris acero, hoja casi blanca, tarjetas blancas), sus sombras y sus colores de estado. La pantalla no puede verse plana en ninguno de los dos.
-
-## Prohibiciones
-
-Una sola infracción invalida la pantalla.
-
-- Tipografías serif, cursivas o itálicas, títulos de estilo editorial, fuentes de fantasía. `font-style: normal` en todo.
-- Emojis, clip-art, ilustraciones de caricatura, degradados llamativos (el único degradado de color permitido es la llama del acento, ver más abajo), neón en exceso, sombras pesadas, bordes gruesos de color, glassmorphism gratuito, manchas decorativas.
-- Motivos decorativos figurativos. Los objetos del dominio se dibujan solo como geometría abstracta mínima.
-- Maquetación de marketing: secciones «hero», lemas, textos de relleno, saludos.
-- Títulos en mayúsculas con interletraje ancho como decoración.
-- Rebotes y sobreimpulsos; animaciones decorativas en bucle. Las únicas excepciones son el pulso mínimo de algo en curso, los esqueletos y el indicador de carga.
-
-## Tokens
-
-Todos como variables CSS en `tokens/tokens.css`. `tokens/tailwind.css` los expone a Tailwind v4 y `tokens/tokens.json` los da en formato Design Tokens. Ningún color, radio, sombra o duración escrito a mano en un componente.
-
-### Tema oscuro (nativo, por defecto)
-
-| Token | Valor | Uso |
+| Qué es | Cómo se ve | Tokens |
 |---|---|---|
-| `--marco` | `#040507` | Marco: barra lateral y barra superior |
-| `--lienzo` | `#07080c` | Hoja de trabajo (fondo del contenido) |
-| `--lienzo-luz` | `radial-gradient( 1180px 500px at 50% -150px, rgba(86, 148, 255, 0.13), rgba(76, 141, 255, 0.035) 46%, transparent 72% )` | Luz ambiental superior de la hoja, fija |
-| `--sup-1` | `#0c0e13` | Tarjetas y paneles |
-| `--sup-2` | `#11141b` | Elementos dentro de una tarjeta |
-| `--sup-3` | `#171b24` | Menús, ventanas, elementos flotantes |
-| `--campo` | `#090b0f` | Fondo de campos de formulario |
-| `--tabla-cabecera` | `#0f1117` | Cabecera de tabla |
-| `--linea` | `rgba(255, 255, 255, 0.065)` | Bordes y divisores |
-| `--linea-fuerte` | `rgba(255, 255, 255, 0.12)` | Bordes de campos y de flotantes |
-| `--hoja-linea` | `rgba(255, 255, 255, 0.075)` | Borde de la hoja contra el marco |
-| `--realce` | `rgba(255, 255, 255, 0.06)` | Realce interior del canto superior |
-| `--texto-1` | `#f0f2f6` | Texto principal |
-| `--texto-2` | `#a6aebd` | Texto secundario |
-| `--texto-3` | `#7f8799` | Texto terciario, etiquetas de columna (AA medido) |
-| `--texto-4` | `#4d5463` | Separadores y adornos; nunca texto que haya que leer |
-| `--acento` | `#4c8dff` | Acción principal, selección, enlaces |
-| `--acento-relleno` | `#2f6be6` | Fondo del botón principal (texto blanco AA) |
-| `--acento-texto` | `#6aa1ff` | Enlaces y texto de acento |
-| `--acento-suave` | `rgba(76, 141, 255, 0.16)` | Anillo de foco de campos, fondos de selección |
-| `--tira-activa` | `rgba(76, 141, 255, 0.09)` | Cifra seleccionada en la tira |
-| `--vivo` | `#35d6c0` | Solo «en curso» |
-| `--ambar` | `#f2b34b` | Pendiente, por vencer |
-| `--rojo` | `#ff6b6b` | Vencido, error, destructivo |
-| `--verde` | `#4ade80` | Entregado, aprobado, correcto |
-| `--gris-estado` | `#7b8494` | Anulado, sin dato |
-| `--lateral` | `#040507` | Barra lateral |
-| `--lateral-activo` | `rgba(76, 141, 255, 0.1)` | Elemento activo de la barra lateral |
+| Sobresale: botones, tarjetas, menús | El canto de arriba brilla | `--canto`, `--canto-tecla`, `--canto-flotante` |
+| Se hunde: campos, carriles, tira | El labio de abajo brilla | `--canto-hundido`, `--sombra-hundido` |
+| Una bandeja o un escenario grande | El mismo labio, más callado | `--canto-bandeja` |
+| Está cerca del cursor | El canto que mira a la luz se enciende; en lo hundido, la pared de enfrente | `--luz-canto`, `--luz-radio` |
 
-### Tema claro
+El relieve informa: lo que sobresale se pulsa, lo que se hunde se llena. Una pieza nueva elige uno de los dos y usa sus tokens; nunca un borde gris parejo. Al pulsar una tecla, la luz pasa a su labio de abajo: se hundió.
 
-Tres planos fríos: marco gris acero, hoja de trabajo casi blanca y tarjetas blancas. La barra lateral es **clara** y comparte plano con la barra superior; el elemento activo es una ficha blanca con sombra (`--sombra-lateral-activo`).
+La luz del cursor es una lámpara que viaja con él y dibuja encima los cantos de lo que tiene cerca. Las piezas no se tocan, así que cuesta lo mismo con diez tarjetas que con doscientas. No hay que hacer nada para que una pieza la reciba.
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--marco` | `#e9ebf0` | Marco: barra lateral y barra superior |
-| `--lienzo` | `#f5f6f9` | Hoja de trabajo (fondo del contenido) |
-| `--lienzo-luz` | `radial-gradient( 1180px 440px at 50% -150px, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.4) 46%, transparent 72% )` | Luz ambiental superior de la hoja, fija |
-| `--sup-1` | `#ffffff` | Tarjetas y paneles |
-| `--sup-2` | `#f6f7f9` | Elementos dentro de una tarjeta |
-| `--sup-3` | `#ffffff` | Menús, ventanas, elementos flotantes |
-| `--campo` | `#ffffff` | Fondo de campos de formulario |
-| `--tabla-cabecera` | `#f8f9fb` | Cabecera de tabla |
-| `--linea` | `rgba(15, 23, 40, 0.09)` | Bordes y divisores |
-| `--linea-fuerte` | `rgba(15, 23, 40, 0.17)` | Bordes de campos y de flotantes |
-| `--hoja-linea` | `rgba(15, 23, 40, 0.1)` | Borde de la hoja contra el marco |
-| `--realce` | `rgba(255, 255, 255, 0.9)` | Realce interior del canto superior |
-| `--texto-1` | `#0c0f16` | Texto principal |
-| `--texto-2` | `#414858` | Texto secundario |
-| `--texto-3` | `#5d6474` | Texto terciario, etiquetas de columna (AA medido) |
-| `--texto-4` | `#9aa1ad` | Separadores y adornos; nunca texto que haya que leer |
-| `--acento` | `#2563eb` | Acción principal, selección, enlaces |
-| `--acento-relleno` | `#2460e8` | Fondo del botón principal (texto blanco AA) |
-| `--acento-texto` | `#1b4fd0` | Enlaces y texto de acento |
-| `--acento-suave` | `rgba(37, 99, 235, 0.14)` | Anillo de foco de campos, fondos de selección |
-| `--tira-activa` | `#f1f5fe` | Cifra seleccionada en la tira |
-| `--vivo` | `#0d9488` | Solo «en curso» |
-| `--ambar` | `#c27a12` | Pendiente, por vencer |
-| `--rojo` | `#d92d2d` | Vencido, error, destructivo |
-| `--verde` | `#16924f` | Entregado, aprobado, correcto |
-| `--gris-estado` | `#6b7384` | Anulado, sin dato |
-| `--lateral` | `#e9ebf0` | Barra lateral |
-| `--lateral-activo` | `#ffffff` | Elemento activo de la barra lateral |
+Tres planos en toda pantalla: el **marco** (`--marco`), con la barra lateral y la superior; la **hoja** (`--lienzo`), una losa suelta donde se trabaja; y las **tarjetas** (`--sup-1`) sobre ella. Encima solo flota lo que se abre: menús (`--sup-3`) y ventanas (`--sup-ventana`).
 
-La barra lateral lee siempre de los tokens `--lateral-*` (texto `--lateral-texto-1` / `-2` / `-3`, línea, lavado, activo, acento, contador, foco), de modo que su tono se ajusta sin tocar componentes. En el tema oscuro esos tokens apuntan a los valores generales.
+El tema claro no es el oscuro al revés. Es acero claro con tarjetas blancas, frío, nunca crema, y ahí manda la sombra.
 
-**Barra lateral oscura en tema claro (opcional).** Con `data-lateral="oscura"` en `<html>` la barra vuelve a ser oscura (fondo `#0d1017`, texto `#eef0f4` / `#a0a8b7` / `#808898`), como en IBC CORE 2.0. La barra superior y la hoja no cambian.
+### 2. El cursor
 
-Los colores de estado tienen tres piezas: el color pleno (`--verde`) para glifos, el texto con contraste AA (`--verde-texto`) y, derivados, el fondo teñido (`--fondo-verde`, al `--tinte-estado`) y el contorno (`--contorno-verde`, al `--tinte-borde-estado`). Las gráficas usan su propia paleta (`--grafica-1` … `--grafica-5`, `--grafica-barra`, `--grafica-barra-tenue`, `--grafica-rejilla`).
+El guion bajo del logo es la única señal del sistema. Marca:
 
-**Fuente única.** Los valores se editan solo en `tokens/tokens.css` (y el puente de Tailwind en `tokens/tailwind.css`). `node tokens/generar.mjs` regenera `tokens/tokens.json` y `react/src/estilos/tokens.css`; esos dos no se editan a mano.
+- dónde estás: la sección abierta, la página actual, el día de hoy;
+- qué está vivo: algo en curso, un proceso, el asistente escribiendo.
 
-### Superficies
+Solo parpadea lo que está pasando en ese momento (`data-vivo`). En reposo está quieto.
 
-Receta de una tarjeta: fondo `--sup-1` con `--sup-degradado` encima (en oscuro, un brillo que cae desde arriba; en claro, ninguno); borde `1px solid var(--linea)`; `box-shadow: var(--sombra-tarjeta)` (en oscuro, realce interior más sombra corta; en claro, tres capas suaves de sombra fría); radio 14.
+### 3. Todo nace de algo
 
-Flotantes (menús, popovers, paleta): `--sup-3`, borde `--linea-fuerte` y `--sombra-flotante`. Ventanas, diálogos y cajón: lo mismo con `--sombra-ventana`, más profunda. Un único desenfoque de fondo (6 px) detrás de las ventanas modales; en ningún otro sitio.
+Nada aparece de la nada. La ventana crece desde el botón y vuelve a él. El menú sale del punto donde se hizo clic. Un trabajo largo se desprende del botón y viaja abajo, donde sigue mientras se hace otra cosa. Al aplicar algo a muchas filas, el cambio sale de la fila tocada y recorre las demás.
 
-Controles: los botones sobresalen (`--sombra-control`; los rellenos llevan `--boton-brillo` y `--sombra-boton-acento`) y los campos se hunden (`--sombra-campo`). Los controles segmentados, las pestañas en píldora y el conmutador de tema comparten carril (`--carril`) e indicador (`--carril-indicador`, `--sombra-carril-indicador`).
+Lo mismo visto de otra forma no se cambia por otra cosa: se convierte. La ficha del tablero se vuelve su barra del cronograma, la barra de una gráfica se vuelve el filtro que abre, la ventana de «Nuevo pedido» se vuelve la fila creada.
 
-Filo de luz (foco de tarjeta, fila seleccionada, elemento activo): pseudo-elemento con `linear-gradient(135deg, var(--acento), transparent 60%)` recortado al borde con `mask-composite`, grosor 1 px. En tarjetas interactivas, además, un degradado radial de `--luz-cursor` sigue al cursor por el canto (solo con ratón y sin movimiento reducido).
+De ahí sale también **reflejo y materia**: lo que propone el asistente se ve hundido, como un reflejo, y solo sube al aprobarlo. Nada propuesto parece confirmado.
 
-Grano: `--grano` es un ruido fino de alfa muy baja que va como fondo de la hoja en el tema oscuro, para que la luz ambiental no haga bandas. En claro no hay grano.
+## Lo que nunca se hace
 
-### Tipografía
+- Letras serif, cursivas o mayúsculas de adorno.
+- Emojis, brillos de color, vidrio. El único desenfoque es el de lo que queda detrás de una ventana.
+- Rebotes y movimiento en bucle. Se mueve lo que está en curso o cargando.
+- Lemas, saludos y texto de relleno. Esto es para trabajar.
+- Un color, una medida o un tiempo escritos a mano.
+- Tarjetas dentro de tarjetas, y una caja por cada dato.
 
-- **Inter variable** (Fontsource) para todo el texto, con `font-feature-settings: "cv11", "ss03", "tnum"` en cifras y tablas, y eje óptico activado.
-- **Geist Mono** para identificadores y códigos.
-- Sin mayúsculas decorativas. Solo oraciones con mayúscula inicial.
+`node herramientas/revisar.mjs <carpeta>` encuentra la mayoría. Una excepción se deja escrita con su motivo: `/* obsidiana-permitir: motivo */`.
 
-| Rol | Tamaño / interlínea | Peso | Interletraje |
-|---|---|---|---|
-| Título de página | 24 / 32 | 640 | -0.024em |
-| Título de ventana | 17 / 24 | 620 | -0.014em |
-| Título de tarjeta | 14 / 20 | 600 | -0.008em |
-| Cifra principal | 36 / 40 | 560 | -0.034em |
-| Cifra secundaria | 20 / 26 | 600 | -0.022em |
-| Texto | 13 / 20 | 400 | 0 |
-| Texto destacado | 13 / 20 | 500 | 0 |
-| Etiqueta | 12 / 16 | 500 | 0.002em |
-| Etiqueta de columna | 11.5 / 16 | 500 | 0.01em, color `--texto-3` |
-| Código | 12.5 / 18 (mono) | 450 | 0 |
+## Color
 
-Los valores exactos viven en los tokens `--txt-*`; el catálogo los muestra en vivo.
+**Una marca es un color.** `--marca` da el tono; cada tema trae sus luminosidades fijas (`--lum-*`) y de ahí salen el acento, los botones, la luz, el foco y la selección. Como la luminosidad no cambia, el texto se lee con cualquier marca: `tokens/generar.mjs` lo mide en 360 tonos, seis intensidades y los dos temas, y falla si alguno baja de 4,5 a 1.
 
-Las unidades y monedas junto a una cifra grande ("USD", "t") van a 13 px en `--texto-3`, alineadas a la línea base de la cifra, nunca del mismo tamaño que ella.
+```css
+[data-marca="cliente"] {
+  --marca: #4884ba;
+  /* opcional: el tinte del negro y de los grises */
+  --neutro-h: 264;
+  --neutro-c: 0.014;
+}
+```
 
-### Forma, espacio y densidad
+`data-marca` y `data-theme` funcionan en `<html>` o en cualquier contenedor. Basta uno: los tonos del acento se calculan en el elemento que lleva `data-marca` o `data-theme`. Un `--marca` suelto en otra parte no cambia el botón. `Obsidiana.tema.barrer(() => …)` cambia la marca de toda la página detrás de la misma luz que cambia el tema. Cada logo vive en `marcas/<cliente>/` y se usa tal como lo entregó el cliente, en su versión para fondo oscuro o claro.
 
-- Radios: 8 (controles), 12 (elementos dentro de tarjeta), 14 (tarjetas), 18 (ventanas).
-- Retícula de 4 px. Separaciones habituales: 4, 8, 12, 16, 24, 32.
-- Altura de controles: 32 px (compacto 28). Fila de tabla: 44 px. Encabezado de tabla: 36 px.
-- Herramienta densa: sin márgenes de marketing. Ancho de trabajo de 1280 a 1920 px, mínimo 1180.
+Una marca casi gris (croma menor de 0,02) da un acento gris. Si el cliente es gris pero quiere que se note algo de color, sube un poco la intensidad: `#858e9b`.
 
-### Movimiento
-
-En React, con Motion (`motion/react`) y las constantes de `obsidiana/lib/movimiento.ts`; en HTML, con `css/movimiento.css` y `js/obsidiana.js`. Las dos versiones usan los mismos tokens.
-
-Principios:
-
-1. Cada animación responde a una acción y dice qué cambió.
-2. Lo que se usa cientos de veces al día (paleta, hover de filas) responde al instante.
-3. Las entradas frenan (`--curva`); las salidas son más rápidas (`--t-salida`, 120 ms) y más pequeñas.
-4. Nada rebota ni se pasa de su sitio. Únicos bucles: el pulso de algo en curso, los esqueletos y el indicador de carga.
-5. Solo `transform`, `opacity`, trazos SVG y, en piezas pequeñas, un desenfoque de hasta 4 px. Nunca propiedades de maquetación ni `transition: all`.
-6. Toda la interfaz queda por debajo de 300 ms.
-
-| Uso | Especificación |
+| Para | Token |
 |---|---|
-| Cambio de vista | La saliente se funde en 70 ms; la entrante sube 8 px con fundido en 150 ms (`--t-vista` 220 ms en total) |
-| Indicadores que se deslizan (navegación, pestañas, segmentado, tira) | `--curva-resorte`, 320 ms, sin rebote |
-| Ventana y diálogo | Escala 0.98 a 1 con fundido, 260 ms; salen a 0.99 en 120 ms; el fondo se oscurece y desenfoca 6 px |
-| Menús y popovers | Escala 0.97 a 1 desde su disparador, 160 ms; salen en 120 ms |
-| Entrada de listas | Escalonado de 24 ms por elemento, máximo 8, solo la primera vez |
-| Cifras | Rodillo de dígitos, 600 ms al entrar y al cambiar |
-| Trazos y rutas | De 0 a 1 en 700–900 ms con una luz que viaja una vez |
-| Hover | 120 ms |
-| Pulsar | Escala 0.97, 100 ms |
-| Foco | El anillo se posa en 160 ms (`--t-foco`) |
-| Guardar | El botón pasa de reposo a progreso a confirmado sin cambiar de tamaño |
-| Cambio de tema | Fundido cruzado de 260 ms |
+| Texto principal, secundario, tenue | `--texto-1`, `--texto-2`, `--texto-3` |
+| Adornos que no se leen | `--texto-4` |
+| Enlace o texto con acento | `--acento-texto` |
+| Relleno con texto blanco encima | `--acento-relleno` |
+| Divisor, borde de flotante | `--linea`, `--linea-fuerte` |
+| Pasar el cursor | `--lavado`, `--lavado-2` |
 
-Movimiento reducido (`prefers-reduced-motion` o `data-movimiento="reducido"` en `<html>`; en React, `MotionConfig reducedMotion="user"`): se conservan fundidos breves y se quitan desplazamientos, escalas, desenfoques, rodillos y bucles.
+**Estados.** Son tres minerales con la misma luz, `--ambar` (pendiente), `--verde` (hecho) y `--rojo` (vencido o peligroso); lo que va andando lleva el color de la marca (`--acento`) y lo anulado, `--gris-estado`. Cada uno trae `-texto`, `--fondo-*` y `--contorno-*`. `--vivo`, turquesa, no es de ningún estado: es un tono más para insignias, avisos y avances. El estado se distingue por su forma antes que por su color:
 
-## Acento de dos tonos y marcas de cliente
+| Estado | Forma |
+|---|---|
+| `pendiente` | Anillo |
+| `en-proceso` | Medio círculo |
+| `en-curso` | El cursor |
+| `completado` | Círculo con visto |
+| `vencido` | Rombo |
+| `anulado` | Anillo tachado |
 
-**La llama.** El acento tiene dos tonos: el principal (`--acento`, azul) y un segundo tono de luz (`--acento-2`, cian). Juntos forman un degradado corto que se usa solo donde algo está activo o es la acción principal: el botón primario (`--boton-primario-fondo`), la barra del elemento activo y de la fila seleccionada (`--filo-llama`), el subrayado de la pestaña activa (`--filo-llama-h`) y el filo de luz (`--filo-luz`). `--acento-2` es solo luz: nunca lleva texto encima ni se usa como color de texto.
+En una tabla el estado va sin caja: cincuenta cajas de color son ruido.
 
-**Tinta azul marino.** En el tema claro, líneas, lavados y sombras se tiñen de azul marino (`rgba(8, 27, 71, …)`) en lugar de gris neutro, y el texto principal es `#0b1330`. Es lo que evita el aspecto genérico de gris sobre blanco.
+## Letra
 
-**Una marca por cliente.** El sistema es el mismo para todos los clientes; lo que cambia es la marca: el acento, su segundo tono y la luz ambiental (unas veinte variables). Se activa con `data-marca="nombre"` en `<html>`. Sin ese atributo se ve la marca neutra de Obsidiana (azul y cian).
+**Asap Sharp**, una sola familia variable. El ancho hace el trabajo de una segunda letra: el texto va al 100 %, los títulos al 88 %, y las cifras y la portada al 82 %. **JetBrains Mono** solo para códigos y referencias.
 
-- Las marcas viven en `tokens/tokens.css`, sección «Marcas (clientes)». Hoy existe `promigas` (azul marino `#00205C`, azul `#0b4cc2`, cian `#00B2E3` y una luz verde que recoge su logo).
-- Para un cliente nuevo: copia los dos bloques de una marca (tema oscuro y tema claro), cambia el nombre y los valores, y ejecuta `node tokens/generar.mjs`.
-- Reglas de una marca: texto blanco sobre `--acento-relleno` y `--acento-relleno-2` con contraste de 4.5 o más; `--acento-texto` con 4.5 o más sobre tarjeta; el bloque del tema claro redefine todo lo que define el del oscuro. Superficies, texto, colores de estado, medidas y movimiento no se tocan.
-- Los logos van en `marcas/<cliente>/`. El de Promigas está en SVG en cinco piezas: `promigas-logo` (apilado), `promigas-horizontal` (para barras y cabeceras), `promigas-simbolo` (solo las ondas), `promigas-letras`, y las variantes `-fondo-oscuro` con las letras claras. Las letras son vectoriales; las ondas conservan su sombreado original con contorno vectorial (nítidas hasta unos 1000 px de ancho).
+- Las clases `ob-t-*` traen cada papel completo. No se combinan tamaño y peso a mano.
+- Todos los pesos miden lo mismo: pasar una palabra de 430 a 640 no corre lo de al lado. Lo elegido se marca con peso, sin reservarle sitio.
+- Las cifras de una columna van alineadas a la derecha, con la unidad en el título. Las grandes llevan la unidad pequeña al lado.
+- Un número en columna lleva `font-feature-settings: var(--rasgos-cifras)`; uno suelto, `ob-t-cifra`; uno dentro de un código, `ob-codigo`.
+- Los negativos usan «−», no un guion. Un dato que falta es «—».
+- Los números van en `es-CO`: punto para los miles, coma para los decimales.
 
-## Armazón
+## Medidas
 
-- **Marco y hoja.** La barra lateral y la barra superior forman el marco (`--marco`); el contenido es la hoja (`--lienzo`), con la esquina superior izquierda redondeada y un borde fino. No hay línea entre la barra lateral y la barra superior.
-- **Barra lateral** de 232 px, plegable a 64 px con solo iconos y pistas. No es un plano liso: lleva una luz que cae desde la esquina de la marca y se apaga hacia abajo (`--lateral-luz`), y el estado del pie va en una ficha propia (`--lateral-tarjeta`, `--sombra-lateral-tarjeta`). Arriba, la marca. Grupos con etiqueta pequeña. El elemento activo lleva `--lateral-activo` (acento atenuado en oscuro, ficha blanca con sombra en claro), texto principal y una barra luminosa de 2 px a la izquierda; el indicador se desliza entre elementos. Los contadores son píldoras discretas a la derecha y siguen visibles como cifra pequeña con la barra plegada. El pie es para el estado y las acciones del sistema.
-- **Barra superior** de 56 px: miga de pan a la izquierda, buscador que abre la paleta de comandos con el atajo Ctrl K visible, acciones globales y conmutador de tema.
-- **Paleta de comandos** grande y centrada, con resultados agrupados, navegación por teclado y búsqueda sobre los datos en memoria. Sin término muestra navegación y acciones; con término, los datos van primero.
+- Espacio de 4 en 4: `--esp-1` (4) a `--esp-20` (80).
+- Esquinas que encajan: el radio de adentro es el de afuera menos el espacio que las separa (12 − 4 = 8). Controles 7, dentro de tarjeta 8, tarjetas 12, hoja y ventanas 16.
+- Controles de 34 px, 28 los pequeños y 40 los grandes. Filas de 46.
+- Tres densidades con `data-densidad`: compacta para trabajar todo el día, normal, y amplia para mostrar en una reunión.
+- En pantallas táctiles crece solo: controles de 40 y filas de 50.
 
-## Componentes clave
+## Movimiento
 
-- **Tabla de datos.** Encabezado fijo con fondo propio (`--tabla-cabecera`); etiquetas de columna en `--texto-3`; cifras a la derecha con numerales tabulares; hover de lavado tenue; fila seleccionada con filo de luz a la izquierda; primera columna fija con sombra de borde al desplazar; celdas vacías como «—» en `--texto-3`; pie con paginación y conteo. La flecha de orden aparece solo con orden activo, cursor o foco.
-- **Píldora de estado.** Glifo más etiqueta; cada estado tiene una forma distinta (anillo, medio círculo, rombo, círculo lleno, guion), de modo que se distingue sin depender del color.
-- **Cifra.** Etiqueta, valor con unidad, línea de contexto y, si aporta, una micrográfica. La moneda va delante y la unidad detrás, pequeñas y atenuadas. Las cifras de dinero se escriben completas con separadores.
-- **Ventana de detalle.** Centrada, 920 px, con carril de pestañas a la izquierda, resumen fijo y contenido a la derecha; pie con «Cancelar» y la acción principal; nace de la fila que se pulsó.
-- **Filtros.** Botón con contador, popover de dos niveles (categoría y lista con búsqueda y «Seleccionar todo») y fichas de filtros activos con cierre.
-- **Estados vacíos.** Una ilustración mínima animada una vez, una línea de texto y una acción.
-- **Esqueletos.** Con la forma del contenido real y un brillo que recorre; nunca más anchos que su celda.
-- **Avisos.** Abajo a la derecha, con icono de estado y, en operaciones largas, progreso.
+Todo lo que se mueve lo hace de una de estas siete formas. La página **Movimiento** las encadena en una sola escena.
 
-## Patrón de pantalla
+| Forma | Qué dice | Con qué |
+|---|---|---|
+| Nacer | De dónde salió: la ventana crece desde su botón o su fila | `data-ob-abrir`, `Obsidiana.movimiento.nacer(pieza, origen)` |
+| Por el guion | Que cambió de estado: se aplasta hasta ser el `_` y de ahí sale el otro | `Obsidiana.estado(el, estado, texto)` |
+| En onda | Que lo mismo le pasó a varios, uno tras otro | `Obsidiana.tabla.onda(marco, filas, alPasar)` |
+| Rodar | Cuánto cambió una cifra | `Obsidiana.cifra(el, valor)` |
+| Deslizarse | A dónde se fue lo elegido, o en qué orden quedó | Los segmentados y pestañas solos; `Obsidiana.movimiento.deslizar(elementos, cambio)` |
+| Mudarse | Que es lo mismo, visto de otra manera: cada pieza se pliega hasta ser un guion, corre y se abre en su forma nueva | `Obsidiana.movimiento.mudar(desde, hacia, cambio)` |
+| Desprenderse | Que un botón puso algo a trabajar | `Obsidiana.proceso({ desde: boton })` |
 
-Todas las pantallas de trabajo siguen el mismo orden vertical, para que se lean como un solo producto:
+| Para | Tiempo | Curva |
+|---|---|---|
+| Pasar el cursor, pulsar | `--t-hover`, `--t-pulsar` | `--curva-suave` |
+| Menú | `--t-menu` | `--curva` |
+| Deslizar una marca hasta lo elegido | `--t-resorte` | `--curva-resorte` |
+| Ventana, cambio de forma | `--t-ventana`, `--t-morfo` | `--curva-morfo` |
+| Salir, siempre más rápido que entrar | `--t-salida` | `--curva-suave` |
+
+- Lo que se usa cien veces al día no se anima: paleta, filas, teclado.
+- Se animan `transform`, `opacity` y `clip-path`. Solo la marca que se desliza y lo que se despliega cambian de tamaño. Nunca `all`.
+- Todo se puede interrumpir: si alguien cierra a mitad de camino, la pieza se devuelve desde donde se ve. Por eso lo que entra y sale son transiciones, no fotogramas.
+- Una demostración corre una vez, cuando se ve casi entera, y si deja de verse se va directo al final.
+- Una maqueta inclinada va sin perspectiva, con `matrix()` y `translate()` planos: quieta se pinta con la página, nítida a cualquier escala y sin gastar capas. `will-change`, solo mientras se mueve.
+- En un SVG que cambia en cada cuadro, `points` en vez de `d` y `<marker>` para la punta: no recalculan el estilo. Y lo que se mueve no lleva hijos con `border-radius: inherit`, que sí.
+- Al desplazar la página debajo del cursor también llega un `pointermove`, pero de 0 px (`movementX` y `movementY`). No es una mano.
+- Con movimiento reducido, del sistema o con `data-movimiento="reducido"`, quedan los fundidos cortos y desaparece todo desplazamiento. `data-movimiento="pleno"` le gana a la preferencia del equipo: sirve para un botón «Ver las animaciones», porque Windows las apaga todas con un solo interruptor.
+
+## Que fluya en cualquier equipo
+
+Un portátil de oficina con Windows tiene que sentirse igual que un Mac. Las reglas que lo hacen posible:
+
+- Lo que se mueve solo cambia `transform` y `opacity`. Nada de sombras, desenfoques, máscaras ni variables heredadas en cada cuadro.
+- **Lo que se desplaza va macizo.** Una caja con `overflow` lleva `background-color: var(--ob-superficie)`, el color donde está apoyada. En una pantalla de densidad normal, Chrome y Edge en Windows repintan toda la caja en cada cuadro si algo se ve a través. En un Mac no se nota, y por eso se olvida. Por lo mismo no se usa `scrollbar-gutter`: para que el ancho no brinque, `overflow-y: scroll`.
+- Una animación de entrada va con `backwards`. Con `both` se queda puesta y deja una capa de más para siempre.
+- En reposo no corre nada. Los únicos bucles son el cursor y la carga.
+- Los suavizados se calculan con el tiempo, no por cuadro: una pantalla de 144 Hz no puede ir más rápido.
+- Lo que queda detrás de una ventana se desenfoca a sí mismo (`filter`), y nunca con `backdrop-filter` en el velo: lo de atrás está quieto y se calcula una vez; el velo volvía a desenfocar la pantalla con cada letra que se escribe.
+- **Todo cae en píxeles enteros.** En Windows lo normal es 125 o 150 %, y media fila de píxeles apaga un canto de luz. Lo que se centra va con márgenes y no con `translate: -50%`. Las divisiones se dibujan con borde y no con un fondo de 1 px. Lo que se coloca por código se redondea con `Obsidiana.utilidades.pixel(v)`.
+- Abrir una ventana es lo único caro. El guion mide las primeras que se abren y, si el equipo no alcanza, le quita el desenfoque y lo pone más denso (`data-efectos="ligeros"`). Las animaciones quedan todas. `Obsidiana.efectos.fijar("plenos" | "ligeros" | "auto")` lo decide a mano.
+
+La página **Fluidez** del catálogo mide el computador donde se abre: nueve escenas en unos 15 segundos, y un informe para copiar. Un cambio que toque animaciones se mide antes y después, seguido, porque un equipo ocupado también pierde cuadros:
+
+```bash
+NAVEGADOR=/ruta/a/chrome node herramientas/fluidez.mjs --json > antes.json
+NAVEGADOR=/ruta/a/chrome node herramientas/fluidez.mjs --contra antes.json
+```
+
+Corre con el procesador a la cuarta parte, que se parece a un portátil sencillo; `--freno 1` lo suelta. `Obsidiana.movimiento.medir(() => …)` mide un gesto suelto.
+
+## Una pantalla
+
+Siempre en el mismo orden:
 
 ```
-Título                                         [acciones]
-línea de contexto (conteo, alcance)
-[pestañas]                                     solo si la sección tiene varias vistas
-[tira de cifras]
-[barra de herramientas única]
-[tabla o lista]
+Título                                              [acciones]
+contexto: cuántos, de cuándo
+[tira de cifras: filtra al tocarla]
+[búsqueda] [filtros] [fichas]            [conteo] [densidad]
+[tabla, tablero o cronograma]
 ```
 
-- **Márgenes.** 32 px a los lados: el título de cada pantalla cae en la misma vertical.
-- **Tira de cifras.** Una sola superficie con 4 a 6 cifras en fila separadas por divisores interiores. Si filtra, cada cifra es un botón con `aria-pressed` y un indicador (`--tira-activa` con contorno de acento) que se desliza a la activa. La cifra grande de 36 px queda para el panel.
-- **Barra de herramientas única.** Una fila de 32 px: búsqueda (288 a 320 px), botón «Filtros» con contador, fichas activas, un solo «Limpiar» y, a la derecha, periodo, columnas y conteos. Exportar va en la cabecera.
-- **Acciones de la cabecera.** Secundarias a la izquierda, exportar como botón secundario o menú, y como mucho una acción primaria a la derecha.
-- **Estados.** Cargando: esqueletos. Vacío: estado vacío compacto dentro de la tarjeta de la tabla, con una acción («Limpiar filtros» si hay filtros). Error: estado vacío con texto que dice qué pasó y qué hacer.
+- Una acción principal por pantalla, a la derecha.
+- Una pantalla de tabla llena la ventana: `<div class="ob-pagina ob-pagina--llena">` con la tabla de última en su `ob-pila`. Se desplaza la tabla y no la hoja, con la cabecera y los totales siempre a la vista. En un portátil el título, la tira y las filas se compactan solos, y a media pantalla la búsqueda baja un renglón.
+- La tira solo aparece si sus cifras filtran o cambian una decisión. En un panel manda una cifra, no cuatro iguales.
+- Lo que se elige trae su barra de acciones abajo. No hay botones repetidos en cada fila.
+- Un objeto completo se abre en una ventana de 920 px con secciones a la izquierda. Una tarea corta, en un diálogo de 480. Consultar algo de al lado, en un cajón.
+- Antes de algo sin vuelta atrás se pregunta, diciendo qué pasa y a quién afecta. El foco nunca cae en el botón rojo. Lo que sí tiene vuelta atrás se hace de una vez y ofrece «Deshacer».
 
-## Iconos
+**Cada estado existe.** Cargando: esqueletos con la forma de lo que viene. Vacío: un dibujo, una línea y una acción. Sin resultados: qué quitar. Error: qué pasó y cómo seguir. Sin permiso: a quién pedirlo.
 
-Juego propio en `iconos/`: retícula de 24 px, trazo de 1.5 px, extremos y uniones redondeados, relleno al 12 % en formas cerradas, `currentColor`. La mayoría tiene una microanimación con sentido al pasar el cursor por el control que los contiene. Reglas de dibujo y regeneración en `iconos/LEEME.md`.
+## Elegir la pieza
 
-## Revisión visual
+| Si hay que… | Usa |
+|---|---|
+| Elegir entre 2 a 4 opciones a la vista | Segmentado |
+| Elegir entre más de 4 | Selector; con más de 8, `data-ob-selector="buscar"` |
+| Elegir varias de una lista | Selector con `multiple` |
+| Encender algo que aplica al instante | Interruptor |
+| Marcar algo que se guarda con el formulario | Casilla |
+| Explicar un icono | Pista |
+| Contar que algo terminó | Aviso |
+| Seguir un trabajo de más de un segundo | Proceso |
+| Mostrar un problema de esta pantalla | Aviso en línea |
+| Comparar cantidades | Barras; con nombres largos, horizontales |
+| Ver un cambio en el tiempo | Líneas |
+| Ver avance contra una meta | Barra de meta |
+| Ver cuándo se junta el trabajo | Mapa de calor |
 
-Nadie da por terminada una pantalla sin verla en captura, en ambos temas. Se revisa: alineación a la retícula, ritmo de espacios, jerarquía tipográfica, alineación de cifras, radios y grosores coherentes, uso contenido del acento, contraste, y que no haya nada recortado ni desbordado.
+**Cifras.** En un grupo manda una: `data-principal` la pone a 56 px con su línea al lado, y las demás van a 28 sobre la misma base. `data-recordar="clave"` la hace rodar desde la última que la persona vio y suma «−3 desde ayer»; `data-bueno="sube|baja"` dice hacia dónde es buena noticia. Lleva los decimales que trae escritos; `data-decimales="2"` los fija.
+
+**Gráficas.** Una sola serie usa el color de la marca. Con varias, seis colores en orden fijo que no cambian al filtrar, y un estado lleva siempre el suyo. Lleno es lo que ya pasó; hueco, lo que falta. Leyenda desde dos series, nunca dos ejes, y toda gráfica tiene su tabla: `<button data-ob-ver-tabla="id">` acuesta cada barra en su fila.
+
+| En la gráfica | Qué hace |
+|---|---|
+| `data-serie`, `data-series`, o `serie` en los datos | Del 1 al 6; `neutra`, que es gris; o un estado: `completado`, `en-curso`, `en-proceso`, `pendiente`, `vencido`, `anulado` |
+| `previstos` en cada serie, o `data-previstos` | Cuánto de cada valor falta por pasar; su nombre, en `data-previsto-nombre` |
+| `data-hoy="7"`, `data-resaltar="3"` o `"4-8"` | Pone el guion en una categoría; enciende una o un tramo y apaga el resto |
+| `data-prefijo="USD"`, `data-unidad="u"` | Acompañan a cada valor en la pista, en la tabla y en el centro del anillo |
+| `data-eje="Semana"`, `data-margen="34"` | Nombra el eje en la pista y en la tabla; fija el margen para que dos gráficas compartan vertical |
+| `data-leyenda="id"`, `data-sin-datos="…"` | Lleva la leyenda a otro sitio; dice algo cuando no hay nada |
+| `min`, `max` en los datos de barras o líneas | Fijan la escala, para comparar una gráfica con otra |
+| `data-ob-lleva="vista"`, `data-lleva-texto` | Tocar un dato abre esa vista |
+
+Tocar un dato, con clic o con las flechas y Enter, emite `ob:dato` con `{ i, etiqueta, serie, valor, elemento }`.
+
+**Tablas.** Ningún dato se recorta: la columna se ensancha o la tabla se desliza con la primera columna fija. Se edita en la propia celda. Los totales van en un `<tfoot>`, cada uno debajo de su columna, y siguen a lo elegido. En una pantalla de tabla la búsqueda y «Filtros» suben junto a las acciones: así caben más filas.
+
+**Asistente.** Dice qué va a hacer y sobre qué antes de hacerlo. Lo propuesto es un botón hundido al lado del valor de hoy: tocarlo lo deja por fuera y la cuenta de «Aprobar» rueda. «Rechazar» y «Aprobar» van a la vista, el foco nunca cae en «Aprobar» y lo respondido queda en una línea con «Deshacer». Cada afirmación cita su prueba, y la cita es un nombre o un dato, no una frase. Mientras trabaja, «Enviar» dice «Detener».
+
+## Comportamiento
+
+El HTML declara y el guion hace. Lo que se agrega después al documento arranca solo.
+
+```html
+<button data-ob-abrir="detalle">Abrir</button>
+<div class="ob-ventana" id="detalle" hidden>…</div>
+```
+
+| Desde JavaScript | Hace |
+|---|---|
+| `Obsidiana.aviso({ titulo, tono, accion: { texto, hacer } })` | Avisa abajo a la derecha. Si la acción dice «Deshacer», Ctrl Z también la hace. `listo`, `error` y la campana la reciben igual |
+| `Obsidiana.aviso.promesa(promesa, { cargando, exito, error })` | El aviso sigue a la promesa |
+| `Obsidiana.proceso({ titulo, desde, pasos })` | Devuelve `avanzar`, `valor`, `listo`, `error` y `cerrar` |
+| `await Obsidiana.confirmar({ titulo, descripcion, textoConfirmar, peligro })` | Pregunta y responde sí o no |
+| `Obsidiana.boton.guardar(boton, promesa)` | Trabajando, listo y reposo sin cambiar de tamaño |
+| `if (!Obsidiana.campo.revisar(forma)) return;` | Antes de enviar: enseña lo que falta y lleva el foco al primero |
+| `Obsidiana.campo.error(campo, "Ese número ya existe")` | Un error que solo sabe tu código. Sin texto, se quita |
+| `Obsidiana.modal.abrir(id)`, `.cerrar(id)` | Ventana, diálogo o cajón |
+| `Obsidiana.modal.cerrar(id, { hacia: fila })` | La ventana se convierte en lo que creó |
+| `Obsidiana.bandeja.dejar({ titulo, accion: { texto, hacer } })` | Guarda algo en la campana |
+| `Obsidiana.estado(el, "completado", "Completado")` | El estado cambia pasando por el guion |
+| `Obsidiana.paleta.registrar({ titulo, elementos })` | Suma resultados a Ctrl K |
+| `Obsidiana.tabla.filtrar(marco, pasa, { quieta })`, `.poner(marco, filas)` | Deja ver las que pasan, o cambia las filas. Las que siguen viajan a su sitio. `quieta`, mientras se escribe |
+| `Obsidiana.tabla.recibir(marco, fila, { desde })` | Lo nuevo cae arriba; la ventana o el botón de `desde` se convierte en la fila |
+| `Obsidiana.tabla.llegaron(marco, 3, alMostrar)` | Filas de otra persona: esperan en un botón para no mover lo que se lee |
+| `Obsidiana.tabla.elegidas(marco)`, `.soltar(marco)`, `.onda(marco, filas, alPasar)`, `.actualizar(marco)` | Leer lo elegido, soltarlo, aplicar en onda, avisar que cambiaste filas o cifras |
+| `Obsidiana.filtros.poner(filtros, "cliente", "Altamira", { desde: celda })`, `.limpiar(filtros)` | El dato tocado viaja y se vuelve la ficha. Con `menos: true`, todos menos ese |
+| `Obsidiana.graficas.barras(el, datos)`; también `lineas`, `anillo`, `calor`, `meta`, `sparkline` | Dibuja, o lleva los datos nuevos a su sitio |
+| `Obsidiana.cronograma(el, { desde, hasta, hoy, festivos, nombreLimite, filas })` | Dibuja el cronograma; al repintar se queda donde la persona lo dejó |
+| `Obsidiana.cronograma.fechar(el, i, { desde, hasta })` | Corre una barra sin volver a dibujar |
+| `Obsidiana.cronograma.recibir(el, datos, { id, desde })` | Una fila nueva nace de `desde` y las demás le abren campo |
+| `Obsidiana.tablero.mover(tablero, id, columna, puesto)` | Lleva una ficha por código. Con `{ callado: true }` no avisa con `ob:mover` |
+| `Obsidiana.tablero.recibir(tablero, ficha, { columna, puesto, desde })` | Una ficha nueva nace de `desde` y cae en su columna |
+| `await Obsidiana.asistente.escribir(turno, texto, { senal })` | Escribe a la vista un texto, una lista de trozos o lo que va llegando de un modelo. Un trozo es texto o `{ texto, cita: "#fila" }`. Da `false` si lo detuvieron |
+| `Obsidiana.asistente.trabajar(turno, ["Leer", "Comparar"])` | Los pasos, uno a la vez: `avanzar("24 meses")` y `listo()`, que los pliega en «Hizo 2 pasos en 3 s» |
+| `Obsidiana.asistente.mientras(conversacion, async (senal) => …)`, `.detener(conversacion)` | El botón dice «Detener» hasta que termine. `senal` sirve tal cual en `fetch` |
+| `Obsidiana.asistente.proponer(valores, { retraso })` | La entrada de lo propuesto: se tacha lo de hoy y lo nuevo se hunde a su lado |
+| `Obsidiana.graficas.senalar(grafica, i)` | Marca un punto como si el cursor estuviera encima. Con `null`, lo suelta |
+| `Obsidiana.graficas.tabla(grafica)` | La acuesta en su tabla o la levanta. Las dos veces avisa con `ob:tabla` y `{ abierta }` |
+| `Obsidiana.cifra(el, valor)` | La cifra rueda hasta el valor nuevo. Con `{ quieta: true }` no rueda al estrenarse |
+| `Obsidiana.movimiento.nacer(pieza, origen)`, `.volver(pieza, destino)` | Una pieza tuya sale de otra, y se recoge en ella |
+| `Obsidiana.movimiento.deslizar(elementos, cambio)` | Lo que `cambio` mueve de sitio se desliza hasta él |
+| `await Obsidiana.movimiento.mudar(desde, hacia, cambio)` | Lo que tiene el mismo `data-id` en las dos vistas se convierte en lo otro |
+| `Obsidiana.movimiento.llegar(pieza, boton)` | Una pieza recién puesta sale del botón que la creó |
+| `Obsidiana.movimiento.viajar(de, a, { cara })` | Una cara lisa va de un rectángulo a otro |
+| `Obsidiana.paleta.buscar(titulo, termino)` | La búsqueda que perdona letras, para una lista propia: `{ puntos, html }` o `null` |
+| `Obsidiana.tema.fijar("claro")` | Cambia y recuerda el tema |
+| `Obsidiana.registrar(selector, fn)` | Arranca tus propias piezas igual que las del sistema |
+
+Todo lo que pasa se escucha en el documento:
+
+```js
+document.addEventListener("ob:editar", (e) => {
+  const { id, columna, valor, numero, esperar } = e.detail; // en una celda de número: «9.100» y 9100
+  esperar(guardar(id, columna, numero ?? valor)); // una promesa: la celda cuenta el resto
+});
+```
+
+La celda dice si está subiendo, si quedó guardada o si falló, con «Reintentar». Sin red, el valor se queda y sube al volver; `ob:por-subir` dice cuántos faltan. Cambia tus datos cuando la promesa se cumpla, no antes.
+
+`ob:cambio`, `ob:editar`, `ob:por-subir`, `ob:eleccion`, `ob:orden`, `ob:filtros`, `ob:pagina`, `ob:mover`, `ob:menu`, `ob:dato`, `ob:abrir`, `ob:permiso`, `ob:propuesta`, `ob:cita`, `ob:enviar`, `ob:tema`, `ob:vista`. De una sola pieza: `ob:seleccion` (menú), `ob:elegir` (árbol), `ob:archivos` (con los archivos en `detail.archivos`), `ob:completo` (código de verificación) y `ob:cerrar` (ventana).
+
+**En una tabla**
+
+- `data-editable="numero|texto|lista|estado"` en una celda la vuelve editable; `data-opciones` da la lista. En una de número se puede escribir `1200+300`; en un campo, con `data-ob-cuentas`.
+- `data-suma="USD"` en un `<th>` y `<td data-total>` en el `<tfoot>` ponen la suma de lo que se ve o de lo elegido. `data-no-suma` deja una fila por fuera de la cuenta. Con páginas, el total de todas va en `data-suma-total`. Si hay casillas, la primera celda del `<tfoot>` también lleva `data-elegir`.
+- La barra de lote se completa sola: cuenta, «Elegir los N que coinciden» y el botón de soltar. Ctrl C copia las filas elegidas como tabla para Excel.
+- `<div role="group" data-ob-filtrar="filtros"></div>` en el menú contextual se llena solo: «Solo Altamira» y «Todos menos Altamira». El `data-id` de la columna tiene que ser el `data-categoria` del filtro.
+- Las fichas de filtro pueden ir en un renglón del encabezado: `<tr class="ob-tabla__filtros" hidden>`.
+- Con más de 200 filas solo están en el documento las que se ven: pide filas del mismo alto y cámbialas con `filtrar`, `poner` y `recibir`. El Ctrl F del navegador solo encuentra las que están puestas.
+- `--aire-celda` (12 px) baja lo que separa las columnas cuando son muchas.
+
+**En un tablero, un cronograma o un árbol**
+
+- En `mudar`, `cambio` esconde una vista y muestra la otra en el mismo momento, sin esperar nada. `data-con="id"` en un nombre hace que entre con su pieza, y `--ob-viaje` dice de qué color viaja.
+- `data-apagada` en una ficha, o en el nombre y la fila de un cronograma, la deja tenue en su sitio: filtra sin mover nada.
+- `data-tope="3"` en una columna pone un guion por puesto y avisa en ámbar si sobra una ficha. No impide soltarla.
+- `--ob-avance` (0 a 1) y `--ob-tono` en una ficha pintan en su borde de abajo lo que va hecho.
+- Para sumar acciones al menú de una ficha: `tablero.addEventListener("ob:menu", (e) => e.detail.acciones.push({ texto, icono, atajo, hacer }))`. El `icono` es un nombre del juego o un SVG.
+- Una ficha nueva, o el nombre de una fila, se escribe en su sitio con un `<input type="text">` adentro.
+- En el cronograma, `tono` es una serie (1 a 6, `"neutra"`) o un estado (`"completado"`, `"en-curso"`, `"vencido"`…). `limite` es la fecha que no se puede pasar y `nombreLimite`, cómo se llama ahí.
+- `ob-arbol--bandeja` hunde el árbol. `ob-division--cajas` es para dos paneles que ya son cajas: sin hilo entre ellos. Si cambias `aria-selected` por código, llama a `Obsidiana.arbol.actualizar(arbol)`.
+
+**En un asistente**
+
+- `<button class="ob-propuesta" data-id="plazo"><s>45 días</s><ins>60 días</ins></button>` se puede sacar del lote. En un `<span>` va con los demás.
+- `data-ob-propuestas="#tabla"` en `.ob-permiso`, cuando los valores están en otra parte. Al responder, la petición se pliega en su última línea.
+- Al volver a abrir una conversación guardada, `data-respondida="aprobado"` (o `"rechazado"`), `data-cuando="ayer, 16:05"` y `data-fuera="cupo"` en `.ob-permiso` la dejan como quedó.
+- `ob:permiso` lleva `{ aprobado, aprobadas, fuera, devolver }` con los `data-id`. Al deshacer, `aprobado` es `null`. `ob:propuesta` avisa cada vez que se saca o se incluye un dato.
+- `<a class="ob-cita" href="#fila-nordika" data-ob-cita>Nordika</a>` y su prueba se encienden juntas. En lo que no es un enlace, `data-ob-cita="#pagos"`. Emite `ob:cita` con `{ destino, encendida }`.
+- `ob:enviar` lleva `{ texto, mientras }`: lo que corra dentro de `mientras` se puede detener.
+- `data-ob-hilo` sigue lo último que llega y no mueve a quien subió a leer. Deja en su padre `--ob-barra`, el ancho de su barra, para alinear lo que va debajo.
+
+**En todo lo demás**
+
+- `data-lleno` en un tablero o en una conversación los estira hasta el pie de la pantalla. Con `data-ob-hilo`, la conversación sigue lo último que llega.
+- `data-ob-secciones` en una barra de secciones mueve el guion mientras se lee la página.
+- `preventDefault()` en `ob:mover` devuelve la ficha a su sitio; en `ob:enviar`, deja el texto sin borrar.
+- `data-ob-atajo="N"` en un botón: la tecla lo pulsa y sale sola en su pista, en el menú y en la paleta. Al dejar Ctrl pulsado, cada control enseña la suya; con «?» sale la lista. En un campo, `data-ob-atajo="/"` lleva el foco. Con Ctrl quedan pocas libres: casi todas son del navegador.
+- `data-ob-bandeja` en un botón lo vuelve la campana: el proceso que termina y el aviso con algo por hacer vuelan hasta ella y quedan con su acción. Ctrl Z deshace lo último que ofreció «Deshacer», aunque su aviso ya no esté.
+- Ctrl P da un documento: sin barras ni botones, en claro y con el encabezado de la tabla en cada hoja. `ob:imprimir` avisa antes, para poner todas las filas; `ob:impreso`, después.
+- Atrás, el botón del ratón o Alt ←, cierra primero la ventana que esté abierta. La página no cambia por debajo.
+- `data-ob-vistas="Mi herramienta"` pone el título de la pestaña del navegador: «Pedidos · Mi herramienta».
+- En un selector, `data-meta` en una opción es el dato de la derecha y `data-marcador-busqueda`, el texto de la búsqueda.
+- El error sale al dejar el campo y se va en cuanto se corrige; nunca mientras la persona escribe. La regla la pone el HTML (`required`, `type`, `min`, `pattern`), `data-error` dice cómo arreglarlo y el `<form>` lleva `novalidate`. Las fechas y las cuentas ya traen el suyo. Un botón apagado dice al lado qué falta.
+- Para una lámina quieta, `<span class="ob-selector__disparador">Altamira</span>` se ve como un campo.
+- `data-ob-sin-luz` deja un contenedor fuera de la luz que sigue al cursor; `data-ob-tapa` en una pieza dice que está encima de las otras y les quita la luz.
+- `window.Obsidiana = { config: { paleta: false, hoy: "2026-12-22" } }`, en un `<script>` antes del de `dist/`: lo primero libera Ctrl K; con lo segundo, los calendarios y cronogramas marcan ese día y no el del equipo.
+
+## Accesibilidad
+
+- Todo se hace también con el teclado, y el foco siempre se ve.
+- Al cerrar algo, el foco vuelve a donde estaba.
+- Contraste de 4,5 a 1 en texto y de 3 a 1 en casillas, interruptores y gráficas.
+- El estado se dice con forma y palabra, no solo con color.
+- Los cambios importantes se anuncian por voz.
+
+## Antes de dar una pantalla por terminada
+
+1. Verla en oscuro y en claro, a 1440 de ancho, en un portátil con Windows (1366 × 650, con la barra de desplazamiento a la vista) y en un celular.
+2. Recorrerla sin ratón, y luego pasar el cursor por encima de todo: una foto quieta no enseña eso.
+3. Probarla vacía, cargando, con error y con miles de filas.
+4. Cambiar de idea a mitad de cada animación: abrir y cerrar rápido, ordenar dos veces seguidas. Nada salta.
+5. Imprimirla: tienen que salir todas las filas, el encabezado en cada hoja y lo que está filtrado.
+6. Taparle el logo: tiene que seguir siendo reconocible.
+7. `node herramientas/revisar.mjs <carpeta>` sin avisos.
+
+## Si agregas una página al catálogo
+
+- Cada página abre demostrando lo que dice su primera línea, y eso se ve sin desplazar a 1366 × 650.
+- `<muestra ancha>` ocupa todo el ancho y `media`, media página. La pieza llena su caja: si queda sola en un hueco, le falta contexto.
+- La escena la arma el guion desde el mismo HTML que se copia. Lo que solo existe para el catálogo lleva `cat-` y no sale en el código.
+- Lo que corre solo al entrar corre una vez, cuando ya se ve, y se detiene si alguien toca la pieza. Con movimiento reducido, sale terminado.
+- Lo que queda abajo se arma al acercarse, y `content-visibility: auto` con su alto en `contain-intrinsic-height` evita dibujarlo de lejos.
+- Los guiones de `catalogo/guion/` comparten una sola función: dos piezas con el mismo nombre se pisan sin avisar.

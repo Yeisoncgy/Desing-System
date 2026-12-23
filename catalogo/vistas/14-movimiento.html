@@ -1,0 +1,176 @@
+<!--{ "id": "movimiento", "titulo": "Movimiento", "grupo": "Base", "icono": "rayo", "claves": "animacion curvas duracion resorte transformar reducido", "contexto": "Siete formas de moverse. Cada una dice de dónde salió algo o a dónde se fue" }-->
+<div class="ob-banner cat-apagadas" data-tono="ambar" role="status" data-cat-apagadas hidden><span class="ob-banner__icono">{i:alerta}</span><div class="ob-banner__cuerpo"><p class="ob-banner__titulo">Este computador tiene las animaciones apagadas</p><p class="ob-banner__texto">En Windows se encienden en Configuración, Accesibilidad, Efectos visuales. También se pueden ver solo aquí.</p></div><div class="ob-banner__acciones"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-cat-reducir>Verlas aquí</button></div></div>
+<section class="cat-mov" data-cat-movimiento aria-label="Las siete formas de moverse">
+  <div class="cat-mov__escenario">
+    <iframe class="cat-mov__cuadro" title="Una pantalla en pequeño: cinco pedidos por aprobar"></iframe>
+    <div class="cat-mov__tramos" role="group" aria-label="Tramos: cada uno repite su movimiento">
+      <button type="button" class="cat-mov__tramo" data-tramo="nacer" style="--dura: 950" data-frase="La fila crece hasta ser su ventana. Al cerrarla, vuelve a ser fila." data-frase-celular="En el celular la ventana sube desde el borde de abajo y vuelve a bajar."><span>Nacer</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="guion" style="--dura: 1050" data-frase="Un estado se aplasta hasta ser el guion del logo, y de ese guion se levanta el siguiente."><span>Por el guion</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="onda" style="--dura: 800" data-frase="Lo que se hizo en una fila recorre las demás, empezando por las de al lado."><span>En onda</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="rodar" style="--dura: 800" data-frase="La cifra rueda hasta su valor nuevo. El dígito que no cambia se queda quieto."><span>Rodar</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="deslizar" style="--dura: 600" data-frase="La marca de lo elegido se estira hacia donde va y se recoge al llegar."><span>Deslizarse</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="mudar" style="--dura: 1700" data-frase="Los mismos pedidos, vistos de otra forma: cada fila se vuelve su ficha."><span>Mudarse</span></button>
+      <button type="button" class="cat-mov__tramo" data-tramo="desprender" style="--dura: 1450" data-frase="Lo que un botón pone a trabajar se separa de él, baja en arco y sigue abajo."><span>Desprenderse</span></button>
+      <span class="cat-mov__labio" aria-hidden="true"><i class="cat-mov__avance"></i><i class="cat-mov__cabezal"></i></span>
+    </div>
+  </div>
+  <div class="cat-mov__pie">
+    <p class="cat-mov__frase"><b></b><span></span></p>
+    <div class="cat-mov__mandos">
+      <div class="ob-segmentado" role="radiogroup" aria-label="Velocidad" data-ob-segmentado data-mov-velocidad>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="1">1×</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="0.25" aria-label="Un cuarto de la velocidad">¼×</button>
+      </div>
+      <button type="button" class="ob-boton ob-boton--secundario cat-mov__marcha" data-mov-marcha>{i:reproducir}<span>Repetir</span></button>
+    </div>
+  </div>
+</section>
+<parte titulo="Cómo se hace cada una" texto="Tócalas: son las de verdad. El código de cada una se copia tal cual y funciona."/>
+<muestra id="mov-nacer" titulo="Nacer" texto="La ventana sale de lo que la abrió. En un botón basta con decir cuál abre. <code class='ob-codigo-linea'>data-ob-abrir</code>" escena="bandeja" media>
+<div class="ob-lista ob-lista--tarjetas" style="width: 100%">
+  <button type="button" class="ob-lista__elemento" data-ob-abrir="ejemplo-pedido">
+    <span class="ob-lista__cuerpo"><span class="ob-lista__titulo">Tessera Diseño</span><span class="ob-lista__subtitulo">PE-26035 · 26 dic</span></span>
+    <span class="ob-lista__fin">USD 2.879</span>
+  </button>
+</div>
+
+<div class="ob-dialogo" id="ejemplo-pedido" hidden>
+  <div class="ob-dialogo__encabezado">
+    <h2 class="ob-dialogo__titulo">Tessera Diseño</h2>
+    <p class="ob-dialogo__descripcion">Ciérralo y mira a dónde vuelve.</p>
+  </div>
+  <div class="ob-dialogo__pie">
+    <div class="ob-dialogo__pie-acciones">
+      <button type="button" class="ob-boton ob-boton--primario" data-ob-cerrar>Cerrar</button>
+    </div>
+  </div>
+</div>
+</muestra>
+<muestra id="mov-guion" titulo="Pasar por el guion" texto="La palabra cambia justo cuando la forma es una raya. <code class='ob-codigo-linea'>Obsidiana.estado(cuál, estado, palabra)</code>" escena="bandeja" media>
+<span class="ob-estado" data-estado="pendiente" id="ejemplo-estado"><span class="ob-glifo"></span>Pendiente</span>
+<button type="button" class="ob-boton ob-boton--secundario" id="ejemplo-cambiar">Cambiar</button>
+
+<script type="module">
+  const estado = document.getElementById("ejemplo-estado");
+  document.getElementById("ejemplo-cambiar").addEventListener("click", () => {
+    if (estado.dataset.estado === "pendiente") Obsidiana.estado(estado, "completado", "Aprobado");
+    else Obsidiana.estado(estado, "pendiente", "Pendiente");
+  });
+</script>
+</muestra>
+<muestra id="mov-onda" titulo="Pasar en onda" texto="Lo que le haces a cada fila pasa cuando la luz la alcanza, no antes. <code class='ob-codigo-linea'>Obsidiana.tabla.onda(tabla, filas, alPasar)</code>" escena="bandeja" media>
+<div class="ob-tabla-marco" data-ob-tabla id="ejemplo-lista" style="width: 100%">
+  <div class="ob-tabla-desplazable">
+    <table class="ob-tabla">
+      <thead><tr><th>Cliente</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr data-fila><td>Nordika</td><td><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></td></tr>
+        <tr data-fila><td>Brisa Textil</td><td><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></td></tr>
+        <tr data-fila><td>Altamira</td><td><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<button type="button" class="ob-boton ob-boton--secundario" id="ejemplo-aprobar">Cambiar los 3</button>
+
+<script type="module">
+  const filas = [...document.querySelectorAll("#ejemplo-lista [data-fila]")];
+  let aprobados = false;
+  document.getElementById("ejemplo-aprobar").addEventListener("click", () => {
+    aprobados = !aprobados;
+    Obsidiana.tabla.onda("ejemplo-lista", filas, (fila) => {
+      const estado = fila.querySelector(".ob-estado");
+      if (aprobados) Obsidiana.estado(estado, "completado", "Aprobado");
+      else Obsidiana.estado(estado, "pendiente", "Pendiente");
+    });
+  });
+</script>
+</muestra>
+<muestra id="mov-mudar" titulo="Mudarse" texto="Viaja todo lo que tenga el mismo data-id en las dos vistas. <code class='ob-codigo-linea'>Obsidiana.movimiento.mudar(una, otra, cambio)</code>" escena="bandeja" media>
+<div style="width: 100%; height: 152px">
+  <ul class="ob-lista ob-lista--tarjetas" id="ejemplo-en-lista">
+    <li class="ob-lista__elemento" data-id="nordika" style="--ob-viaje: var(--ficha)">Nordika</li>
+    <li class="ob-lista__elemento" data-id="textil" style="--ob-viaje: var(--ficha)">Brisa Textil</li>
+    <li class="ob-lista__elemento" data-id="altamira" style="--ob-viaje: var(--ficha)">Altamira</li>
+  </ul>
+  <div class="ob-rejilla" id="ejemplo-en-fichas" style="--columnas: 3; --columna-min: 90px" hidden>
+    <div class="ob-ficha-kanban" data-id="nordika"><p class="ob-ficha-kanban__titulo">Nordika</p></div>
+    <div class="ob-ficha-kanban" data-id="textil"><p class="ob-ficha-kanban__titulo">Brisa Textil</p></div>
+    <div class="ob-ficha-kanban" data-id="altamira"><p class="ob-ficha-kanban__titulo">Altamira</p></div>
+  </div>
+</div>
+<button type="button" class="ob-boton ob-boton--secundario" id="ejemplo-mudar">Ver de otra forma</button>
+
+<script type="module">
+  let [vista, otra] = ["ejemplo-en-lista", "ejemplo-en-fichas"].map((id) => document.getElementById(id));
+  document.getElementById("ejemplo-mudar").addEventListener("click", () => {
+    const [sale, entra] = [vista, otra];
+    Obsidiana.movimiento.mudar(sale, entra, () => {
+      sale.hidden = true;
+      entra.hidden = false;
+    });
+    [vista, otra] = [entra, sale];
+  });
+</script>
+</muestra>
+<muestra id="mov-rodar" titulo="Rodar" texto="Rueda sola al aparecer, una vez, y después con cada valor nuevo. <code class='ob-codigo-linea'>Obsidiana.cifra(cuál, valor)</code>" escena="bandeja" media>
+<span class="ob-t-cifra" data-ob-cifra="315099" id="ejemplo-total">315.099</span>
+<button type="button" class="ob-boton ob-boton--secundario" id="ejemplo-sumar">Sumar 48.949</button>
+
+<script type="module">
+  let total = 315099;
+  document.getElementById("ejemplo-sumar").addEventListener("click", () => {
+    total += 48949;
+    Obsidiana.cifra("ejemplo-total", total);
+  });
+</script>
+</muestra>
+<muestra id="mov-deslizar" titulo="Deslizarse" texto="No hay que llamar a nada: basta el atributo. Lo mismo hacen las pestañas y la tira de cifras. <code class='ob-codigo-linea'>data-ob-segmentado</code>" escena="bandeja" media>
+<div class="ob-segmentado" role="radiogroup" aria-label="Vista" data-ob-segmentado>
+  <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true">Lista</button>
+  <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Tablero</button>
+  <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Cronograma</button>
+</div>
+</muestra>
+<muestra id="mov-desprender" titulo="Desprenderse" texto="Sale del botón que le digas. Lo que devuelve sirve para avanzar, terminar o decir que falló. <code class='ob-codigo-linea'>Obsidiana.proceso({ titulo, desde })</code>" escena="bandeja" media>
+<button type="button" class="ob-boton ob-boton--primario" id="ejemplo-exportar">Exportar los 5</button>
+
+<script type="module">
+  const espera = (ms) => new Promise((listo) => setTimeout(listo, ms)); // en su lugar va tu trabajo
+  document.getElementById("ejemplo-exportar").addEventListener("click", async (e) => {
+    const proceso = Obsidiana.proceso({
+      titulo: "Exportando 5 pedidos",
+      desde: e.currentTarget,
+      pasos: ["Reunir los datos", "Armar el archivo"]
+    });
+    await espera(1200);
+    proceso.avanzar("5 filas");
+    await espera(900);
+    proceso.listo("Pedidos.xlsx está listo");
+  });
+</script>
+</muestra>
+<muestra id="mov-acomodar" titulo="Y lo que cambia de sitio" texto="Haz el cambio adentro: cada pieza va de su sitio viejo al nuevo. <code class='ob-codigo-linea'>Obsidiana.movimiento.deslizar(piezas, cambio)</code>" escena="bandeja" media>
+<div class="ob-acciones" id="ejemplo-turnos">
+  <span class="ob-ficha">Nordika</span>
+  <span class="ob-ficha">Tessera Diseño</span>
+  <span class="ob-ficha">Altamira</span>
+</div>
+<button type="button" class="ob-boton ob-boton--secundario" id="ejemplo-voltear">Al revés</button>
+
+<script type="module">
+  const turnos = document.getElementById("ejemplo-turnos");
+  document.getElementById("ejemplo-voltear").addEventListener("click", () => {
+    Obsidiana.movimiento.deslizar(turnos.children, () => turnos.append(...[...turnos.children].reverse()));
+  });
+</script>
+</muestra>
+<parte titulo="Curvas y tiempos" texto="Dos curvas hacen casi todo: una para entrar y un resorte sin rebote para lo que viaja."/>
+<div class="cat-curvas" data-cat-curvas></div>
+<uso>
+Sí | Animar para decir de dónde vino algo o a dónde se fue
+Sí | Que salir dure menos que entrar
+No | Rebotes, giros o bucles para decorar; solo se repite lo que está trabajando
+No | Animar lo que se usa cien veces al día: la paleta de comandos aparece al instante
+</uso>
+<p class="cat-lectura cat-lectura--cierre ob-texto-2">Con «reducir movimiento» en el sistema o en el pie del menú, los viajes se vuelven un fundido corto y las cifras cambian de una. Arriba, cada tramo enseña su camino ya dibujado.</p>

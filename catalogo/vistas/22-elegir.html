@@ -1,0 +1,104 @@
+<!--{ "id": "elegir", "titulo": "Elegir", "grupo": "Piezas", "icono": "check", "claves": "selector lista casilla radio interruptor segmentado deslizador opciones combobox multiple varias", "contexto": "Desde dos opciones hasta doscientas. La pieza depende de cuántas son y de si se ven todas" }-->
+<muestra titulo="Según cuántas son" ancha texto="La misma pregunta cambia de pieza cuando las opciones ya no caben a la vista." escena="tarjeta cuantas">
+  <!-- De dos a cuatro: todas a la vista -->
+  <div class="ob-segmentado" role="radiogroup" aria-label="Cliente" data-ob-segmentado>
+    <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true">Altamira</button>
+    <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Nordika</button>
+    <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Brisa Textil</button>
+  </div>
+  <!-- De cinco a ocho: en una lista -->
+  <div class="ob-selector-caja">
+    <select class="ob-selector" data-ob-selector aria-label="Cliente">
+      <option>Altamira</option><option>Nordika</option><option>Brisa Textil</option><option>Corvel Industrial</option><option>Lumen Andino</option><option disabled>Ferrovía Sur</option>
+    </select>
+  </div>
+  <!-- Nueve o más: con búsqueda, que perdona tildes. data-meta es el dato de la derecha -->
+  <div class="ob-selector-caja">
+    <select class="ob-selector" data-ob-selector="buscar" data-marcador-busqueda="Buscar entre 10 clientes" aria-label="Cliente">
+      <option data-meta="5">Altamira</option><option data-meta="8">Nordika</option><option data-meta="7">Brisa Textil</option><option data-meta="2">Corvel Industrial</option><option data-meta="6">Lumen Andino</option><option data-meta="5">Ferrovía Sur</option><option data-meta="5">Tessera Diseño</option><option data-meta="3">Quanta Labs</option><option data-meta="5">Monteverde Café</option><option data-meta="2">Arco Norte</option>
+    </select>
+  </div>
+</muestra>
+<muestra titulo="Varias a la vez" media texto="El campo dice cuáles van y cuántas son. La lista no se cierra hasta terminar." escena="bandeja lista">
+  <div class="ob-campo"><label class="ob-etiqueta" for="ev-responsables">Responsables</label>
+    <div class="ob-selector-caja"><select class="ob-selector" id="ev-responsables" multiple data-ob-selector data-marcador="Cualquiera"><option selected>Ana Navarro</option><option>Bruno Salas</option><option selected>Carla Ríos</option><option>Diego Mora</option></select></div>
+  </div>
+</muestra>
+<muestra titulo="Con iconos" media texto="Solo para lo que ya se conoce, con su pista. Las mismas tres cosas cambian de vista." escena="tarjeta col">
+  <div class="ob-segmentado" role="radiogroup" aria-label="Vista" data-ob-segmentado>
+    <button type="button" class="ob-segmentado__opcion ob-segmentado__opcion--icono" role="radio" aria-checked="true" data-valor="tabla" aria-label="Tabla" data-ob-pista="Tabla">{i:tabla}</button>
+    <button type="button" class="ob-segmentado__opcion ob-segmentado__opcion--icono" role="radio" aria-checked="false" data-valor="tablero" aria-label="Tablero" data-ob-pista="Tablero">{i:kanban}</button>
+  </div>
+</muestra>
+<muestra titulo="Casillas y radios" media texto="Casillas para varias, radios para una sola. La de arriba dice si van todas, ninguna o algunas." escena="tarjeta">
+  <div class="ob-rejilla" style="--columnas: 2; --columna-min: 180px; flex: 1">
+    <fieldset class="ob-grupo-controles">
+      <legend>Avisar cuando</legend>
+      <label class="ob-control"><span class="ob-casilla"><input type="checkbox" id="ec-todo" data-indeterminada></span>Pase cualquier cosa</label>
+      <div class="ob-grupo-controles" style="padding-left: 27px">
+        <label class="ob-control"><span class="ob-casilla"><input type="checkbox" name="aviso" checked></span>Salga de la bodega</label>
+        <label class="ob-control"><span class="ob-casilla"><input type="checkbox" name="aviso"></span>Llegue al cliente</label>
+        <label class="ob-control"><span class="ob-casilla"><input type="checkbox" name="aviso"></span>Cambie un documento</label>
+      </div>
+    </fieldset>
+    <fieldset class="ob-grupo-controles">
+      <legend>Prioridad</legend>
+      <label class="ob-control"><span class="ob-radio"><input type="radio" name="prioridad"></span>Baja</label>
+      <label class="ob-control"><span class="ob-radio"><input type="radio" name="prioridad" checked></span>Normal</label>
+      <label class="ob-control"><span class="ob-radio"><input type="radio" name="prioridad"></span>Alta</label>
+      <label class="ob-control"><span class="ob-radio"><input type="radio" name="prioridad" disabled></span>Urgente (sin permiso)</label>
+    </fieldset>
+  </div>
+  <guion>
+const todo = document.getElementById("ec-todo");
+const avisos = [...document.querySelectorAll('[name="aviso"]')];
+todo.addEventListener("change", () => avisos.forEach((a) => (a.checked = todo.checked)));
+avisos.forEach((a) => a.addEventListener("change", () => {
+  const n = avisos.filter((x) => x.checked).length;
+  todo.checked = n === avisos.length;
+  todo.indeterminate = 0 < n && n < avisos.length;
+}));
+  </guion>
+</muestra>
+<muestra titulo="Opciones con explicación" media texto="Cuando la diferencia entre una y otra no cabe en una palabra." escena="tarjeta col">
+  <div class="ob-rejilla" role="radiogroup" aria-label="Envío" style="--columnas: 1; gap: 10px">
+    <label class="ob-eleccion"><span class="ob-radio"><input type="radio" name="envio" checked></span><span class="ob-eleccion__cuerpo"><span class="ob-eleccion__titulo">Todo junto</span><span class="ob-eleccion__texto">Un solo despacho, el 23 de diciembre.</span></span><span class="ob-eleccion__meta">USD 340</span></label>
+    <label class="ob-eleccion"><span class="ob-radio"><input type="radio" name="envio"></span><span class="ob-eleccion__cuerpo"><span class="ob-eleccion__titulo">Por partes</span><span class="ob-eleccion__texto">Cada martes sale lo que haya. Son dos fletes más.</span></span><span class="ob-eleccion__meta">USD 890</span></label>
+  </div>
+</muestra>
+<muestra titulo="Interruptor" media texto="Para lo que se aplica en el momento, sin botón de guardar." escena="tarjeta col">
+  <div class="ob-lista ob-lista--lineas">
+    <label class="ob-lista__elemento"><span class="ob-lista__cuerpo"><span class="ob-lista__titulo">Recibir pedidos</span><span class="ob-lista__subtitulo">Entran apenas llegan</span></span><span class="ob-interruptor"><input type="checkbox" role="switch" checked></span></label>
+    <label class="ob-lista__elemento"><span class="ob-lista__cuerpo"><span class="ob-lista__titulo">Modo inventario</span><span class="ob-lista__subtitulo">Las existencias se pueden mover</span></span><span class="ob-interruptor"><input type="checkbox" role="switch"></span></label>
+  </div>
+</muestra>
+<muestra titulo="Deslizador" media texto="Para tantear. Si importa el número exacto, un campo de número." escena="tarjeta col">
+  <div class="ob-campo">
+    <label class="ob-etiqueta" for="ed-anticipo">Anticipo de USD 12.480</label>
+    <div class="ob-deslizador-caja"><input type="range" class="ob-deslizador" id="ed-anticipo" min="0" max="100" step="5" value="60" data-ob-deslizador data-salida="#ed-salida" data-sufijo=" %"><output class="ob-deslizador-caja__salida" id="ed-salida">60 %</output></div>
+    <p class="ob-campo__ayuda">USD 7.488 ahora y USD 4.992 al entregar</p>
+  </div>
+  <guion>
+const anticipo = document.getElementById("ed-anticipo");
+const reparto = anticipo.closest(".ob-campo").querySelector(".ob-campo__ayuda");
+const usd = (n) => `USD ${Obsidiana.utilidades.formatear(n, 0)}`;
+anticipo.addEventListener("input", () => {
+  const ahora = (12480 * anticipo.value) / 100;
+  reparto.textContent = `${usd(ahora)} ahora y ${usd(12480 - ahora)} al entregar`;
+});
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Hasta cuatro opciones a la vista. Más, en un selector
+Sí | Casilla para lo que se guarda, interruptor para lo que cambia ya
+No | Un selector de dos opciones
+No | Un interruptor dentro de un formulario con botón de guardar
+</uso>
+<teclas>
+↑ | opción anterior
+↓ | opción siguiente
+Espacio | marca o desmarca
+Escape | cierra la lista sin cambiar
+</teclas>
+</div>

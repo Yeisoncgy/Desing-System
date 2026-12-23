@@ -1,57 +1,141 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { CLAVES_PREFERENCIA, guardarPreferencia, leerPreferencia } from '../lib/almacen';
 import { normalizarTexto } from '../lib/texto';
 import type { ElementoPaleta } from './tipos';
 
 /*
- * Búsqueda de la paleta (funciones puras) y acciones de pantalla.
+ * Lo que busca la paleta y lo que le agregan las pantallas.
  *
- * useAccionesPaleta(acciones): acciones de una pantalla que solo existen mientras está montada
- * (por ejemplo "Nuevo pedido" dentro de Pedidos). Aparecen en el grupo "Acciones" de la paleta
- * mientras el componente que las registra esté en pantalla. Pasa un arreglo estable (constante de
- * módulo o useMemo): cada arreglo nuevo vuelve a registrar.
+ *   const ACCIONES = [{ id: 'nuevo', titulo: 'Nuevo pedido', icono: IconoNuevo, accion: crear }];
+ *   useAccionesPaleta(ACCIONES);   // existen mientras la pantalla esté a la vista
+ *
+ * Pasa siempre el mismo arreglo (una constante o un useMemo): cada arreglo nuevo se vuelve a
+ * registrar.
  */
 
-export interface ElementoIndexado {
-  elemento: ElementoPaleta;
-  /** Título normalizado (minúsculas, sin tildes). */
-  titulo: string;
-  /** Título, subtítulo y claves normalizados. */
-  texto: string;
+/* --- Búsqueda que perdona ----------------------------------------------------------------------- */
+
+/** Un pedazo del título que coincide: [desde, hasta). */
+export type TramoHallado = readonly [number, number];
+
+export interface Hallazgo {
+  /** Cuánto se parece: más de 100, está tal cual; menos, son letras salteadas. */
+  puntos: number;
+  /** Lo que hay que subrayar en el título. */
+  tramos: readonly TramoHallado[];
 }
 
-/** Normaliza una vez los textos de búsqueda de cada elemento. */
-export function indexarPaleta(elementos: readonly ElementoPaleta[]): ElementoIndexado[] {
-  return elementos.map((e) => ({
-    elemento: e,
-    titulo: normalizarTexto(e.titulo),
-    texto: normalizarTexto([e.titulo, e.subtitulo ?? '', e.claves ?? ''].join(' ')),
-  }));
+/** El mismo cálculo del catálogo, sobre textos ya normalizados. */
+function hallar(titulo: string, termino: string, resto: string): Hallazgo | null {
+  if (!termino) return { puntos: 0, tramos: [] };
+  const seguido = titulo.indexOf(termino);
+  if (seguido >= 0) {
+    const alInicio = seguido === 0 ? 40 : titulo[seguido - 1] === ' ' ? 20 : 0;
+    return {
+      puntos: 100 + alInicio - Math.min(20, titulo.length / 6),
+      tramos: [[seguido, seguido + termino.length]],
+    };
+  }
+  const letras = termino.replace(/\s/g, '');
+  const tramos: TramoHallado[] = [];
+  let i = 0;
+  let desde = 0;
+  while (i < letras.length) {
+    let mejor: { p: number; n: number } | null = null;
+    // La racha más larga que empieza al empezar una palabra, o justo donde íbamos
+    for (let p = desde; p < titulo.length; p++) {
+      if (titulo[p] !== letras[i] || (p > 0 && titulo[p - 1] !== ' ' && p !== desde)) continue;
+      let n = 1;
+      while (i + n < letras.length && titulo[p + n] === letras[i + n]) n++;
+      if (!mejor || n > mejor.n) mejor = { p, n };
+    }
+    if (!mejor) break;
+    tramos.push([mejor.p, mejor.p + mejor.n]);
+    desde = mejor.p + mejor.n;
+    i += mejor.n;
+  }
+  if (i === letras.length && letras.length > 1) return { puntos: 70 - tramos.length * 8, tramos };
+  return resto.includes(termino) ? { puntos: 20, tramos: [] } : null;
 }
 
 /**
- * Coincidencias literales de un término ya normalizado (misma regla que las listas): primero los
- * títulos que empiezan por el término, luego los que lo contienen y después el resto, cada grupo
- * en su orden original. Devuelve hasta `max` elementos, el total de coincidencias y el mejor
- * rango encontrado (0, 1 o 2), que sirve para ordenar los grupos entre sí.
+ * Busca un término en un título sin fijarse en tildes ni mayúsculas. Si no está seguido, prueba con
+ * letras salteadas que empiecen palabras: «pedalt» encuentra «Pedidos de Altamira» y no cualquier
+ * frase larga que tenga esas letras regadas. `resto` es más texto donde también vale encontrarlo.
+ */
+export function coincidencia(titulo: string, termino: string, resto = ''): Hallazgo | null {
+  return hallar(normalizarTexto(titulo), normalizarTexto(termino), normalizarTexto(resto));
+}
+
+export interface ElementoIndexado {
+  elemento: ElementoPaleta;
+  /** El título, sin tildes ni mayúsculas. */
+  titulo: string;
+  /** Lo mismo con el subtítulo y las claves. */
+  resto: string;
+}
+
+/** Prepara una vez los textos de cada elemento. */
+export function indexarPaleta(elementos: readonly ElementoPaleta[]): ElementoIndexado[] {
+  return elementos.map((elemento) => ({
+    elemento,
+    titulo: normalizarTexto(elemento.titulo),
+    resto: normalizarTexto(`${elemento.subtitulo ?? ''} ${elemento.claves ?? ''}`),
+  }));
+}
+
+export interface ResultadoPaleta extends Hallazgo {
+  elemento: ElementoPaleta;
+}
+
+/**
+ * Los que coinciden con un término, de mejor a peor. Devuelve hasta `max`, cuántos hay en total y
+ * los puntos del mejor, que sirven para ordenar los grupos entre sí. `aFavor` sube un poco lo que
+ * se usó hace poco.
  */
 export function filtrarPaleta(
   indice: readonly ElementoIndexado[],
   termino: string,
   max: number,
-): { elementos: ElementoPaleta[]; total: number; mejor: number } {
-  if (!termino) return { elementos: [], total: 0, mejor: 3 };
-  const rangos: ElementoPaleta[][] = [[], [], []];
-  for (const i of indice) {
-    if (!i.texto.includes(termino)) continue;
-    const r = i.titulo.startsWith(termino) ? 0 : i.titulo.includes(termino) ? 1 : 2;
-    rangos[r]?.push(i.elemento);
+  aFavor?: (elemento: ElementoPaleta) => boolean,
+): { resultados: ResultadoPaleta[]; total: number; mejor: number } {
+  const buscado = normalizarTexto(termino);
+  const hallados: ResultadoPaleta[] = [];
+  for (const { elemento, titulo, resto } of indice) {
+    const h = hallar(titulo, buscado, resto);
+    if (!h) continue;
+    hallados.push({ ...h, elemento, puntos: h.puntos + (aFavor?.(elemento) ? 6 : 0) });
   }
-  const todos = rangos.flat();
-  const mejor = rangos.findIndex((r) => r.length > 0);
-  return { elementos: todos.slice(0, max), total: todos.length, mejor: mejor < 0 ? 3 : mejor };
+  if (buscado) hallados.sort((a, b) => b.puntos - a.puntos);
+  return {
+    resultados: hallados.slice(0, max),
+    total: hallados.length,
+    mejor: hallados[0]?.puntos ?? 0,
+  };
 }
 
-/* ---------------------------------------------------------------- Acciones en tiempo de ejecución */
+/* --- Lo último que se eligió ---------------------------------------------------------------------- */
+
+const RECIENTES_GUARDADOS = 12;
+
+export function leerRecientes(): string[] {
+  try {
+    const lista: unknown = JSON.parse(leerPreferencia(CLAVES_PREFERENCIA.recientes) ?? '[]');
+    return Array.isArray(lista) ? lista.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordarReciente(clave: string): void {
+  const lista = [clave, ...leerRecientes().filter((c) => c !== clave)];
+  guardarPreferencia(
+    CLAVES_PREFERENCIA.recientes,
+    JSON.stringify(lista.slice(0, RECIENTES_GUARDADOS)),
+  );
+}
+
+/* --- Acciones de la pantalla que está a la vista ----------------------------------------------------- */
 
 let accionesPantalla: readonly ElementoPaleta[] = [];
 const oyentes = new Set<() => void>();
@@ -59,11 +143,11 @@ const registros = new Map<symbol, readonly ElementoPaleta[]>();
 
 function publicar() {
   accionesPantalla = [...registros.values()].flat();
-  for (const o of oyentes) o();
+  for (const avisar of oyentes) avisar();
 }
 
-/** Registra acciones de la paleta mientras el componente que llama esté montado. */
-export function useAccionesPaleta(acciones: readonly ElementoPaleta[]) {
+/** Agrega acciones a la paleta mientras quien la llama esté en pantalla. */
+export function useAccionesPaleta(acciones: readonly ElementoPaleta[]): void {
   useEffect(() => {
     const clave = Symbol('acciones');
     registros.set(clave, acciones);
@@ -75,12 +159,12 @@ export function useAccionesPaleta(acciones: readonly ElementoPaleta[]) {
   }, [acciones]);
 }
 
-/** Acciones registradas por las pantallas montadas. */
+/** Las que han agregado las pantallas a la vista. */
 export function useAccionesPantalla(): readonly ElementoPaleta[] {
   return useSyncExternalStore(
-    (o) => {
-      oyentes.add(o);
-      return () => oyentes.delete(o);
+    (avisar) => {
+      oyentes.add(avisar);
+      return () => oyentes.delete(avisar);
     },
     () => accionesPantalla,
     () => accionesPantalla,

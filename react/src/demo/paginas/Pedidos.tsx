@@ -1,645 +1,476 @@
-import { useMemo, useState } from 'react';
+import './Pedidos.css';
+
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   aviso,
-  BarraFiltros,
   Boton,
-  Campo,
-  CampoFecha,
+  BotonFiltros,
+  type CategoriaFiltro,
   type ColumnaTabla,
-  Combobox,
-  Dialogo,
-  DialogoCerrar,
-  DialogoContenido,
-  DialogoCuerpo,
-  DialogoEncabezado,
-  DialogoPie,
+  type ControlTabla,
+  crearBuscador,
   EncabezadoPagina,
   Entrada,
-  EntradaNumero,
-  ESTADOS_EJEMPLO,
-  type EstadoAccion,
-  type EstadoEjemplo,
-  EstadoVacio,
+  Estado,
+  ESTADOS,
+  type EstadoSistema,
   fechaCorta,
-  formatearDecimal,
-  formatearMoneda,
-  GlifoEstado,
+  type FiltrosTabla,
+  formatearNumero,
+  IconoArchivoExcel,
+  IconoBuscar,
+  IconoCalendario,
+  IconoCheck,
   IconoClientes,
-  IconoCaja,
-  IconoDocumento,
+  IconoCopiar,
+  IconoEliminar,
   IconoExportar,
-  IconoEtiqueta,
-  IconoMas,
+  IconoFiltro,
+  IconoImprimir,
+  IconoInventario,
+  IconoNuevo,
   IconoUbicacion,
-  LineaRuta,
-  type ElementoPaleta,
-  AreaTexto,
+  IconoUsuario,
+  IconoVer,
+  Menu,
+  MenuContenido,
+  MenuDisparador,
+  MenuElemento,
+  MenuSeparador,
+  motor,
   Pagina,
-  PildoraEstado,
+  Pila,
   plural,
-  Selector,
-  type SeleccionFiltros,
+  type SeleccionTabla,
   TablaDatos,
-  Tarjeta,
   TiraCifras,
-  useAccionesPaleta,
-  Ventana,
-  normalizarTexto,
-  CLASES_TONO,
+  useFiltradas,
+  usePorSubir,
 } from '../../obsidiana';
 import {
-  CATEGORIAS,
-  CLIENTES,
-  DESTINOS,
-  esAbierto,
-  OPCIONES_CATEGORIAS,
-  OPCIONES_CLIENTES,
-  OPCIONES_DESTINOS,
+  TODO_A_LA_VISTA,
+  useCambiarPedidos,
+  useGuardarPedido,
+  useHistoria,
+  usePedidos,
+  useVistaPedidos,
+} from '../compartido';
+import {
+  conEstado,
+  diasDeSemana,
+  nuevoPedido,
   PEDIDOS,
   type Pedido,
+  PERSONAS,
+  porSemana,
+  porUrgencia,
+  resumen,
+  URGENCIA,
 } from '../datos';
+import { espera, exportar } from '../exportar';
+import { salidaReciente } from '../ruta';
+import { DetallePedido } from './DetallePedido';
+import { NuevoPedido } from './NuevoPedido';
 
 /*
- * Pantalla de lista de ejemplo, con el orden vertical de todas las pantallas de trabajo:
- * título y acciones, tira de cifras que filtra, barra de herramientas única, tabla en una tarjeta
- * y ventana de detalle que nace de la fila pulsada.
+ * Pantalla de trabajo: la búsqueda y los filtros en la cabecera, una tira que filtra por estado y la tabla,
+ * que ocupa lo que queda con sus totales abajo. Todo sale de los pedidos y vuelve a ellos.
  */
-
-const ESTADOS = Object.keys(ESTADOS_EJEMPLO) as EstadoEjemplo[];
-
-const COLUMNAS: ColumnaTabla<Pedido>[] = [
-  {
-    id: 'numero',
-    encabezado: 'Pedido',
-    valor: (p) => p.numero,
-    codigo: true,
-    ancho: 150,
-    tipo: 'codigo',
-  },
-  { id: 'cliente', encabezado: 'Cliente', valor: (p) => p.cliente, ancho: 210 },
+const COLUMNAS: readonly ColumnaTabla<Pedido>[] = [
+  { id: 'id', encabezado: 'Pedido', valor: (p) => p.id, tipo: 'codigo', ancho: 92 },
+  { id: 'cliente', encabezado: 'Cliente', valor: (p) => p.cliente, ancho: 128 },
   {
     id: 'estado',
     encabezado: 'Estado',
-    valor: (p) => ESTADOS_EJEMPLO[p.estado].etiqueta,
-    celda: (p) => <PildoraEstado estado={ESTADOS_EJEMPLO[p.estado]} corta />,
-    ancho: 170,
+    valor: (p) => ESTADOS[p.estado],
+    celda: (p) => <Estado estado={p.estado} />,
+    editable: 'estado',
+    opciones: URGENCIA,
+    ancho: 118,
   },
-  { id: 'categoria', encabezado: 'Categoría', valor: (p) => p.categoria, ancho: 150, tono: 'secundario' },
+  { id: 'producto', encabezado: 'Producto', valor: (p) => p.producto, tono: 'secundario', ancho: 154 },
   {
-    id: 'unidades',
-    encabezado: 'Unidades',
-    valor: (p) => p.unidades,
-    celda: (p) => formatearDecimal(p.unidades, 0),
-    alineacion: 'derecha',
+    id: 'cantidad',
+    encabezado: 'Cantidad',
+    valor: (p) => p.cantidad || null,
     tipo: 'numero',
-    ancho: 110,
+    editable: 'numero',
+    suma: 'u',
+    ancho: 89,
   },
   {
-    id: 'importe',
-    encabezado: 'Importe USD',
-    valor: (p) => p.importe,
-    celda: (p) => formatearDecimal(p.importe, 0),
-    alineacion: 'derecha',
+    id: 'valor',
+    encabezado: 'Valor USD',
+    valor: (p) => p.valor || null,
     tipo: 'numero',
-    ancho: 140,
+    editable: 'numero',
+    suma: 'USD',
+    ancho: 95,
   },
-  { id: 'destino', encabezado: 'Destino', valor: (p) => p.destino, ancho: 140, tono: 'secundario' },
   {
-    id: 'entrega',
-    encabezado: 'Entrega prevista',
+    id: 'responsable',
+    encabezado: 'Responsable',
+    valor: (p) => p.responsable,
+    editable: 'lista',
+    opciones: PERSONAS,
+    ancho: 121,
+  },
+  {
+    id: 'fecha',
+    encabezado: 'Entrega',
     valor: (p) => p.entrega,
-    celda: (p) => (p.entrega ? fechaCorta(p.entrega) : null),
-    titulo: (p) => (p.entrega ? fechaCorta(p.entrega) : null),
-    ancho: 150,
-  },
-  {
-    id: 'guia',
-    encabezado: 'Guía',
-    valor: (p) => p.guia,
-    codigo: true,
+    celda: (p) => p.entrega && fechaCorta(p.entrega),
     tono: 'secundario',
-    ancho: 140,
-    tipo: 'codigo',
+    ancho: 103,
   },
 ];
 
-function contar<T extends string>(f: (p: Pedido) => T, v: T) {
-  let n = 0;
-  for (const p of PEDIDOS) if (f(p) === v) n++;
-  return n;
+/** Cada cifra lleva la marca del estado que cuenta: la misma de la tabla. */
+const TIRA = [
+  { id: 'vencido', etiqueta: 'Vencidos', forma: 'rombo', tono: 'rojo' },
+  { id: 'en-curso', etiqueta: 'En curso', forma: 'cursor', tono: 'cursor' },
+  { id: 'en-proceso', etiqueta: 'En proceso', forma: 'medio', tono: 'acento' },
+  { id: 'pendiente', etiqueta: 'Pendientes', forma: 'anillo', tono: 'ambar' },
+  { id: 'completado', etiqueta: 'Completados', forma: 'lleno', tono: 'verde' },
+  { id: 'anulado', etiqueta: 'Anulados', forma: 'guion', tono: 'gris' },
+] as const;
+
+/* --- Los filtros: cada opción dice cuántos hay con lo demás que ya está puesto ------------------------------ */
+
+type Clave = 'cliente' | 'producto' | 'ciudad' | 'responsable' | 'semana';
+/** «Sin responsable» va de último. */
+const valoresDe = (clave: Clave) =>
+  [...new Set(PEDIDOS.map((p) => p[clave]))]
+    .map((valor) => ({ valor, etiqueta: valor || `Sin ${clave}`, nota: undefined as string | undefined }))
+    .sort((a, b) => Number(!a.valor) - Number(!b.valor) || a.etiqueta.localeCompare(b.etiqueta, 'es'));
+const CATEGORIAS = [
+  { id: 'cliente', etiqueta: 'Cliente', icono: <IconoClientes />, opciones: valoresDe('cliente') },
+  { id: 'producto', etiqueta: 'Producto', icono: <IconoInventario />, opciones: valoresDe('producto') },
+  { id: 'ciudad', etiqueta: 'Ciudad', icono: <IconoUbicacion />, opciones: valoresDe('ciudad') },
+  { id: 'responsable', etiqueta: 'Responsable', icono: <IconoUsuario />, opciones: valoresDe('responsable') },
+  {
+    id: 'semana',
+    etiqueta: 'Semana',
+    icono: <IconoCalendario />,
+    opciones: porSemana()
+      .reverse()
+      .map(({ semana }) => ({
+        valor: semana,
+        etiqueta: semana,
+        nota: motor.fecha.rango(...diasDeSemana(semana)).replace(/ \d{4}/g, ''),
+      })),
+  },
+] as const;
+
+const idDe = (p: Pedido) => p.id;
+const busca = crearBuscador((p: Pedido) => [p.id, p.cliente, p.ciudad, p.producto, p.responsable]);
+
+/** Un servidor de mentira: tarda lo que tarda uno y falla si no hay red. */
+async function subir() {
+  await espera(420 + Math.random() * 480);
+  if (!navigator.onLine) throw new Error('sin red');
 }
 
-const CATEGORIAS_FILTRO = [
-  {
-    id: 'estado',
-    etiqueta: 'Estado',
-    icono: <IconoEtiqueta tamano={16} />,
-    opciones: ESTADOS.map((e) => ({
-      valor: e,
-      etiqueta: ESTADOS_EJEMPLO[e].etiqueta,
-      cuenta: contar((p) => p.estado, e),
-    })),
-  },
-  {
-    id: 'cliente',
-    etiqueta: 'Cliente',
-    icono: <IconoClientes tamano={16} />,
-    opciones: CLIENTES.map((c) => ({ valor: c, etiqueta: c, cuenta: contar((p) => p.cliente, c) })),
-  },
-  {
-    id: 'categoria',
-    etiqueta: 'Categoría',
-    icono: <IconoCaja tamano={16} />,
-    opciones: CATEGORIAS.map((c) => ({
-      valor: c,
-      etiqueta: c,
-      cuenta: contar((p) => p.categoria, c),
-    })),
-  },
-  {
-    id: 'destino',
-    etiqueta: 'Destino',
-    icono: <IconoUbicacion tamano={16} />,
-    opciones: DESTINOS.map((d) => ({ valor: d, etiqueta: d, cuenta: contar((p) => p.destino, d) })),
-  },
-];
-
-const CAMPO: Record<string, (p: Pedido) => string> = {
-  estado: (p) => p.estado,
-  cliente: (p) => p.cliente,
-  categoria: (p) => p.categoria,
-  destino: (p) => p.destino,
-};
-
-/** Progreso estimado de la entrega según el estado (para la línea de ruta de la ventana). */
-const PROGRESO: Record<EstadoEjemplo, number> = {
-  pendiente: 0,
-  preparacion: 0.18,
-  camino: 0.62,
-  entregado: 1,
-  cancelado: 0,
-};
-
 export function Pedidos({
-  busquedaInicial = '',
-  pedidoInicial = null,
-  nuevoInicial = false,
+  busquedaInicial,
+  semanaInicial,
+  pedidoInicial,
+  nuevoInicial,
 }: {
-  busquedaInicial?: string;
-  pedidoInicial?: string | null;
-  nuevoInicial?: boolean;
+  busquedaInicial: string | null;
+  /** «S51»: los pedidos de esa semana. Es a donde lleva tocar una barra del Panel. */
+  semanaInicial: string | null;
+  pedidoInicial: string | null;
+  nuevoInicial: boolean;
 }) {
-  const [busqueda, setBusqueda] = useState(busquedaInicial);
-  const [seleccion, setSeleccion] = useState<SeleccionFiltros>({});
-  const inicial = pedidoInicial ? PEDIDOS.find((p) => p.id === pedidoInicial) : undefined;
-  const [elegido, setElegido] = useState<{
-    fila: Pedido;
-    origen: { x: number; y: number } | null;
-  } | null>(inicial ? { fila: inicial, origen: null } : null);
-  const [abierta, setAbierta] = useState(Boolean(inicial));
-  const [nuevo, setNuevo] = useState(nuevoInicial);
-  const [exportando, setExportando] = useState<EstadoAccion>('reposo');
+  const [pedidos, setPedidos] = usePedidos();
+  const [historia] = useHistoria();
+  const [vista, setVista] = useVistaPedidos();
+  const { estado, filtros: seleccion } = vista;
+  // La dirección puede pedir algo: una búsqueda o una semana. Lo que ya estaba puesto se quita
+  const [pedida] = useState({ busquedaInicial, semanaInicial });
+  useLayoutEffect(() => {
+    if (pedida.busquedaInicial !== null) setVista({ ...TODO_A_LA_VISTA, texto: pedida.busquedaInicial });
+    if (pedida.semanaInicial !== null) setVista((v) => ({ ...v, texto: '', estado: 'todos' }));
+  }, [pedida, setVista]);
 
-  // "Nuevo pedido" aparece en la paleta mientras esta pantalla está montada.
-  const accionesPaleta = useMemo<readonly ElementoPaleta[]>(
-    () => [
-      {
-        id: 'exportar-pedidos',
-        titulo: 'Exportar pedidos',
-        claves: 'descargar excel csv',
-        icono: IconoExportar,
-        accion: () => aviso.success('Exportación lista', { description: 'pedidos.csv (ficticio)' }),
-      },
-    ],
-    [],
+  const tabla = useRef<ControlTabla>(null);
+  const [abierto, setAbierto] = useState<string | null>(pedidoInicial);
+  const [origen, setOrigen] = useState<Element | null>(null);
+  const [creando, setCreando] = useState(nuevoInicial);
+  const porSubir = usePorSubir();
+
+  /* Qué se ve. La pantalla es la del mes; al pedir una semana se busca también en las de antes */
+  const texto = useDeferredValue(vista.texto);
+  const todos = useMemo(() => [...historia, ...pedidos], [historia, pedidos]);
+  const donde = seleccion.semana?.length ? todos : pedidos;
+  const { cumple, sin } = useMemo(() => {
+    const dice = busca(texto);
+    /** Los filtros puestos, menos uno: con lo demás se cuenta cuántos hay de cada cosa. */
+    const sin = (este?: Clave | 'estado') => (p: Pedido) =>
+      dice(p) &&
+      (este === 'estado' || estado === 'todos' || p.estado === estado) &&
+      CATEGORIAS.every(({ id }) => id === este || !seleccion[id]?.length || seleccion[id]?.includes(p[id]));
+    return { cumple: sin(), sin };
+  }, [texto, estado, seleccion]);
+  const [pasan, dejarVer] = useFiltradas(donde, idDe, cumple);
+  const visibles = useMemo(() => [...pasan].sort(porUrgencia), [pasan]);
+  // Cada número de la tira es lo que se encuentra al tocarlo
+  const cifras = useMemo(() => resumen(donde.filter(sin('estado'))), [donde, sin]);
+  const categorias = useMemo(
+    () =>
+      CATEGORIAS.map((c): CategoriaFiltro => {
+        const cuenta = new Map<string, number>();
+        for (const p of (c.id === 'semana' ? todos : donde).filter(sin(c.id))) {
+          cuenta.set(p[c.id], (cuenta.get(p[c.id]) ?? 0) + 1);
+        }
+        return { ...c, opciones: c.opciones.map((o) => ({ ...o, cuenta: cuenta.get(o.valor) ?? 0 })) };
+      }),
+    [todos, donde, sin],
   );
-  useAccionesPaleta(accionesPaleta);
+  const filtros: FiltrosTabla = {
+    categorias,
+    seleccion,
+    onSeleccion: (s) => setVista({ ...vista, filtros: s }),
+  };
+  const verEstado = (id: string) => setVista({ ...vista, estado: id });
 
-  const termino = normalizarTexto(busqueda);
-  const filtrar = (excluir?: string) =>
-    PEDIDOS.filter((p) => {
-      if (
-        termino &&
-        !normalizarTexto(`${p.numero} ${p.cliente} ${p.guia ?? ''} ${p.destino}`).includes(termino)
-      )
-        return false;
-      for (const [cat, valores] of Object.entries(seleccion)) {
-        if (cat === excluir || valores.length === 0) continue;
-        const campo = CAMPO[cat];
-        if (campo && !valores.includes(campo(p))) return false;
-      }
-      return true;
+  // Desde el Panel, la barra que se tocó viaja hasta volverse la ficha de su semana
+  useEffect(() => {
+    if (semanaInicial === null) return;
+    const salida = salidaReciente();
+    // Al salir del efecto: adentro React todavía no pone la ficha, y hay que medir a dónde llega la barra
+    queueMicrotask(() => {
+      // La pantalla solo aparece: si además subiera, la barra mediría mal
+      if (salida) document.querySelector('[data-ob-vista="entra"]')?.getAnimations().forEach((a) => a.finish());
+      tabla.current?.filtrar('semana', semanaInicial, { desde: salida && { rect: salida.rect, cara: salida.color } });
     });
-  const filas = filtrar();
-  // La tira cuenta con todos los filtros salvo el de estado: así cada cifra dice cuántos hay.
-  const base = filtrar('estado');
+  }, [semanaInicial]);
 
-  const estados = seleccion.estado ?? [];
-  const activoTira = estados.length === 0 ? 'todos' : estados.length === 1 ? estados[0] : null;
-  const unidades = (lista: readonly Pedido[]) =>
-    `${formatearDecimal(
-      lista.reduce((n, p) => n + p.unidades, 0),
-      0,
-    )} u.`;
+  // Los avisos se paran encima del renglón de totales: abajo taparían justo la suma que se está mirando
+  useLayoutEffect(() => {
+    document.body.setAttribute('data-sobre-totales', '');
+    return () => document.body.removeAttribute('data-sobre-totales');
+  }, []);
 
-  const elementosTira = [
-    {
-      id: 'todos',
-      etiqueta: 'Todos',
-      icono: <IconoCaja tamano={14} />,
-      valor: base.length,
-      secundario: unidades(base),
-    },
-    ...ESTADOS.map((e) => {
-      const lista = base.filter((p) => p.estado === e);
-      const a = ESTADOS_EJEMPLO[e];
-      return {
-        id: e,
-        etiqueta: a.etiqueta,
-        icono: <GlifoEstado forma={a.forma} className={CLASES_TONO[a.tono].glifo} />,
-        valor: lista.length,
-        secundario: unidades(lista),
-      };
-    }),
-  ];
-
-  const hayFiltros = Boolean(busqueda) || Object.keys(seleccion).length > 0;
-  const limpiar = () => {
-    setBusqueda('');
-    setSeleccion({});
+  /* Qué se cambia */
+  const cambiar = useCambiarPedidos();
+  // La ventana vuelve a su fila y el guion pasa por lo que cambió
+  const guardar = useGuardarPedido((id, claves) => tabla.current?.subrayar(id, claves));
+  /** La luz sale de una fila y cada estado cambia cuando le llega. Devuelve cómo deshacerlo. */
+  const pasarA = (ids: readonly string[], a: EstadoSistema, desde?: Element) => {
+    const antes = new Map(todos.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.estado]));
+    const enOnda = (estadoDe: (p: Pedido) => EstadoSistema, sale?: Element) => {
+      const cambio = () => cambiar(ids, (p) => conEstado(p, estadoDe(p)));
+      // Para deshacer puede que ya se esté en otra pantalla
+      if (tabla.current) tabla.current.onda(ids, cambio, sale);
+      else cambio();
+    };
+    enOnda(() => a, desde);
+    return () => enOnda((p) => antes.get(p.id) ?? p.estado);
+  };
+  const enLote = (a: 'completado' | 'anulado', { ids, soltar }: SeleccionTabla) => {
+    const deshacer = pasarA(ids, a);
+    soltar();
+    aviso.exito(`${plural(ids.length, 'pedido', 'pedidos')} ${a}${ids.length === 1 ? '' : 's'}`, {
+      accion: { texto: 'Deshacer', hacer: deshacer },
+    });
   };
 
-  const exportar = () => {
-    setExportando('cargando');
-    setTimeout(() => {
-      setExportando('listo');
-      aviso.success('Exportación lista', {
-        description: `${plural(filas.length, 'pedido', 'pedidos')} en pedidos.csv (ficticio)`,
-      });
-    }, 900);
-    setTimeout(() => setExportando('reposo'), 2400);
+  const abrir = (p: Pedido, desde: Element) => {
+    setOrigen(desde);
+    setAbierto(p.id);
   };
+  const pedido = todos.find((p) => p.id === abierto) ?? null;
 
-  const fila = elegido?.fila;
-  const abiertos = PEDIDOS.filter(esAbierto).length;
+  const semanas = seleccion.semana ?? [];
+  const cuando =
+    semanas.length === 1
+      ? motor.fecha.rango(...diasDeSemana(semanas[0] ?? ''))
+      : semanas.length
+        ? `${semanas.length} semanas`
+        : 'Diciembre de 2026';
+  const { hoy } = resumen(pedidos);
+  const que = porSubir
+    ? `${plural(porSubir, 'cambio', 'cambios')} por subir`
+    : !semanas.length && hoy
+      ? `${plural(hoy, 'entrega', 'entregas')} hoy`
+      : '';
 
   return (
-    <Pagina>
+    <Pagina llena>
       <EncabezadoPagina
         titulo="Pedidos"
-        subtitulo={`${plural(PEDIDOS.length, 'pedido', 'pedidos')}, ${plural(abiertos, 'abierto', 'abiertos')}`}
+        contexto={[cuando, que].filter(Boolean).join(' · ')}
         acciones={
           <>
-            <Boton
-              variante="secundario"
-              estado={exportando}
-              textoListo="Exportado"
-              onClick={exportar}
-            >
-              <IconoExportar tamano={16} />
-              Exportar
-            </Boton>
-            <Boton variante="primario" onClick={() => setNuevo(true)}>
-              <IconoMas tamano={16} />
+            <Entrada
+              type="search"
+              value={vista.texto}
+              onChange={(e) => setVista({ ...vista, texto: e.target.value })}
+              placeholder="Pedido, cliente o ciudad"
+              aria-label="Buscar pedidos"
+              icono={<IconoBuscar />}
+              atajo="/"
+              claseContenedor="ob-barra-herramientas__busqueda"
+            />
+            <BotonFiltros {...filtros} />
+            <Exportar cuantos={visibles.length} />
+            <Boton variante="primario" atajo="N" onClick={() => setCreando(true)}>
+              <IconoNuevo />
               Nuevo pedido
             </Boton>
           </>
         }
       />
-
-      <TiraCifras
-        className="mb-4"
-        etiqueta="Filtrar por estado"
-        elementos={elementosTira}
-        activo={activoTira}
-        onActivo={(id) => {
-          const { estado: _, ...resto } = seleccion;
-          setSeleccion(id === 'todos' ? resto : { ...resto, estado: [id] });
+      <Pila>
+        <TiraCifras
+          etiqueta="Filtrar por estado"
+          activo={estado}
+          onActivo={verEstado}
+          elementos={[
+            {
+              id: 'todos',
+              etiqueta: 'Todos',
+              valor: cifras.total,
+              apagado: cifras.total === 0,
+              secundario: `${formatearNumero(cifras.unidades)} u`,
+            },
+            ...TIRA.map((e) => {
+              const { n, unidades } = cifras.porEstado[e.id];
+              return {
+                ...e,
+                valor: n,
+                apagado: n === 0,
+                secundario: e.id === 'anulado' ? 'no suman' : `${formatearNumero(unidades)} u`,
+              };
+            }),
+          ]}
+        />
+        <TablaDatos
+          ref={tabla}
+          etiqueta="Pedidos"
+          nombrePlural="pedidos"
+          filas={visibles}
+          total={donde.length}
+          columnas={COLUMNAS}
+          idFila={idDe}
+          sinSuma={(p) => p.estado === 'anulado'}
+          ordenInicial={[{ id: 'estado', desc: false }]}
+          filtros={filtros}
+          aire="var(--esp-2-5)"
+          recordar="pedidos"
+          pie={false}
+          onAbrirFila={abrir}
+          onEditar={async ({ id, columna, valor }) => {
+            await subir();
+            cambiar([id], (p) => {
+              if (columna === 'estado') return conEstado(p, valor as EstadoSistema);
+              return { ...p, [columna]: columna === 'responsable' ? valor : Number(valor) || 0 };
+            });
+          }}
+          menuFila={(p, fila, columna) => (
+            <>
+              {columna === 'estado' ? (
+                <>
+                  {/* El estado ya se filtra en la tira: es lo mismo que tocarla */}
+                  <MenuElemento icono={<IconoFiltro />} onSelect={() => verEstado(p.estado)}>
+                    Solo {TIRA.find((e) => e.id === p.estado)?.etiqueta.toLowerCase()}
+                  </MenuElemento>
+                  <MenuSeparador />
+                </>
+              ) : null}
+              <MenuElemento icono={<IconoVer />} meta="Enter" onSelect={() => abrir(p, fila)}>
+                Abrir
+              </MenuElemento>
+              <MenuElemento
+                icono={<IconoCopiar />}
+                onSelect={() => motor.copiar(p.id).then(() => aviso.exito(`Copiado: ${p.id}`, { duracion: 2000 }))}
+              >
+                Copiar referencia
+              </MenuElemento>
+              <MenuSeparador />
+              <MenuElemento
+                peligro
+                icono={<IconoEliminar />}
+                onSelect={() =>
+                  aviso(`Pedido ${p.id} anulado`, {
+                    accion: { texto: 'Deshacer', hacer: pasarA([p.id], 'anulado', fila) },
+                  })
+                }
+              >
+                Anular
+              </MenuElemento>
+            </>
+          )}
+          lote={(s) => (
+            <>
+              <Boton variante="fantasma" tamano="sm" onClick={() => enLote('completado', s)}>
+                <IconoCheck />
+                Completar
+              </Boton>
+              <Boton variante="fantasma" tamano="sm" onClick={(e) => exportar(e.currentTarget, s.ids.length)}>
+                <IconoExportar />
+                Exportar
+              </Boton>
+              <Boton variante="fantasma" tamano="sm" onClick={() => enLote('anulado', s)}>
+                <IconoEliminar />
+                Anular
+              </Boton>
+            </>
+          )}
+        />
+      </Pila>
+      <DetallePedido
+        pedido={pedido}
+        origen={origen}
+        onCerrar={() => setAbierto(null)}
+        onGuardar={(nuevo) => {
+          setAbierto(null);
+          if (pedido) guardar(pedido, nuevo);
         }}
       />
-
-      <BarraFiltros
-        className="mb-3"
-        busqueda={busqueda}
-        onBusqueda={setBusqueda}
-        marcadorBusqueda="Buscar pedido, cliente o guía"
-        categorias={CATEGORIAS_FILTRO}
-        seleccion={seleccion}
-        onSeleccion={setSeleccion}
-        ocultarQuitarFiltros
-        acciones={
-          hayFiltros ? (
-            <Boton variante="fantasma" onClick={limpiar}>
-              Limpiar
-            </Boton>
-          ) : null
-        }
+      <NuevoPedido
+        abierto={creando}
+        onAbiertoCambio={setCreando}
+        cerrarHacia={() => tabla.current?.recibida()}
+        onCrear={(datos) => {
+          const nuevo = nuevoPedido(datos, pedidos);
+          tabla.current?.recibir(() => {
+            setPedidos([...pedidos, nuevo]);
+            dejarVer(nuevo.id); // se ve aunque no pase el filtro
+            setCreando(false);
+          });
+          aviso.exito(`${nuevo.id} creado`, {
+            accion: { texto: 'Deshacer', hacer: () => setPedidos((hay) => hay.filter((p) => p.id !== nuevo.id)) },
+          });
+        }}
       />
-
-      <Tarjeta className="overflow-hidden">
-        <TablaDatos
-          etiqueta="Pedidos"
-          filas={filas}
-          columnas={COLUMNAS}
-          idFila={(p) => p.id}
-          seleccionada={abierta ? (fila?.id ?? null) : null}
-          nombrePlural="pedidos"
-          altoMaximo="calc(100vh - 412px)"
-          onAbrirFila={(f, origen) => {
-            setElegido({ fila: f, origen });
-            setAbierta(true);
-          }}
-          vacio={
-            <EstadoVacio
-              dibujo="busqueda"
-              titulo="Sin resultados"
-              descripcion={
-                busqueda
-                  ? `Ningún pedido coincide con «${busqueda}».`
-                  : 'Ningún pedido coincide con los filtros.'
-              }
-              accion={
-                <Boton variante="secundario" onClick={limpiar}>
-                  Limpiar filtros
-                </Boton>
-              }
-              compacto
-            />
-          }
-        />
-      </Tarjeta>
-
-      {fila ? (
-        <VentanaPedido
-          key={fila.id}
-          pedido={fila}
-          abierta={abierta}
-          onAbiertaCambio={setAbierta}
-          origen={elegido?.origen ?? null}
-        />
-      ) : null}
-
-      <DialogoNuevo abierto={nuevo} onAbiertoCambio={setNuevo} />
     </Pagina>
   );
 }
 
-function VentanaPedido({
-  pedido,
-  abierta,
-  onAbiertaCambio,
-  origen,
-}: {
-  pedido: Pedido;
-  abierta: boolean;
-  onAbiertaCambio: (a: boolean) => void;
-  origen: { x: number; y: number } | null;
-}) {
-  const [cliente, setCliente] = useState(pedido.cliente);
-  const [unidades, setUnidades] = useState<number | null>(pedido.unidades);
-  const [destino, setDestino] = useState(pedido.destino);
-  const [entrega, setEntrega] = useState(pedido.entrega);
-  const [notas, setNotas] = useState('');
-  const [guardar, setGuardar] = useState<EstadoAccion>('reposo');
-  const sucia =
-    cliente !== pedido.cliente ||
-    unidades !== pedido.unidades ||
-    destino !== pedido.destino ||
-    entrega !== pedido.entrega ||
-    notas !== '';
-  const a = ESTADOS_EJEMPLO[pedido.estado];
-
+function Exportar({ cuantos }: { cuantos: number }) {
+  const boton = useRef<HTMLButtonElement>(null);
   return (
-    <Ventana
-      abierta={abierta}
-      onAbiertaCambio={onAbiertaCambio}
-      origen={origen}
-      sucia={sucia && guardar === 'reposo'}
-      descripcion={`Detalle del pedido ${pedido.numero}`}
-      antetitulo={
-        <>
-          <span className="codigo">{pedido.numero}</span>
-          <span aria-hidden className="size-0.75 rounded-pildora bg-texto-4" />
-          <PildoraEstado estado={a} />
-        </>
-      }
-      titulo={pedido.cliente}
-      resumen={[
-        { etiqueta: 'Unidades', valor: formatearDecimal(pedido.unidades, 0) },
-        { etiqueta: 'Importe', valor: formatearMoneda(pedido.importe) },
-        { etiqueta: 'Entrega prevista', valor: fechaCorta(pedido.entrega) },
-      ]}
-      pestanas={[
-        {
-          id: 'general',
-          etiqueta: 'General',
-          icono: <IconoCaja tamano={16} />,
-          contenido: (
-            <div className="grid grid-cols-2 gap-4">
-              <Campo etiqueta="Cliente" htmlFor="v-cliente" className="col-span-2">
-                <Entrada id="v-cliente" value={cliente} onChange={(e) => setCliente(e.target.value)} />
-              </Campo>
-              <Campo etiqueta="Categoría" htmlFor="v-categoria">
-                <Selector
-                  id="v-categoria"
-                  valor={pedido.categoria}
-                  opciones={OPCIONES_CATEGORIAS}
-                  deshabilitado
-                />
-              </Campo>
-              <Campo etiqueta="Unidades" htmlFor="v-unidades">
-                <EntradaNumero
-                  id="v-unidades"
-                  valor={unidades}
-                  onCambio={setUnidades}
-                  unidad="u."
-                  decimales={0}
-                />
-              </Campo>
-            </div>
-          ),
-        },
-        {
-          id: 'entrega',
-          etiqueta: 'Entrega',
-          icono: <IconoUbicacion tamano={16} />,
-          contenido: (
-            <div className="grid grid-cols-2 gap-4">
-              <Campo etiqueta="Destino" htmlFor="v-destino">
-                <Selector
-                  id="v-destino"
-                  valor={destino}
-                  onCambio={setDestino}
-                  opciones={OPCIONES_DESTINOS}
-                />
-              </Campo>
-              <Campo etiqueta="Entrega prevista" htmlFor="v-entrega">
-                <CampoFecha id="v-entrega" valor={entrega} onCambio={setEntrega} />
-              </Campo>
-              <div className="col-span-2 pt-3">
-                <LineaRuta
-                  progreso={PROGRESO[pedido.estado]}
-                  estado={pedido.estado === 'entregado' ? 'llegado' : pedido.estado === 'camino' ? 'curso' : 'pendiente'}
-                  origen={
-                    <>
-                      <span className="font-medium text-texto-1">Almacén central</span>
-                      <span className="text-texto-3">Salida {fechaCorta('2026-10-02', true)}</span>
-                    </>
-                  }
-                  destino={
-                    <>
-                      <span className="font-medium text-texto-1">{destino}</span>
-                      <span className="text-texto-3">
-                        {entrega ? `Prevista ${fechaCorta(entrega, true)}` : 'Sin fecha'}
-                      </span>
-                    </>
-                  }
-                />
-              </div>
-            </div>
-          ),
-        },
-        {
-          id: 'notas',
-          etiqueta: 'Notas',
-          icono: <IconoDocumento tamano={16} />,
-          cuenta: notas ? '1' : undefined,
-          contenido: (
-            <Campo etiqueta="Notas internas" htmlFor="v-notas" ayuda="Solo las ve tu equipo.">
-              <AreaTexto
-                id="v-notas"
-                rows={6}
-                value={notas}
-                onChange={(e) => setNotas(e.target.value)}
-                placeholder="Indicaciones de entrega, contacto en destino…"
-              />
-            </Campo>
-          ),
-        },
-      ]}
-      pie={
-        <>
-          <Boton variante="secundario" onClick={() => onAbiertaCambio(false)}>
-            Cancelar
-          </Boton>
-          <Boton
-            variante="primario"
-            estado={guardar}
-            textoListo="Guardado"
-            disabled={!sucia && guardar === 'reposo'}
-            onClick={() => {
-              setGuardar('cargando');
-              setTimeout(() => setGuardar('listo'), 700);
-              setTimeout(() => {
-                onAbiertaCambio(false);
-                aviso.success('Pedido guardado', { description: pedido.numero });
-              }, 1500);
-            }}
-          >
-            Guardar cambios
-          </Boton>
-        </>
-      }
-    />
-  );
-}
-
-function DialogoNuevo({
-  abierto,
-  onAbiertoCambio,
-}: {
-  abierto: boolean;
-  onAbiertoCambio: (a: boolean) => void;
-}) {
-  const [cliente, setCliente] = useState<string | null>(null);
-  const [categoria, setCategoria] = useState<string>('');
-  const [unidades, setUnidades] = useState<number | null>(null);
-  const [entrega, setEntrega] = useState<string | null>(null);
-  const [intento, setIntento] = useState(false);
-  const [estado, setEstado] = useState<EstadoAccion>('reposo');
-  const faltaCliente = intento && !cliente;
-
-  const cambiarAbierto = (a: boolean) => {
-    onAbiertoCambio(a);
-    if (!a) {
-      setCliente(null);
-      setCategoria('');
-      setUnidades(null);
-      setEntrega(null);
-      setIntento(false);
-      setEstado('reposo');
-    }
-  };
-
-  return (
-    <Dialogo open={abierto} onOpenChange={cambiarAbierto}>
-      <DialogoContenido className="w-(--ancho-dialogo)">
-        <DialogoEncabezado
-          titulo="Nuevo pedido"
-          descripcion="Datos mínimos para registrar el pedido. En la demo no se guarda nada."
-        />
-        <DialogoCuerpo className="grid grid-cols-2 gap-4">
-          <Campo
-            etiqueta="Cliente"
-            htmlFor="n-cliente"
-            className="col-span-2"
-            error={faltaCliente ? 'Elige un cliente' : undefined}
-          >
-            <Combobox
-              id="n-cliente"
-              valor={cliente}
-              onCambio={setCliente}
-              opciones={OPCIONES_CLIENTES}
-              marcador="Elegir cliente"
-              marcadorBusqueda="Buscar cliente…"
-              invalido={faltaCliente}
-            />
-          </Campo>
-          <Campo etiqueta="Categoría" htmlFor="n-categoria">
-            <Selector
-              id="n-categoria"
-              valor={categoria || undefined}
-              onCambio={setCategoria}
-              opciones={OPCIONES_CATEGORIAS}
-              marcador="Sin categoría"
-            />
-          </Campo>
-          <Campo etiqueta="Unidades" htmlFor="n-unidades" marca="Opcional">
-            <EntradaNumero
-              id="n-unidades"
-              valor={unidades}
-              onCambio={setUnidades}
-              unidad="u."
-              decimales={0}
-            />
-          </Campo>
-          <Campo etiqueta="Entrega prevista" htmlFor="n-entrega" className="col-span-2">
-            <CampoFecha id="n-entrega" valor={entrega} onCambio={setEntrega} />
-          </Campo>
-        </DialogoCuerpo>
-        <DialogoPie>
-          <DialogoCerrar asChild>
-            <Boton variante="secundario">Cancelar</Boton>
-          </DialogoCerrar>
-          <Boton
-            variante="primario"
-            estado={estado}
-            textoListo="Creado"
-            onClick={() => {
-              setIntento(true);
-              if (!cliente) return;
-              setEstado('cargando');
-              setTimeout(() => setEstado('listo'), 700);
-              setTimeout(() => {
-                cambiarAbierto(false);
-                aviso.success('Pedido creado', { description: 'PED-2611-281 (ficticio)' });
-              }, 1400);
-            }}
-          >
-            Crear pedido
-          </Boton>
-        </DialogoPie>
-      </DialogoContenido>
-    </Dialogo>
+    <Menu>
+      <MenuDisparador asChild>
+        <Boton ref={boton} desplegable atajo="E">
+          <IconoExportar />
+          Exportar
+        </Boton>
+      </MenuDisparador>
+      <MenuContenido align="end">
+        <MenuElemento
+          icono={<IconoArchivoExcel />}
+          onSelect={() => boton.current && exportar(boton.current, cuantos)}
+        >
+          Excel
+        </MenuElemento>
+        <MenuElemento icono={<IconoImprimir />} onSelect={() => window.print()}>
+          PDF para imprimir
+        </MenuElemento>
+      </MenuContenido>
+    </Menu>
   );
 }

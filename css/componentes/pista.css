@@ -5,6 +5,7 @@
  *   data-pista-atajo="Ctrl B"  teclas junto al texto
  *   data-pista-lado="top|bottom|left|right" (por defecto top)
  *   data-pista-solo="plegada"  solo con la barra lateral plegada
+ * Las teclas de data-pista-atajo se escriben con «Ctrl»: en un Mac se leen con ⌘.
  * Aparece a los 450 ms; mientras se recorre una barra de iconos, las siguientes salen al instante.
  * Una única pista viva en el documento (role="tooltip", enlazada con aria-describedby).
  *
@@ -20,25 +21,31 @@
   align-items: center;
   gap: var(--esp-2);
   max-width: 280px;
-  padding: var(--esp-1) var(--esp-2);
-  border: 1px solid var(--linea-fuerte);
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  padding: 5px var(--esp-2-5);
   border-radius: var(--r-control);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
   box-shadow: var(--sombra-flotante);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
   pointer-events: none;
   transform-origin: var(--ob-origen, bottom center);
+}
+.ob-pista[data-estatico] {
+  position: absolute;
+  top: auto;
+  left: auto;
+  z-index: 1;
+  width: max-content;
 }
 .ob-pista .ob-pista__secundario + .ob-pista__secundario {
   margin-left: 0;
 }
 .ob-pista__secundario {
   margin-left: 2px;
-  font-weight: 400;
+  font-weight: var(--peso-texto);
   color: var(--texto-3);
   font-feature-settings: var(--rasgos-cifras);
 }
@@ -46,6 +53,7 @@
 .ob-popover {
   min-width: 220px;
   max-width: min(420px, calc(100vw - 24px));
+  border-radius: var(--r-tarjeta);
   padding: var(--esp-4);
 }
 .ob-popover--sin-relleno {
@@ -55,6 +63,7 @@
   font-size: var(--txt-titulo-tarjeta);
   line-height: var(--txt-titulo-tarjeta-alto);
   font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-tarjeta-espacio);
   color: var(--texto-1);
 }
@@ -67,4 +76,8 @@
   justify-content: flex-end;
   gap: var(--esp-2);
   margin-top: var(--esp-4);
+}
+/* Un fantasma no tiene borde que se vea: el que llega al margen es su texto */
+.ob-popover__pie > .ob-boton--fantasma:last-child {
+  margin-right: -11px;
 }

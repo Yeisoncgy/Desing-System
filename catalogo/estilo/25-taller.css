@@ -1,0 +1,604 @@
+/* ---------- Taller de marca ---------- */
+.cat-taller {
+  --hueco: var(--esp-5);
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--hueco);
+}
+.cat-taller__mandos {
+  position: sticky;
+  top: var(--esp-5);
+}
+.cat-taller__mandos .ob-tarjeta__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3-5);
+  padding: var(--esp-4) var(--esp-4-5);
+}
+.cat-taller__color {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: var(--esp-2);
+}
+.cat-taller__muestra {
+  display: block;
+  overflow: hidden;
+  height: var(--alto-control);
+  border-radius: var(--r-control);
+  box-shadow: 0 0 0 1px var(--linea-fuerte);
+  cursor: pointer;
+}
+.cat-taller__muestra input {
+  display: block;
+  width: 160%;
+  height: 160%;
+  margin: -12%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cat-taller__muestra:focus-within {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: var(--foco-separacion);
+}
+.cat-taller__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+/* El surco de cada tinte enseña lo que se elige: qué color y cuánto */
+.cat-taller__tinte[data-de="tono"] .ob-deslizador {
+  /* obsidiana-permitir-bloque: es la rueda de color misma, no una decoración */
+  --ob-surco: linear-gradient(90deg, oklch(0.6 0.11 0), oklch(0.6 0.11 60), oklch(0.6 0.11 120), oklch(0.6 0.11 180), oklch(0.6 0.11 240), oklch(0.6 0.11 300), oklch(0.6 0.11 360));
+}
+.cat-taller__tinte[data-de="croma"] .ob-deslizador {
+  /* obsidiana-permitir-bloque: del gris al tinte elegido */
+  --ob-surco: linear-gradient(90deg, oklch(0.6 0 0), oklch(0.6 0.11 var(--h, 264)));
+}
+.cat-taller__pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+.cat-taller__resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  min-width: 0;
+}
+/* Los dos temas van siempre a la par: lo mismo, a la misma altura, para comparar de un vistazo */
+.cat-taller__temas,
+.cat-taller__salida {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 292px), 1fr));
+  gap: var(--esp-8) var(--hueco);
+}
+.cat-tema {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3-5);
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-4-5) var(--esp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-hoja);
+  background:
+    var(--lienzo-luz) no-repeat padding-box,
+    linear-gradient(var(--lienzo), var(--lienzo)) padding-box,
+    var(--canto-hoja) border-box;
+  color: var(--texto-1);
+}
+.cat-tema__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.cat-tema .cat-fila > .ob-boton + .ob-control {
+  margin-left: auto;
+}
+.cat-tema .ob-tarjeta__cuerpo {
+  padding-block: var(--esp-3) var(--esp-2);
+}
+.cat-tema .ob-grafica {
+  height: 112px;
+}
+/* La elegida se marca hasta el borde de la hoja y su texto sigue en la línea de los demás */
+.cat-tema .ob-lista {
+  margin-inline: calc(var(--esp-3) * -1);
+}
+.cat-taller__contrastes {
+  margin-top: var(--esp-3);
+}
+.cat-contraste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 72px;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 38px;
+  border-top: 1px solid var(--linea);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-contraste:first-child {
+  min-height: 0;
+  padding-bottom: var(--esp-2);
+  border-top: 0;
+  font-size: var(--txt-columna);
+  line-height: var(--txt-columna-alto);
+  font-weight: var(--peso-medio);
+  color: var(--texto-3);
+}
+.cat-contraste > :not(:first-child) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+}
+.cat-contraste b {
+  width: 32px;
+  font-weight: inherit;
+}
+.cat-contraste [data-falla] {
+  color: var(--rojo-texto);
+}
+.cat-contraste [data-falla] b {
+  font-weight: var(--peso-fuerte);
+}
+/* La pareja, con la forma de lo que es */
+.cat-contraste i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  border-radius: var(--r-mini);
+  background: var(--detras);
+  box-shadow: 0 0 0 1px var(--linea);
+  font-size: var(--txt-etiqueta);
+  font-weight: var(--peso-medio);
+  color: var(--delante);
+}
+.cat-contraste i[data-forma="enlace"] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cat-contraste i::before {
+  background: currentColor;
+}
+.cat-contraste i[data-forma="anillo"]::before {
+  content: "";
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  background: none;
+  box-shadow: 0 0 0 2px currentColor;
+}
+.cat-contraste i[data-forma="guion"]::before {
+  content: "";
+  width: 10px;
+  height: 3px;
+}
+.cat-contraste i[data-forma="barra"]::before {
+  content: "";
+  align-self: end;
+  width: 8px;
+  height: 15px;
+  border-radius: 2px 2px 0 0;
+}
+.cat-taller__salida .cat-bloque-codigo {
+  margin-top: var(--esp-3);
+}
+
+@media (min-width: 1400px) {
+  .cat-taller {
+    --hueco: var(--esp-6);
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+}
+@media (max-width: 1060px) {
+  .cat-taller {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-taller__mandos {
+    position: relative; /* no estática: el filo de la tarjeta se mide desde ella */
+    top: 0;
+  }
+}
+
+/* ---------- Instalar ---------- */
+
+/* En bloque y no en rejilla: así la barra de secciones acompaña la página entera */
+.cat-pagina[data-vista="instalar"]:not([hidden]) {
+  display: block;
+}
+.cat-pagina[data-vista="instalar"] > .ob-pagina__encabezado {
+  margin-bottom: var(--esp-3);
+}
+/* Al ir a una sección, su título queda con aire debajo de la barra */
+.cat-pagina[data-vista="instalar"] > .cat-parte {
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-6);
+}
+/* Mientras se ve el título, la barra es la misma hoja con su luz; al quedarse sola arriba, se vuelve maciza */
+.cat-pagina[data-vista="instalar"] > .ob-subnav[data-suelta] {
+  background: none;
+}
+/* Primero lo que se obtiene: los tres pasos y, al lado, la plantilla hecha con las propias piezas */
+.cat-empezar {
+  display: grid;
+  grid-template-columns: 332px minmax(0, 1fr);
+  gap: var(--esp-10);
+  margin-top: var(--esp-5);
+}
+.cat-empezar__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-4);
+}
+.cat-empezar .cat-parte {
+  margin: 0;
+  scroll-margin-top: calc(var(--alto-subnav) + var(--esp-6));
+}
+.cat-empezar .ob-paso__texto {
+  gap: 2px;
+  white-space: normal;
+}
+.cat-empezar .ob-paso__marca {
+  color: var(--texto-1);
+}
+.cat-empezar .ob-paso__titulo {
+  color: var(--texto-1);
+}
+.cat-empezar .ob-paso__descripcion {
+  text-wrap: pretty;
+}
+.cat-empezar__marcas {
+  min-height: 26px;
+  display: flex;
+  gap: 8px;
+  margin: var(--esp-1) 0 var(--esp-3);
+}
+.cat-empezar .ob-paso__texto > .ob-codigo-linea {
+  align-self: flex-start;
+}
+.cat-empezar__texto > .ob-boton {
+  margin-top: auto;
+}
+/* En una pantalla baja el botón sube, para que se vea sin desplazar */
+@media (max-height: 640px) {
+  .cat-empezar__texto > .ob-boton {
+    margin-top: 0;
+  }
+}
+.cat-maqueta {
+  container: maqueta / inline-size;
+  position: relative;
+  display: block;
+  align-self: start;
+  height: 401px; /* la plantilla se arma un momento después que la página */
+  overflow: clip;
+  border-radius: var(--r-ventana);
+  background: var(--marco);
+  box-shadow:
+    0 0 0 1px var(--linea-fuerte),
+    var(--sombra-flotante);
+}
+/* Angosta deja caer lo que se puede adivinar, antes que recortar nombres */
+@container maqueta (max-width: 640px) {
+  .cat-maqueta__cabeza > .ob-selector__disparador,
+  .cat-maqueta :is(col, th, tbody td):nth-child(6),
+  .cat-maqueta tfoot td:last-child {
+    display: none;
+  }
+}
+.cat-maqueta__app {
+  zoom: 0.6;
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) / 244px minmax(0, 1fr);
+  height: 668px;
+  background: var(--marco-luz) no-repeat, var(--marco);
+  color: var(--texto-1);
+}
+.cat-maqueta__lateral {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: 0 var(--esp-3);
+  color: var(--lateral-texto-2);
+}
+.cat-maqueta__lateral .ob-lateral__enlace[aria-current="page"] {
+  background: var(--lateral-activo);
+  box-shadow: var(--sombra-lateral-activo);
+}
+.cat-maqueta__superior {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-6);
+  padding: 0 var(--esp-4) 0 var(--esp-7);
+}
+.cat-maqueta__superior > .ob-buscador {
+  width: 100%;
+}
+.cat-maqueta__superior > .ob-tema {
+  justify-self: end;
+}
+/* Como se ve en un portátil: lo mismo que hace ob-pagina--llena, sin depender del tamaño de esta ventana */
+.cat-maqueta__hoja {
+  --alto-fila: var(--alto-fila-compacta);
+  --alto-encabezado-tabla: 34px;
+  --txt-titulo: 22px;
+  --txt-titulo-alto: 28px;
+  --txt-cifra-2: 17px;
+  --txt-cifra-2-alto: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2-5);
+  margin: 0 var(--esp-2) var(--esp-2) 0;
+  padding: var(--esp-4) var(--esp-8) var(--esp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-hoja);
+  background:
+    var(--lienzo-luz) no-repeat padding-box,
+    linear-gradient(var(--lienzo), var(--lienzo)) padding-box,
+    var(--canto-hoja) border-box;
+}
+.cat-maqueta__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-bottom: 2px;
+}
+.cat-maqueta__cabeza > .ob-pagina__contexto {
+  flex: 1;
+  margin-left: var(--esp-1);
+}
+.cat-maqueta__cabeza > .ob-selector__disparador {
+  justify-content: flex-start;
+  gap: var(--esp-2-5);
+  width: 240px;
+}
+.cat-maqueta .ob-tira__elemento {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--esp-3);
+}
+.cat-maqueta .ob-tabla-marco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: clip;
+}
+.cat-maqueta :is(th, tfoot, thead) {
+  position: static;
+}
+
+/* Cada código con lo que sale al lado. En una bandeja, la pieza; en una hoja, la página */
+.cat-probar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--esp-3) var(--esp-8);
+}
+/* De lejos no se dibuja, solo guarda su alto: el código no se parte, así que es el mismo a cualquier ancho.
+   El relleno es para que esa contención no recorte sombras ni anillos de foco */
+@media (min-width: 901px) {
+  .cat-probar {
+    margin: calc(var(--esp-6) * -1) calc(var(--esp-5) * -1);
+    padding: var(--esp-6) var(--esp-5);
+    content-visibility: auto;
+    contain-intrinsic-height: auto var(--alto);
+  }
+}
+.cat-probar .cat-bloque-codigo {
+  max-width: none;
+}
+.cat-probar .ob-bloque-codigo__pre {
+  max-height: none;
+}
+.cat-probar__sale {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--esp-3);
+  min-width: 0;
+  padding: var(--esp-4);
+}
+.cat-probar__sale > .ob-tabla-marco,
+.cat-probar__sale > .ob-registro {
+  width: 100%;
+}
+/* Tablas de dos columnas: no hay nada que desplazar */
+.cat-probar .ob-tabla-desplazable {
+  overflow: clip; /* las celdas siguen la curva del canto */
+}
+.cat-probar .ob-tabla {
+  width: 100%;
+  min-width: 0;
+}
+.cat-probar th {
+  position: static;
+}
+.cat-probar__sale--hoja {
+  align-content: start;
+  align-self: start;
+  justify-items: stretch;
+  gap: var(--esp-4);
+  padding: var(--esp-5) var(--esp-5) var(--esp-6);
+  border: 1px solid transparent;
+  border-radius: var(--r-hoja);
+  background:
+    var(--lienzo-luz) no-repeat padding-box,
+    linear-gradient(var(--lienzo), var(--lienzo)) padding-box,
+    var(--canto-hoja) border-box;
+  box-shadow: var(--sombra-tarjeta);
+}
+.cat-probar__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cat-probar__dato.ob-codigo {
+  font-size: 11.5px;
+}
+.cat-probar__dato {
+  font-size: var(--txt-etiqueta);
+  line-height: 16px;
+  color: var(--texto-3);
+}
+.cat-consola code {
+  color: var(--texto-3);
+}
+.cat-consola b {
+  font-weight: 500;
+  color: var(--texto-1);
+}
+.cat-consola i {
+  color: var(--acento-texto);
+}
+.cat-reglas {
+  align-self: center;
+}
+.cat-reglas > li {
+  padding: 6px 0;
+  color: var(--texto-2);
+}
+.cat-reglas > li + li {
+  border-top: 1px solid var(--linea);
+}
+.cat-pedirlo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: var(--esp-3);
+}
+.cat-pedirlo > .cat-bloque-codigo {
+  width: 100%;
+}
+.cat-pedirlo__mensaje {
+  padding: var(--esp-2) var(--esp-3-5);
+  border-radius: var(--r-interno);
+  background: var(--lavado-3);
+}
+/* Lo que encontró cada paso sale cuando el paso termina */
+[data-instalar-agente] .ob-registro__dato {
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+[data-instalar-agente] .ob-registro__paso:not([data-estado="hecho"]) .ob-registro__dato {
+  opacity: 0;
+}
+.cat-navegadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-5);
+}
+.cat-navegadores > div {
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--linea);
+}
+.cat-navegadores :is(dt, dd) {
+  color: var(--texto-3);
+}
+.cat-navegadores b {
+  margin-right: var(--esp-1);
+  font-size: var(--txt-cifra-2);
+  line-height: 32px;
+  font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
+  color: var(--texto-1);
+}
+
+@media (max-width: 900px) {
+  .cat-empezar,
+  .cat-probar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-empezar {
+    gap: var(--esp-6);
+  }
+  /* El resultado va debajo de su código, y más aire separa una pareja de la otra */
+  .cat-probar > :nth-child(2n):not(:last-child) {
+    margin-bottom: var(--esp-4);
+  }
+  .cat-maqueta .ob-tira {
+    overflow: visible;
+  }
+}
+@media (max-width: 1060px) {
+  .cat-empezar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-6);
+  }
+}
+@media (max-width: 760px) {
+  .cat-maqueta .ob-tabla {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .cat-navegadores {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .cat-navegadores > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--esp-2) 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .cat-maqueta {
+    height: 334px;
+  }
+  .cat-maqueta__app {
+    zoom: 0.5;
+  }
+}
+@container maqueta (max-width: 540px) {
+  .cat-maqueta__app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-maqueta__lateral {
+    display: none;
+  }
+  .cat-maqueta__hoja {
+    margin-left: var(--esp-2);
+    padding-inline: var(--esp-5);
+  }
+}
+
+/* La plantilla se arma: cada parte entra por su lado */
+.cat-empezar[data-estrena] .cat-maqueta__lateral { animation: cat-por-la-izquierda 480ms var(--curva) 120ms backwards; }
+.cat-empezar[data-estrena] .cat-maqueta__superior { animation: cat-por-arriba 480ms var(--curva) 200ms backwards; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja { animation: cat-por-abajo 520ms var(--curva) 280ms backwards; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja > * { animation: cat-por-abajo 460ms var(--curva) backwards; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja > :nth-child(1) { animation-delay: 460ms; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja > :nth-child(2) { animation-delay: 530ms; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja > :nth-child(3) { animation-delay: 600ms; }
+.cat-empezar[data-estrena] .cat-maqueta__hoja > :nth-child(4) { animation-delay: 670ms; }
+@keyframes cat-por-la-izquierda {
+  from { opacity: 0; translate: -28px 0; }
+}
+@keyframes cat-por-arriba {
+  from { opacity: 0; translate: 0 -20px; }
+}
+@keyframes cat-por-abajo {
+  from { opacity: 0; translate: 0 28px; }
+}
+
+/* Con contraste alto, las muestras de color y las pantallas de ejemplo conservan sus colores: son el dato */
+@media (forced-colors: active) {
+  :is(.cat-taller__marcas, .cat-empezar__marcas) .cat-punto,
+  .cat-taller .ob-deslizador,
+  .cat-contraste i,
+  .cat-tema,
+  .cat-maqueta {
+    forced-color-adjust: none;
+  }
+}

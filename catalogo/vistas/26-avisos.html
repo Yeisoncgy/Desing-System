@@ -1,0 +1,123 @@
+<!--{ "id": "avisos", "titulo": "Avisos y procesos", "grupo": "Piezas", "icono": "campana", "claves": "toast notificacion banner proceso capsula progreso cargando esqueleto campana bandeja pendientes deshacer ctrl z", "contexto": "Lo que ya pasó, un aviso. Lo que está pasando, un proceso. Lo que falta atender, en la página" }-->
+<muestra titulo="La campana" texto="Guarda lo que terminó mientras mirabas otra cosa, con su acción viva. Ctrl Z deshace lo último." escena="capa campana" ancha>
+  <estampa forma="fondo"><div class="cat-capa__barra"><p class="ob-t-titulo-ventana">Pedidos</p><p class="ob-texto-3">diciembre de 2026</p></div><div data-cat-fondo="8"></div></estampa>
+  <button type="button" class="ob-boton ob-boton--icono" data-ob-bandeja aria-label="Pendientes">{i:campana}</button>
+  <estampa forma="capa">
+    <div class="ob-proceso" data-fase="en-curso" style="--ob-valor: 0">
+      <div class="ob-proceso__cabeza"><span class="ob-proceso__titulo"><span class="ob-proceso__texto">Exportando 48 pedidos</span><span class="ob-cursor" data-vivo></span></span><span class="ob-proceso__dato">0 de 48</span><span class="ob-proceso__icono" hidden>{i:exito}</span><span class="ob-proceso__acciones"><button type="button" class="ob-boton ob-boton--sm" hidden>Abrir</button><button type="button" class="ob-boton ob-boton--sm ob-boton--icono">{i:cerrar:14}</button></span></div>
+      <span class="ob-proceso__avance"></span>
+    </div>
+  </estampa>
+  <estampa forma="capa">
+    <div class="ob-aviso" data-estatico data-tono="info"><span class="ob-aviso__icono">{i:info}</span><div class="ob-aviso__cuerpo"><p class="ob-aviso__titulo">Pedido PE-26015 anulado</p></div><div class="ob-aviso__acciones"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Deshacer</button></div></div>
+  </estampa>
+  <estampa forma="capa" toca="[data-ob-bandeja]">
+    <div class="ob-popover ob-bandeja" data-estatico>
+      <div class="ob-bandeja__cabeza"><p class="ob-popover__titulo">Pendientes</p><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm">Limpiar</button></div>
+      <ul class="ob-lista ob-bandeja__lista">
+        <li class="ob-lista__elemento" data-nuevo><span class="ob-lista__icono" data-tono="info">{i:info}</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Pedido PE-26015 anulado</p><p class="ob-lista__subtitulo">ahora</p></div><div class="ob-lista__fin"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Deshacer</button></div></li>
+        <li class="ob-lista__elemento" data-nuevo><span class="ob-lista__icono" data-tono="exito">{i:exito}</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Pedidos.xlsx está listo</p><p class="ob-lista__subtitulo">ahora · 48 filas</p></div><div class="ob-lista__fin"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Abrir</button></div></li>
+      </ul>
+    </div>
+  </estampa>
+  <guion>
+// Con una campana en la página, el proceso o el aviso que dejó algo por hacer se recoge solo en ella.
+// También se le puede dejar algo:
+Obsidiana.bandeja.dejar({
+  titulo: "Pedidos.xlsx está listo",
+  detalle: "48 filas",
+  accion: { texto: "Abrir", hacer: () => Obsidiana.aviso({ titulo: "Aquí se abre el archivo" }) }
+});
+  </guion>
+</muestra>
+<muestra titulo="Proceso" texto="La cápsula se desprende del botón y viaja abajo: se sigue trabajando. Tócala para recoger los pasos o volver a verlos." escena="capa proceso" codigo="js" media>
+  <estampa forma="fondo"><div class="cat-capa__barra"></div><div data-cat-fondo="6" data-columnas="Pedido,Cliente,Estado"></div></estampa>
+  <div class="cat-capa__mandos">
+  <button type="button" class="ob-boton ob-boton--primario" data-cat-exportar>{i:exportar}Exportar 48 pedidos</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-exportar="error">Uno que falla</button>
+  </div>
+  <estampa toca="[data-cat-exportar]" forma="capa">
+    <div class="ob-proceso" data-fase="en-curso" data-abierto style="--ob-valor: 0.6">
+      <div class="ob-proceso__cabeza"><span class="ob-proceso__titulo"><span class="ob-proceso__texto">Exportando 48 pedidos</span><span class="ob-cursor" data-vivo></span></span><span class="ob-proceso__dato">29 de 48</span><span class="ob-proceso__acciones"><button type="button" class="ob-boton ob-boton--sm ob-boton--icono">{i:cerrar:14}</button></span></div>
+      <span class="ob-proceso__avance"></span>
+      <div class="ob-proceso__cuerpo"><ol class="ob-registro">
+        <li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span><span>Reunir los datos</span><span class="ob-registro__dato">48 filas</span></li>
+        <li class="ob-registro__paso" data-estado="actual"><span class="ob-registro__marca"></span><span>Armar el archivo</span><span class="ob-registro__dato">29 de 48</span></li>
+        <li class="ob-registro__paso"><span class="ob-registro__marca"></span><span>Guardar</span><span class="ob-registro__dato"></span></li>
+      </ol></div>
+    </div>
+  </estampa>
+  <guion>
+const p = Obsidiana.proceso({
+  titulo: "Exportando 48 pedidos",
+  desde: boton,
+  pasos: ["Reunir los datos", "Armar el archivo", "Guardar"]
+});
+p.avanzar("48 filas");               // pasa al siguiente paso
+p.valor(0.6, "29 de 48");            // el avance del paso actual
+p.listo("Pedidos.xlsx", { texto: "Abrir", hacer: abrir });
+p.error("No hay conexión", { texto: "Reintentar", hacer: otraVez });
+  </guion>
+</muestra>
+<muestra titulo="Avisos" texto="Salen abajo a la derecha, uno delante de otro. Pasa el cursor y la pila se abre: mientras tanto, el tiempo se detiene." escena="capa avisos" codigo="js" media>
+  <estampa forma="fondo"><div class="cat-capa__barra"></div><div data-cat-fondo="6" data-columnas="Pedido,Cliente,Estado"></div></estampa>
+  <div class="cat-capa__mandos">
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-aviso="exito">Quedó hecho</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-aviso="deshacer">Se deshace</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-aviso="error">Falló</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-aviso="progreso">Con avance</button>
+  </div>
+  <estampa forma="capa">
+    <div class="ob-avisos">
+      <div class="ob-aviso" data-tono="cargando" data-estado="visible"><span class="ob-aviso__icono"><span class="ob-cursor" data-vivo></span></span><div class="ob-aviso__cuerpo"><p class="ob-aviso__titulo">Subiendo contrato.pdf</p><p class="ob-aviso__descripcion">3,1 de 4,8 MB</p></div><div class="ob-aviso__progreso"><div class="ob-aviso__progreso-barra" style="--ob-progreso: 0.64"></div></div></div>
+      <div class="ob-aviso" data-tono="error" data-estado="visible"><span class="ob-aviso__icono">{i:error}</span><div class="ob-aviso__cuerpo"><p class="ob-aviso__titulo">No se guardó el pedido</p><p class="ob-aviso__descripcion">Se cortó la conexión. Lo escrito sigue aquí.</p></div><div class="ob-aviso__acciones"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Reintentar</button></div></div>
+      <div class="ob-aviso" data-tono="info" data-estado="visible"><span class="ob-aviso__icono">{i:info}</span><div class="ob-aviso__cuerpo"><p class="ob-aviso__titulo">Pedido PE-26015 anulado</p></div><div class="ob-aviso__acciones"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Deshacer</button></div></div>
+    </div>
+  </estampa>
+  <guion>
+Obsidiana.aviso({ titulo: "Pedido anulado", accion: { texto: "Deshacer", hacer: reactivar } });
+Obsidiana.aviso({ titulo: "No se guardó", descripcion: "Se cortó la conexión", tono: "error" });
+  </guion>
+</muestra>
+<muestra titulo="Aviso en línea" texto="Se queda en la página hasta que se resuelva. Al resolverlo, dice cómo quedó." escena="libre col">
+  <div class="ob-banner" data-tono="ambar" role="status" data-cat-banner><span class="ob-banner__icono">{i:alerta}</span><div class="ob-banner__cuerpo"><p class="ob-banner__titulo">3 pedidos sin fecha de entrega</p><p class="ob-banner__texto">Sin fecha no salen en el cronograma.</p></div><div class="ob-banner__acciones"><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm">Ponerles fecha</button></div></div>
+  <div class="ob-banner" role="status"><span class="ob-banner__icono">{i:info}</span><div class="ob-banner__cuerpo"><p class="ob-banner__texto">Los precios se actualizan esta noche a las 11.</p></div></div>
+</muestra>
+<muestra titulo="Avance" texto="Con número cuando se sabe cuánto falta. Si no se sabe, sin número." escena="tarjeta col" media>
+  <div class="ob-progreso-caja"><div class="ob-progreso-caja__cabeza"><span>Importando pedidos</span><span>64 %</span></div><div class="ob-progreso" role="progressbar" aria-label="Importando pedidos" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" style="--valor: 0.64" data-vivo data-cat-avance><span class="ob-progreso__barra"></span></div></div>
+  <div class="ob-progreso-caja"><div class="ob-progreso-caja__cabeza"><span>Leyendo el archivo</span></div><div class="ob-progreso ob-progreso--fina" data-estado="indeterminado" role="progressbar" aria-label="Leyendo el archivo"><span class="ob-progreso__barra"></span></div></div>
+  <div class="ob-acciones cat-anillos">
+    <span class="ob-anillo-caja"><svg class="ob-anillo ob-anillo--lg" viewBox="0 0 36 36" style="--valor: 0.72" role="img" aria-label="72 %"><circle class="ob-anillo__carril" cx="18" cy="18" r="15" pathLength="100"/><circle class="ob-anillo__arco" cx="18" cy="18" r="15" pathLength="100"/></svg><span class="ob-anillo-caja__valor">72 %</span></span>
+    <span class="ob-texto-2">Cupo usado</span>
+    <svg class="ob-anillo ob-anillo--sm" viewBox="0 0 36 36" style="--valor: 0.4" role="img" aria-label="40 %"><circle class="ob-anillo__carril" cx="18" cy="18" r="15" pathLength="100"/><circle class="ob-anillo__arco" cx="18" cy="18" r="15" pathLength="100"/></svg>
+    <span class="ob-texto-2">2 de 5 documentos</span>
+  </div>
+</muestra>
+<muestra titulo="Mientras carga" texto="Con la forma de lo que viene, para que nada salte cuando llegue." escena="tarjeta llega" media>
+  <div class="ob-esqueletos" aria-busy="true" aria-label="Cargando">
+    <span class="ob-esqueleto ob-esqueleto--titulo" style="width: 40%"></span>
+    <span class="ob-esqueleto ob-esqueleto--cifra" style="width: 132px"></span>
+    <span class="ob-esqueleto" style="width: 92%"></span>
+    <span class="ob-esqueleto" style="width: 64%"></span>
+  </div>
+  <!-- y lo que llega ocupa lo mismo -->
+  <div>
+    <p class="ob-t-etiqueta ob-texto-3">Por cobrar</p>
+    <p class="ob-t-cifra-2">USD 130.065</p>
+    <p class="ob-texto-2">De 6 clientes.<br>El que más debe es Altamira.</p>
+  </div>
+  <span class="ob-acciones cat-fila ob-texto-2"><span class="ob-indicador" role="status" aria-label="Cargando"></span>Consultando existencias</span>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Decir qué falló y qué hacer: «Se cortó la conexión. Reintentar»
+Sí | «Deshacer» en lugar de preguntar antes
+No | Un aviso que desaparece con algo que hay que hacer: va en línea
+No | «Operación exitosa»: di qué quedó hecho
+</uso>
+<teclas>
+Ctrl+Z | deshace lo último, aunque su aviso ya no esté
+F6 | lleva el foco a los avisos
+Escape | recoge el proceso abierto
+</teclas>
+</div>

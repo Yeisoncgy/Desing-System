@@ -1,199 +1,213 @@
-import { cn } from '../lib/cn';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Slot } from 'radix-ui';
-import type { ComponentProps, ReactNode } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { IconoChevronAbajo, IconoCopiar } from '../iconos';
+import { cn } from '../lib/cn';
+import { useRefs } from '../lib/controlado';
+import { motor } from '../motor';
 
 /*
- * Botón de Obsidiana. Cuatro variantes, tres tamaños y tres estados de acción
- * (reposo, cargando, listo) que no cambian el ancho: la cara en reposo conserva su espacio y las
- * caras de progreso y confirmación se superponen.
+ * Botón: una tecla. Sobresale, y al pulsarla se hunde un píxel. Uno principal por pantalla.
+ *
+ *   <Boton variante="primario" atajo="N">Nuevo pedido</Boton>
+ *   <Boton desplegable>Exportar</Boton>
+ *   <BotonIcono etiqueta="Editar" atajo="E"><IconoEditar /></BotonIcono>
+ *
+ * El atajo es una letra sola: con Ctrl casi todas son del navegador. Se escribe una vez y sale en la
+ * pista, en Ctrl K, en la lista de «?» y encima del botón al dejar Ctrl pulsado.
+ *
+ *   const [estado, guardar] = useAccion(() => guardarPedido());
+ *   <Boton variante="primario" estado={estado} textoCargando="Guardando" textoListo="Guardado"
+ *     onClick={guardar}>Guardar cambios</Boton>
  */
 
-export const variantesBoton = cva(
-  [
-    'relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium',
-    'rounded-control text-cuerpo',
-    'transition-[background-color,border-color,color,box-shadow,transform,opacity,filter] duration-(--t-hover) ease-salida',
-    'active:not-disabled:scale-[0.98]',
-    'disabled:cursor-not-allowed disabled:opacity-45',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento',
-  ],
-  {
-    variants: {
-      variante: {
-        primario: [
-          'bg-acento-relleno bg-(image:--boton-primario-fondo) text-sobre-acento shadow-boton-primario',
-          'hover:not-disabled:[filter:brightness(var(--boton-hover-brillo))]',
-        ],
-        secundario: [
-          'border border-linea-fuerte bg-boton-2 text-texto-1 shadow-control',
-          'hover:not-disabled:border-linea-hover hover:not-disabled:bg-boton-2-hover',
-        ],
-        fantasma: [
-          'text-texto-2',
-          'hover:not-disabled:bg-lavado-2 hover:not-disabled:text-texto-1',
-          'data-[state=open]:bg-lavado-2 data-[state=open]:text-texto-1',
-        ],
-        destructivo: [
-          'bg-rojo-relleno bg-(image:--boton-brillo) text-sobre-acento shadow-boton-acento',
-          'hover:not-disabled:bg-rojo-relleno-hover',
-        ],
-        'destructivo-suave': [
-          'border border-linea-fuerte bg-boton-2 text-rojo-texto shadow-control',
-          'hover:not-disabled:border-rojo/40 hover:not-disabled:bg-rojo/10',
-        ],
-      },
-      tamano: {
-        sm: 'h-control-compacto gap-1.5 px-2.5 text-etiqueta',
-        md: 'h-control gap-2 px-3',
-        lg: 'h-9 gap-2 px-4',
-      },
+export const variantesBoton = cva('ob-boton', {
+  variants: {
+    variante: {
+      primario: 'ob-boton--primario',
+      secundario: 'ob-boton--secundario',
+      fantasma: 'ob-boton--fantasma',
+      destructivo: 'ob-boton--destructivo',
+      'destructivo-suave': 'ob-boton--destructivo-suave',
     },
-    defaultVariants: { variante: 'secundario', tamano: 'md' },
+    tamano: { sm: 'ob-boton--sm', md: '', lg: 'ob-boton--lg' },
+    /** Ocupa todo el ancho disponible. */
+    bloque: { true: 'ob-boton--bloque', false: '' },
   },
-);
+  defaultVariants: { variante: 'secundario', tamano: 'md' },
+});
+
+export const variantesBotonIcono = cva('ob-boton ob-boton--icono', {
+  variants: {
+    tamano: { xs: 'ob-boton--xs', sm: 'ob-boton--sm', md: '', lg: 'ob-boton--lg' },
+    variante: { fantasma: '', borde: 'ob-boton--borde' },
+  },
+  defaultVariants: { tamano: 'md', variante: 'fantasma' },
+});
 
 export type EstadoAccion = 'reposo' | 'cargando' | 'listo';
 
+/** Las tres caras ocupan la misma celda: el ancho es el de la más ancha y no cambia. */
+function Caras({
+  estado,
+  textoCargando,
+  textoListo,
+  children,
+}: {
+  estado: EstadoAccion;
+  textoCargando?: ReactNode;
+  textoListo?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <span className="ob-boton__caras">
+      <span
+        className="ob-boton__cara ob-boton__cara--reposo"
+        aria-hidden={estado !== 'reposo' || undefined}
+      >
+        {children}
+      </span>
+      <span
+        className="ob-boton__cara ob-boton__cara--cargando"
+        aria-hidden={estado !== 'cargando' || undefined}
+      >
+        <span>
+          <span className="ob-boton__texto-cargando">{textoCargando}</span>
+          <span className="ob-cursor" data-vivo="" />
+        </span>
+      </span>
+      <span
+        className="ob-boton__cara ob-boton__cara--listo"
+        aria-hidden={estado !== 'listo' || undefined}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width={16}
+          height={16}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M5 12.5 10 17.5 19 7" pathLength={1} />
+        </svg>
+        <span className="ob-boton__texto-listo">{textoListo}</span>
+      </span>
+    </span>
+  );
+}
+
+const atributosEstado = (estado: EstadoAccion | undefined, disabled: boolean | undefined) => ({
+  'data-estado': estado,
+  'aria-busy': estado === 'cargando' || undefined,
+  disabled: disabled || estado === 'cargando',
+});
+
+/**
+ * Mientras trabaja, el botón se apaga y el navegador le quita el foco. Al terminar se le devuelve, si
+ * nadie más lo tomó: quien va con el teclado sigue donde estaba.
+ */
+function useFocoQueVuelve(estado: EstadoAccion | undefined, ref: Ref<HTMLButtonElement> | undefined) {
+  const boton = useRef<HTMLButtonElement>(null);
+  const loTenia = useRef(false);
+  useLayoutEffect(() => {
+    if (estado === 'cargando') loTenia.current ||= document.activeElement === boton.current;
+    else if (loTenia.current) {
+      loTenia.current = false;
+      if (document.activeElement === document.body) boton.current?.focus({ preventScroll: true });
+    }
+  }, [estado]);
+  return useRefs(ref, boton);
+}
+
 export interface PropsBoton extends ComponentProps<'button'>, VariantProps<typeof variantesBoton> {
   asChild?: boolean;
-  /** Estado de una acción asíncrona. El ancho del botón no cambia entre estados. */
+  /** Estado de una acción que tarda. El ancho del botón no cambia entre estados. */
   estado?: EstadoAccion;
-  /** Texto de la cara "listo". Por defecto, "Listo". */
+  /** Lo que dice al terminar. Por defecto, «Listo». */
   textoListo?: ReactNode;
-  /** Texto de la cara "cargando". Por defecto, el mismo contenido atenuado con un indicador. */
+  /** Lo que dice mientras trabaja; el cursor de la marca va al lado. */
   textoCargando?: ReactNode;
+  /** Un número dentro del botón: «Filtros 2». Con 0 no se muestra. */
+  contador?: number;
+  /** Abre un menú: lleva la flecha, que gira cuando está abierto. */
+  desplegable?: boolean;
+  /** Su tecla: «N», «Ctrl Enter». La pulsa aunque el foco esté en otra parte, menos dentro de un campo. */
+  atajo?: string;
 }
 
 export function Boton({
   className,
   variante,
   tamano,
+  bloque,
   asChild = false,
-  estado = 'reposo',
+  estado,
   textoListo = 'Listo',
   textoCargando,
+  contador,
+  desplegable,
+  atajo,
   children,
   disabled,
+  ref,
   ...props
 }: PropsBoton) {
+  const clase = cn(variantesBoton({ variante, tamano, bloque }), className);
+  const unida = useFocoQueVuelve(estado, ref);
   if (asChild) {
     return (
-      <Slot.Root className={cn(variantesBoton({ variante, tamano }), className)} {...props}>
+      <Slot.Root ref={ref} className={clase} data-ob-atajo={atajo} {...props}>
         {children}
       </Slot.Root>
     );
   }
-
-  const ocupado = estado !== 'reposo';
+  const contenido = (
+    <>
+      {children}
+      {contador ? <span className="ob-boton__contador">{contador}</span> : null}
+      {desplegable ? <IconoChevronAbajo tamano={14} className="ob-boton__chevron" /> : null}
+    </>
+  );
   return (
     <button
+      ref={unida}
       type="button"
-      data-estado={estado}
-      aria-busy={estado === 'cargando' || undefined}
-      disabled={disabled || estado === 'cargando'}
-      className={cn(
-        variantesBoton({ variante, tamano }),
-        estado === 'cargando' && 'disabled:opacity-100 disabled:cursor-progress',
-        className,
-      )}
+      className={clase}
+      data-ob-atajo={atajo}
       {...props}
+      {...atributosEstado(estado, disabled)}
     >
-      {/* Las tres caras ocupan la misma celda: el ancho es el de la más ancha y nunca cambia. */}
-      <span className="grid items-center justify-items-center gap-[inherit]">
-        <span
-          className={cn(
-            'col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]',
-            'transition-[opacity,translate] duration-(--t-estado) ease-salida',
-            ocupado && '-translate-y-1.5 opacity-0',
-          )}
-        >
-          {children}
-        </span>
-        <span
-          aria-hidden={estado !== 'cargando'}
-          className={cn(
-            'pointer-events-none col-start-1 row-start-1 inline-flex items-center justify-center gap-2',
-            'transition-[opacity,translate] duration-(--t-estado) ease-salida',
-            estado === 'cargando' ? 'opacity-100' : 'translate-y-1.5 opacity-0',
-          )}
-        >
-          <Indicador />
-          {textoCargando ? <span>{textoCargando}</span> : null}
-        </span>
-        <span
-          aria-hidden={estado !== 'listo'}
-          className={cn(
-            'pointer-events-none col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5',
-            'transition-[opacity,translate] duration-(--t-estado) ease-salida',
-            estado === 'listo' ? 'opacity-100' : 'translate-y-1.5 opacity-0',
-          )}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width={16}
-            height={16}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path
-              d="M5 12.5 10 17.5 19 7"
-              pathLength={1}
-              strokeDasharray="1"
-              className="transition-[stroke-dashoffset] delay-75 duration-300 ease-salida"
-              style={{ strokeDashoffset: estado === 'listo' ? 0 : 1 }}
-            />
-          </svg>
-          <span>{textoListo}</span>
-        </span>
-      </span>
+      {estado ? (
+        <Caras estado={estado} textoCargando={textoCargando} textoListo={textoListo}>
+          {contenido}
+        </Caras>
+      ) : (
+        contenido
+      )}
     </button>
   );
 }
 
-/** Indicador de progreso circular, del tamaño de un icono pequeño. */
-export function Indicador({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-block size-3.5 animate-[girar_700ms_linear_infinite] rounded-full border-[1.5px] border-current border-t-transparent opacity-80',
-        className,
-      )}
-    />
-  );
-}
-
-export const variantesBotonIcono = cva(
-  [
-    'relative inline-grid shrink-0 place-items-center rounded-control text-texto-2',
-    'transition-[background-color,color,transform] duration-(--t-hover) ease-salida',
-    'hover:not-disabled:bg-lavado-2 hover:not-disabled:text-texto-1 active:not-disabled:scale-[0.96]',
-    'data-[state=open]:bg-lavado-2 data-[state=open]:text-texto-1',
-    'disabled:cursor-not-allowed disabled:opacity-40',
-  ],
-  {
-    variants: {
-      tamano: { sm: 'size-7', md: 'size-8', lg: 'size-9' },
-      variante: {
-        fantasma: '',
-        borde: 'border border-linea-fuerte bg-boton-2 shadow-control',
-      },
-    },
-    defaultVariants: { tamano: 'md', variante: 'fantasma' },
-  },
-);
-
 export interface PropsBotonIcono
   extends Omit<ComponentProps<'button'>, 'aria-label'>,
     VariantProps<typeof variantesBotonIcono> {
-  /** Nombre accesible obligatorio: un botón de solo icono no tiene texto visible. */
+  /** Nombre accesible obligatorio: un botón de solo icono no tiene texto a la vista. */
   etiqueta: string;
+  estado?: EstadoAccion;
   asChild?: boolean;
+  /** Su tecla: «E», «/». */
+  atajo?: string;
 }
 
 export function BotonIcono({
@@ -201,16 +215,116 @@ export function BotonIcono({
   className,
   tamano,
   variante,
+  estado,
   asChild,
+  atajo,
+  disabled,
+  children,
+  ref,
   ...props
 }: PropsBotonIcono) {
-  const Comp = asChild ? Slot.Root : 'button';
+  const clase = cn(variantesBotonIcono({ tamano, variante }), className);
+  const unida = useFocoQueVuelve(estado, ref);
+  if (asChild) {
+    return (
+      <Slot.Root ref={ref} aria-label={etiqueta} className={clase} data-ob-atajo={atajo} {...props}>
+        {children}
+      </Slot.Root>
+    );
+  }
   return (
-    <Comp
-      type={asChild ? undefined : 'button'}
+    <button
+      ref={unida}
+      type="button"
       aria-label={etiqueta}
-      className={cn(variantesBotonIcono({ tamano, variante }), className)}
+      className={clase}
+      data-ob-atajo={atajo}
       {...props}
-    />
+      {...atributosEstado(estado, disabled)}
+    >
+      {estado ? <Caras estado={estado}>{children}</Caras> : children}
+    </button>
   );
+}
+
+/** Copia un texto y lo dice en el propio botón. Sin `children` es solo el icono. */
+export function BotonCopiar({
+  texto,
+  etiqueta = 'Copiar',
+  children,
+  ...props
+}: Omit<PropsBotonIcono, 'etiqueta' | 'estado' | 'asChild' | 'variante'> & {
+  texto: string;
+  etiqueta?: string;
+  /** Con texto al lado del icono, la cara del botón. */
+  variante?: PropsBoton['variante'];
+}) {
+  const [copiado, copiar] = useAccion(() => motor.copiar(texto), {
+    listo: 1400,
+    alFallar: () =>
+      motor.aviso({
+        titulo: 'No se pudo copiar',
+        descripcion: 'El navegador no dejó usar el portapapeles.',
+        tono: 'error',
+      }),
+  });
+  const estado = copiado === 'listo' ? 'listo' : 'reposo';
+  const { variante, ...comunes } = props;
+  if (children) {
+    const { tamano, ...resto } = comunes;
+    return (
+      <Boton
+        variante={variante}
+        tamano={tamano === 'xs' ? 'sm' : tamano}
+        estado={estado}
+        textoListo="Copiado"
+        {...resto}
+        onClick={copiar}
+      >
+        {children}
+      </Boton>
+    );
+  }
+  return (
+    <BotonIcono etiqueta={etiqueta} tamano="sm" estado={estado} {...comunes} onClick={copiar}>
+      <IconoCopiar />
+    </BotonIcono>
+  );
+}
+
+/** Botones pegados que forman una sola pieza: acercar y alejar, anterior y siguiente. */
+export function GrupoBotones({ className, ...props }: ComponentProps<'div'>) {
+  return <div role="group" className={cn('ob-grupo-botones', className)} {...props} />;
+}
+
+/** Fila de acciones separadas. */
+export function Acciones({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('ob-acciones', className)} {...props} />;
+}
+
+/**
+ * La secuencia completa de un botón que trabaja: cargando, listo (1,6 s) y reposo. Si el trabajo
+ * falla vuelve a reposo y deja pasar el error a `alFallar`.
+ */
+export function useAccion(
+  trabajo: () => unknown,
+  { listo = 1600, alFallar }: { listo?: number; alFallar?: (error: unknown) => void } = {},
+): [EstadoAccion, () => Promise<void>] {
+  const [estado, setEstado] = useState<EstadoAccion>('reposo');
+  const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(reloj.current), []);
+  const correr = async () => {
+    clearTimeout(reloj.current);
+    setEstado('cargando');
+    try {
+      await trabajo();
+      setEstado('listo');
+      reloj.current = setTimeout(() => setEstado('reposo'), listo);
+    } catch (error) {
+      setEstado('reposo');
+      if (!alFallar) throw error;
+      alFallar(error);
+    }
+  };
+  return [estado, correr];
 }

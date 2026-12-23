@@ -1,102 +1,184 @@
 /*
- * Obsidiana · insignia, contador, píldora de estado, ficha y avatar.
+ * Obsidiana · estado, insignia, contador, ficha y avatar.
+ *
+ * Estado: una marca con forma propia y su palabra. Se distingue sin depender del color y no lleva
+ * caja: en una tabla de cincuenta filas, cincuenta cajas de color son ruido.
+ *   <span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span>
+ *   estados: pendiente (anillo ámbar) · en-proceso (medio círculo) · en-curso (el cursor; parpadea
+ *   con data-vivo) · completado (círculo con visto) · anulado (anillo tachado) · vencido (rombo rojo)
+ *   genérica: data-tono="…" y <span class="ob-glifo" data-forma="anillo|medio|cursor|lleno|guion|rombo|punto">
+ *   con fondo, para una cabecera o un aviso: --caja
  *
  * Insignia     <span class="ob-insignia" data-tono="acento">Nuevo</span>
  *              tonos: neutro (por defecto) · acento · vivo · ambar · rojo · verde · gris · borde
- *              con punto: <span class="ob-insignia" data-tono="verde"><span class="ob-glifo" data-forma="punto"></span>Activo</span>
- * Contador     <span class="ob-contador">3</span>       (relleno de acento, 18 px)
- *
- * Píldora de estado: forma más etiqueta; se distingue sin depender del color.
- *   <span class="ob-pildora" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span>
- *   estados: pendiente (anillo ámbar) · en-proceso (medio círculo azul) · en-curso (rombo vivo, pulso
- *   con data-pulso) · completado (círculo lleno verde) · anulado (guion gris) · vencido (rombo rojo)
- *   genérica: data-tono="…" y <span class="ob-glifo" data-forma="anillo|medio|rombo|lleno|guion|punto">
+ * Contador     <span class="ob-contador">3</span>       (relleno de acento, 18 px) · --suave
  *
  * Ficha con cierre (filtros activos, etiquetas):
  *   <span class="ob-ficha"><span class="ob-ficha__categoria">Cliente</span><span class="ob-ficha__valor">Altamira</span>
  *     <button class="ob-ficha__cerrar" aria-label="Quitar filtro Cliente">…</button></span>
- *   neutra: --neutra
  *
- * Avatar       <span class="ob-avatar" data-tono="3">AN</span>   tamaños --sm (24) · md (28) · --lg (36)
- *              grupo: <span class="ob-avatares">…</span>
+ * Avatar       <span class="ob-avatar" data-tono="3">AN</span>   tamaños --sm (24) · md (28) · --lg (40)
+ *              personas en círculo; empresas en cuadro con --empresa. Grupo: <span class="ob-avatares">…</span>
  */
 
 /* ------------------------------------------------------------------------------------------ */
 /* Tonos compartidos                                                                            */
 /* ------------------------------------------------------------------------------------------ */
-:is(.ob-insignia, .ob-pildora) {
+:is(.ob-insignia, .ob-estado) {
   --ob-fondo: var(--lavado-2);
   --ob-contorno: var(--linea);
   --ob-texto: var(--texto-2);
   --ob-glifo: var(--texto-3);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="acento"] {
+:is(.ob-insignia, .ob-estado)[data-tono="acento"],
+.ob-estado[data-estado="en-proceso"] {
   --ob-fondo: var(--fondo-acento);
   --ob-contorno: var(--contorno-acento);
   --ob-texto: var(--acento-texto);
   --ob-glifo: var(--acento);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="vivo"] {
+:is(.ob-insignia, .ob-estado)[data-tono="vivo"] {
   --ob-fondo: var(--fondo-vivo);
   --ob-contorno: var(--contorno-vivo);
   --ob-texto: var(--vivo-texto);
   --ob-glifo: var(--vivo);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="ambar"] {
+:is(.ob-insignia, .ob-estado)[data-tono="ambar"],
+.ob-estado[data-estado="pendiente"] {
   --ob-fondo: var(--fondo-ambar);
   --ob-contorno: var(--contorno-ambar);
   --ob-texto: var(--ambar-texto);
   --ob-glifo: var(--ambar);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="rojo"] {
+:is(.ob-insignia, .ob-estado)[data-tono="rojo"],
+.ob-estado[data-estado="vencido"] {
   --ob-fondo: var(--fondo-rojo);
   --ob-contorno: var(--contorno-rojo);
   --ob-texto: var(--rojo-texto);
   --ob-glifo: var(--rojo);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="verde"] {
+:is(.ob-insignia, .ob-estado)[data-tono="verde"],
+.ob-estado[data-estado="completado"] {
   --ob-fondo: var(--fondo-verde);
   --ob-contorno: var(--contorno-verde);
   --ob-texto: var(--verde-texto);
   --ob-glifo: var(--verde);
 }
-:is(.ob-insignia, .ob-pildora)[data-tono="gris"] {
+:is(.ob-insignia, .ob-estado)[data-tono="gris"],
+.ob-estado[data-estado="anulado"] {
   --ob-fondo: var(--fondo-gris);
   --ob-contorno: var(--contorno-gris);
   --ob-texto: var(--gris-texto);
   --ob-glifo: var(--gris-estado);
 }
+/* En curso lleva el cursor de la marca: es lo único que está vivo en una lista */
+.ob-estado[data-estado="en-curso"] {
+  --ob-fondo: var(--fondo-acento);
+  --ob-contorno: var(--contorno-acento);
+  --ob-texto: var(--acento-texto);
+  --ob-glifo: var(--cursor);
+}
 
 /* ------------------------------------------------------------------------------------------ */
-/* Insignia                                                                                     */
+/* Glifo de estado: 12 px, una forma distinta por estado                                        */
+/* ------------------------------------------------------------------------------------------ */
+.ob-glifo {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3C/svg%3E");
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--ob-glifo, currentColor);
+  background: currentColor;
+  -webkit-mask: var(--ob-forma) center / contain no-repeat;
+  mask: var(--ob-forma) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+.ob-glifo[data-forma="anillo"],
+.ob-estado[data-estado="pendiente"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.7' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+.ob-glifo[data-forma="medio"],
+.ob-estado[data-estado="en-proceso"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.7' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M6 3a3 3 0 0 1 0 6Z'/%3E%3C/svg%3E");
+}
+.ob-glifo[data-forma="lleno"],
+.ob-estado[data-estado="completado"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h12v12H0z'/%3E%3Cpath d='m3.6 6.2 1.7 1.7 3.2-3.7' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/mask%3E%3Ccircle cx='6' cy='6' r='5.5' mask='url(%23m)'/%3E%3C/svg%3E");
+}
+.ob-glifo[data-forma="rombo"],
+.ob-estado[data-estado="vencido"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .7 11.3 6 6 11.3.7 6Z'/%3E%3C/svg%3E");
+}
+.ob-glifo[data-forma="guion"],
+.ob-estado[data-estado="anulado"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.7' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M2.7 9.3 9.3 2.7' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+.ob-glifo[data-forma="cursor"],
+.ob-estado[data-estado="en-curso"] .ob-glifo:not([data-forma]) {
+  --ob-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 7.8h10v3H1z'/%3E%3C/svg%3E");
+}
+/* data-pulso es el nombre anterior de data-vivo */
+.ob-estado:is([data-vivo], [data-pulso]) .ob-glifo {
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Estado                                                                                       */
+/* ------------------------------------------------------------------------------------------ */
+.ob-estado {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  color: var(--texto-1);
+  white-space: nowrap;
+}
+/* Al cambiar de estado (Obsidiana.estado), la forma vieja se aplasta hasta ser el guion y de ahí sale la nueva */
+.ob-glifo--sale {
+  position: absolute;
+}
+.ob-estado--caja {
+  height: var(--alto-insignia);
+  padding: 0 var(--esp-2) 0 7px;
+  border-radius: var(--r-mini);
+  background: var(--ob-fondo);
+  color: var(--ob-texto);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-medio);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Insignia y contador                                                                          */
 /* ------------------------------------------------------------------------------------------ */
 .ob-insignia {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  height: var(--alto-insignia);
-  padding: 0 var(--esp-2);
-  border-radius: var(--r-pildora);
+  gap: 5px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-mini);
   background: var(--ob-fondo);
-  box-shadow: inset 0 0 0 1px var(--ob-contorno);
   color: var(--ob-texto);
-  font-size: var(--txt-etiqueta);
-  line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
+  font-size: var(--txt-mini);
+  line-height: 1;
+  font-weight: var(--peso-medio);
+  letter-spacing: var(--txt-mini-espacio);
   white-space: nowrap;
   font-feature-settings: var(--rasgos-cifras);
-}
-.ob-insignia[data-tono="neutro"] {
-  --ob-fondo: var(--lavado-2);
 }
 .ob-insignia[data-tono="borde"] {
   --ob-fondo: transparent;
   box-shadow: inset 0 0 0 1px var(--linea-fuerte);
 }
 .ob-insignia .ob-glifo {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 .ob-contador {
@@ -105,178 +187,39 @@
   min-width: 18px;
   height: 18px;
   place-items: center;
-  padding: 0 4px;
-  border-radius: var(--r-pildora);
+  padding: 0 5px;
+  border-radius: var(--r-mini);
   background: var(--acento-relleno);
   color: var(--sobre-acento);
   font-size: var(--txt-mini);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--peso-fuerte);
   font-feature-settings: var(--rasgos-cifras);
 }
 .ob-contador--suave {
   background: var(--lavado-2);
   color: var(--texto-3);
-  font-weight: 500;
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* Glifo de estado: 10 px, una forma distinta por estado (dibujada con CSS)                     */
-/* ------------------------------------------------------------------------------------------ */
-.ob-glifo {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  color: var(--ob-glifo, currentColor);
-}
-.ob-glifo::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.ob-glifo[data-forma="punto"]::before {
-  inset: 2.4px;
-}
-.ob-glifo[data-forma="lleno"]::before {
-  inset: 0.9px;
-}
-.ob-glifo[data-forma="anillo"]::before {
-  inset: 0.85px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.ob-glifo[data-forma="medio"]::before {
-  inset: 0.85px;
-  background: linear-gradient(90deg, transparent 50%, currentColor 50%);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.ob-glifo[data-forma="rombo"]::before {
-  inset: 2.1px;
-  border-radius: 1px;
-  transform: rotate(45deg);
-}
-.ob-glifo[data-forma="guion"]::before {
-  top: 4.1px;
-  right: 1.6px;
-  bottom: auto;
-  left: 1.6px;
-  height: 1.8px;
-  border-radius: 1px;
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* Píldora de estado                                                                            */
-/* ------------------------------------------------------------------------------------------ */
-.ob-pildora {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: var(--alto-insignia);
-  padding: 0 var(--esp-2-5) 0 var(--esp-2);
-  border-radius: var(--r-pildora);
-  background: var(--ob-fondo);
-  box-shadow: inset 0 0 0 1px var(--ob-contorno);
-  color: var(--ob-texto);
-  font-size: var(--txt-etiqueta);
-  line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.ob-pildora[data-estado="pendiente"] {
-  --ob-fondo: var(--fondo-ambar);
-  --ob-contorno: var(--contorno-ambar);
-  --ob-texto: var(--ambar-texto);
-  --ob-glifo: var(--ambar);
-}
-.ob-pildora[data-estado="en-proceso"] {
-  --ob-fondo: var(--fondo-acento);
-  --ob-contorno: var(--contorno-acento);
-  --ob-texto: var(--acento-texto);
-  --ob-glifo: var(--acento);
-}
-.ob-pildora[data-estado="en-curso"] {
-  --ob-fondo: var(--fondo-vivo);
-  --ob-contorno: var(--contorno-vivo);
-  --ob-texto: var(--vivo-texto);
-  --ob-glifo: var(--vivo);
-}
-.ob-pildora[data-estado="completado"] {
-  --ob-fondo: var(--fondo-verde);
-  --ob-contorno: var(--contorno-verde);
-  --ob-texto: var(--verde-texto);
-  --ob-glifo: var(--verde);
-}
-.ob-pildora[data-estado="anulado"] {
-  --ob-fondo: var(--fondo-gris);
-  --ob-contorno: var(--contorno-gris);
-  --ob-texto: var(--gris-texto);
-  --ob-glifo: var(--gris-estado);
-}
-.ob-pildora[data-estado="vencido"] {
-  --ob-fondo: var(--fondo-rojo);
-  --ob-contorno: var(--contorno-rojo);
-  --ob-texto: var(--rojo-texto);
-  --ob-glifo: var(--rojo);
-}
-/* forma por estado cuando el glifo no la declara */
-.ob-pildora[data-estado="pendiente"] .ob-glifo:not([data-forma])::before {
-  inset: 0.85px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.ob-pildora[data-estado="en-proceso"] .ob-glifo:not([data-forma])::before {
-  inset: 0.85px;
-  background: linear-gradient(90deg, transparent 50%, currentColor 50%);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.ob-pildora:is([data-estado="en-curso"], [data-estado="vencido"]) .ob-glifo:not([data-forma])::before {
-  inset: 2.1px;
-  border-radius: 1px;
-  transform: rotate(45deg);
-}
-.ob-pildora[data-estado="completado"] .ob-glifo:not([data-forma])::before {
-  inset: 0.9px;
-}
-.ob-pildora[data-estado="anulado"] .ob-glifo:not([data-forma])::before {
-  top: 4.1px;
-  right: 1.6px;
-  bottom: auto;
-  left: 1.6px;
-  height: 1.8px;
-  border-radius: 1px;
-}
-.ob-pildora:not([data-estado]) .ob-glifo:not([data-forma])::before {
-  inset: 2.4px;
-}
-.ob-pildora[data-pulso] .ob-glifo {
-  animation: ob-pulso var(--t-pulso) ease-in-out infinite;
-}
-/* Etiqueta corta en tablas densas: el texto completo va en title o en la pista */
-.ob-pildora--corta {
-  max-width: 100%;
+  font-weight: var(--peso-medio);
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Ficha con cierre                                                                             */
 /* ------------------------------------------------------------------------------------------ */
 .ob-ficha {
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 6px;
   height: var(--alto-ficha);
   padding: 0 2px 0 var(--esp-2-5);
-  border: 1px solid var(--borde-acento);
-  border-radius: var(--r-control);
-  background: var(--acento-tenue);
+  border-radius: var(--r-elemento);
+  box-shadow: var(--sombra-tecla);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
   white-space: nowrap;
 }
@@ -287,15 +230,11 @@
   animation: ob-entrar-flotante var(--t-menu) var(--curva);
 }
 .ob-ficha[data-estado="saliendo"] {
-  animation: ob-salir-flotante var(--t-menu) var(--curva) forwards;
-}
-.ob-ficha--neutra {
-  border-color: var(--linea-fuerte);
-  background: var(--boton-2);
+  animation: ob-salir-flotante var(--t-salida) var(--curva-suave) forwards;
 }
 .ob-ficha__categoria {
-  font-weight: 400;
-  color: var(--texto-2);
+  font-weight: var(--peso-texto);
+  color: var(--texto-3);
 }
 .ob-ficha__valor {
   max-width: 224px;
@@ -303,18 +242,25 @@
   text-overflow: ellipsis;
 }
 .ob-ficha__cerrar {
+  position: relative;
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   place-items: center;
-  border-radius: var(--r-elemento);
+  border-radius: var(--r-mini);
   color: var(--texto-3);
   transition:
-    background-color var(--t-hover) ease,
-    color var(--t-hover) ease;
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
+}
+/* zona de clic de 28 px sin agrandar el dibujo */
+.ob-ficha__cerrar::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
 }
 .ob-ficha__cerrar:hover {
-  background: var(--lavado-2);
+  background: var(--lavado-3);
   color: var(--texto-1);
 }
 .ob-ficha__cerrar svg,
@@ -330,7 +276,11 @@
   gap: 6px;
   min-width: 0;
   overflow: hidden;
+  /* la sombra de las fichas no se recorta */
+  margin: -4px;
+  padding: 4px;
 }
+/* Entrada de etiquetas: fichas dentro de un campo (data-ob-etiquetas) → etiquetas.css */
 
 /* ------------------------------------------------------------------------------------------ */
 /* Avatar                                                                                       */
@@ -343,14 +293,16 @@
   height: 28px;
   place-items: center;
   overflow: hidden;
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--ob-av) 16%, var(--sup-2));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ob-av) 24%, transparent);
-  color: color-mix(in oklab, var(--ob-av) 70%, var(--texto-1));
+  background:
+    linear-gradient(color-mix(in oklab, var(--ob-av) 20%, var(--sup-2)), color-mix(in oklab, var(--ob-av) 20%, var(--sup-2))) padding-box,
+    var(--canto-tecla) border-box;
+  color: color-mix(in oklab, var(--ob-av) 62%, var(--texto-1));
   font-size: var(--txt-mini);
   line-height: 1;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
   user-select: none;
 }
 .ob-avatar img {
@@ -362,7 +314,7 @@
   --ob-av: var(--vivo);
 }
 .ob-avatar[data-tono="3"] {
-  --ob-av: var(--ambar);
+  --ob-av: var(--grafica-4); /* el ámbar ya quiere decir «pendiente», y en claro salía crema */
 }
 .ob-avatar[data-tono="4"] {
   --ob-av: var(--verde);
@@ -379,16 +331,19 @@
   font-size: var(--txt-micro);
 }
 .ob-avatar--lg {
-  width: 36px;
-  height: 36px;
-  font-size: var(--txt-etiqueta);
+  width: 40px;
+  height: 40px;
+  font-size: var(--txt-cuerpo);
+}
+.ob-avatar--empresa {
+  border-radius: 28%;
 }
 .ob-avatar__estado {
   position: absolute;
   right: -1px;
   bottom: -1px;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border: 2px solid var(--sup-1);
   border-radius: 50%;
   background: var(--verde);
@@ -397,14 +352,17 @@
   position: relative;
   display: inline-flex;
 }
+/* Grupo: el siguiente muerde al anterior con el color de la superficie */
 .ob-avatares {
   display: inline-flex;
 }
 .ob-avatares > .ob-avatar {
-  box-shadow:
-    0 0 0 2px var(--sup-1),
-    inset 0 0 0 1px color-mix(in oklab, var(--ob-av) 24%, transparent);
+  outline: 2px solid var(--ob-fondo-grupo, var(--sup-1));
 }
 .ob-avatares > .ob-avatar + .ob-avatar {
-  margin-left: -6px;
+  margin-left: -5px;
+}
+/* El siguiente tapa el borde: las iniciales se centran en lo que queda a la vista */
+.ob-avatares > .ob-avatar:not(:last-child) {
+  padding-right: 6px;
 }

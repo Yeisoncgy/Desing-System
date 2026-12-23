@@ -1,5 +1,5 @@
 /*
- * Obsidiana · pestañas con indicador que se desliza.
+ * Obsidiana · pestañas. El guion bajo marca dónde estás y se estira al pasar de una a otra.
  *
  *   <div class="ob-pestanas" role="tablist" aria-label="Secciones" data-ob-pestanas>
  *     <button class="ob-pestana" role="tab" id="t-resumen" aria-controls="p-resumen" aria-selected="true">Resumen</button>
@@ -10,57 +10,70 @@
  *   <div class="ob-panel-pestana" role="tabpanel" id="p-resumen" aria-labelledby="t-resumen">…</div>
  *   <div class="ob-panel-pestana" role="tabpanel" id="p-pagos" aria-labelledby="t-pagos" hidden>…</div>
  *
- * Aspectos: línea (subrayado de 2 px, por defecto) y --pildora (fondo elevado).
+ * Aspectos: línea (el cursor bajo la palabra, por defecto) y --pildora (carril con tecla).
  * Teclado: flechas, Inicio y Fin (activación automática). Evento "ob:cambio" con detail.id.
+ * Si no caben, la fila se desliza y la pestaña elegida siempre queda a la vista.
  */
 .ob-pestanas {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--esp-5);
-  height: 40px;
+  height: 42px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--linea);
+}
+.ob-pestanas::-webkit-scrollbar {
+  display: none;
 }
 .ob-pestana {
   position: relative;
   z-index: 1;
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--esp-2);
   height: 100%;
   padding: 0 2px;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   white-space: nowrap;
-  color: var(--texto-2);
-  transition: color var(--t-hover) ease;
+  color: var(--texto-3);
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-pestana:hover,
 .ob-pestana[aria-selected="true"] {
   color: var(--texto-1);
 }
 .ob-pestana:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   pointer-events: none;
 }
 .ob-pestana:focus-visible {
-  outline-offset: 0;
+  outline-offset: -4px;
 }
 .ob-pestana__cuenta {
-  padding: 0 6px;
-  border-radius: var(--r-pildora);
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-mini);
   background: var(--lavado-2);
+  text-align: center;
   font-size: var(--txt-mini);
-  line-height: 16px;
+  line-height: 18px;
   color: var(--texto-3);
   font-feature-settings: var(--rasgos-cifras);
 }
+.ob-pestana[aria-selected="true"] .ob-pestana__cuenta {
+  color: var(--texto-2);
+}
+/* El cursor: 3 px, extremos rectos, sobre la línea de base */
 .ob-pestanas__indicador {
   position: absolute;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
-  height: 2px;
-  border-radius: var(--r-pildora);
-  background: var(--filo-llama-h);
+  height: 3px;
+  background: var(--cursor);
   pointer-events: none;
   transform-origin: 0 0;
 }
@@ -69,23 +82,26 @@
   content: "";
   position: absolute;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
-  height: 2px;
-  border-radius: var(--r-pildora);
-  background: var(--acento);
+  height: 3px;
+  background: var(--cursor);
 }
 
-/* --- Píldora --- */
+/* --- Carril con tecla --- */
 .ob-pestanas--pildora {
   display: inline-flex;
   align-self: flex-start;
-  gap: 2px;
+  gap: 0;
+  max-width: 100%;
   height: var(--alto-control);
-  padding: 2px;
-  border: 1px solid var(--linea);
-  border-radius: var(--r-control);
+  padding: 3px;
+  border: 0;
+  border-radius: calc(var(--r-control) + 1px);
   background: var(--carril);
+  box-shadow:
+    var(--sombra-hundido),
+    0 1px 0 var(--linea);
 }
 .ob-pestanas--pildora .ob-pestana {
   padding: 0 var(--esp-3);
@@ -95,20 +111,30 @@
   top: 0;
   bottom: auto;
   height: auto;
-  border-radius: var(--r-elemento);
-  background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  border: 1px solid transparent;
+  border-radius: calc(var(--r-control) - 2px);
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--carril-indicador), var(--carril-indicador)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
 }
 .ob-pestanas--pildora:not([data-ob-listo]) .ob-pestana[aria-selected="true"] {
   background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  box-shadow: var(--sombra-tecla);
 }
 .ob-pestanas--pildora:not([data-ob-listo]) .ob-pestana[aria-selected="true"]::after {
   content: none;
 }
 
 .ob-panel-pestana {
+  padding-top: var(--esp-4);
   outline: none;
+}
+.ob-panel-pestana:focus-visible {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: var(--foco-separacion);
+  border-radius: var(--r-control);
 }
 .ob-panel-pestana:not([hidden]) {
   animation: ob-entrar var(--t-vista) var(--curva);

@@ -1,0 +1,453 @@
+/*
+ * Obsidiana · cronograma: quién hace qué y cuándo, con la fecha de hoy a la vista.
+ *
+ *   <div class="ob-cronograma" data-ob-cronograma='{"desde":"2026-11-02","hasta":"2026-12-06","filas":[…]}'></div>
+ *   o Obsidiana.cronograma(el, { desde, hasta, hoy, festivos: ["2026-12-25"], filas: [
+ *     { id: "T-1", nombre: "Montaje", detalle: "Altamira", quien: "Ana", desde: "2026-11-02", hasta: "2026-11-13",
+ *       avance: 0.8, tono: "en-curso", limite: "2026-11-16" },
+ *     { id: "T-2", nombre: "Entrega", hito: "2026-12-04" } ] })
+ *
+ * `tono` es una serie (1 a 6, "neutra") o el nombre de un estado: "completado", "en-curso", "vencido"…
+ * `limite` es la fecha que no se puede pasar: un rombo chico unido a la barra por un hilo. Si la barra lo
+ * pasa, se pone rojo y dice cuántos días. `nombreLimite` dice cómo se llama aquí: «Entrega», «Cierre».
+ *
+ * La barra se arrastra para mover la tarea y se estira por los extremos: va con la mano, y el hueco dice en
+ * qué día queda. Con el teclado, flechas (un día) y Mayús y flechas (estira). Evento "ob:cambio" con { id,
+ * fila, desde, hasta, devolver() }; clic o Enter, "ob:abrir". Los fines de semana y los festivos van
+ * sombreados. Con data-lleno ocupa el alto que le den y se desplaza por dentro, con los días siempre arriba.
+ * Sin JS se puede escribir a mano con --ob-desde y --ob-dias en cada barra.
+ *
+ * Obsidiana.cronograma.recibir(el, datos, { id, desde: boton }) lo dibuja con una tarea nueva que nace del botón;
+ * Obsidiana.cronograma.fechar(el, fila, { desde, hasta }) corre una barra sin dibujar lo demás.
+ */
+.ob-cronograma {
+  --ob-superficie: var(--sup-1);
+  --ob-fila: var(--alto-fila);
+  --ob-alto-dias: 52px;
+  position: relative;
+  display: grid;
+  /* La columna de nombres mide lo que mida el más largo: ninguno se recorta */
+  grid-template-columns: var(--ob-nombre, max-content) minmax(calc(var(--ob-total, 30) * var(--ob-dia-min, 22px)), 1fr);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-top: var(--ob-alto-dias);
+  border-radius: var(--r-tarjeta);
+  /* La cabeza llega hasta el canto, también detrás de la barra de desplazamiento */
+  background:
+    linear-gradient(var(--tabla-cabecera) calc(var(--ob-alto-dias) - 1px), var(--linea-fuerte) 0 var(--ob-alto-dias), transparent 0) padding-box,
+    linear-gradient(var(--cara), var(--cara)) padding-box,
+    var(--canto-p) border-box;
+  background-color: var(--ob-superficie); /* maciza: así se desplaza sin repintarse */
+  box-shadow: var(--sombra-tarjeta);
+  isolation: isolate;
+}
+.ob-cronograma[data-lleno] {
+  max-height: 100%;
+  /* obsidiana-permitir: por dentro es macizo, los nombres y el lienzo llevan cada uno su fondo */
+  overflow-y: auto;
+}
+.ob-cronograma__nombres {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background-color: var(--ob-superficie);
+  border-right: 1px solid var(--linea-fuerte);
+}
+.ob-cronograma__esquina {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--ob-alto-dias);
+  border-bottom: 1px solid var(--linea-fuerte);
+  background-color: var(--tabla-cabecera);
+}
+/* Qué quiere decir el rombo chico, en el sitio donde empiezan a leerse las filas */
+.ob-cronograma__leyenda {
+  position: absolute;
+  bottom: 7px;
+  left: var(--esp-4);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 2px;
+  font-size: var(--txt-mini);
+  line-height: var(--txt-mini-alto);
+  color: var(--texto-3);
+}
+.ob-cronograma__leyenda::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--texto-3);
+  border-radius: 1.5px;
+  rotate: 45deg;
+}
+.ob-cronograma__nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: var(--ob-fila);
+  padding: 0 var(--esp-3) 0 var(--esp-4);
+  border-bottom: 1px solid var(--linea);
+  white-space: nowrap;
+}
+.ob-cronograma__nombre:last-child {
+  border-bottom-color: transparent;
+}
+.ob-cronograma__nombre > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--texto-1);
+}
+/* Un campo para escribirlo ahí mismo (tablero.css) toma el sitio del nombre, aunque se agregue al final */
+.ob-cronograma__nombre > input[type="text"] {
+  order: -1;
+}
+.ob-cronograma__nombre > span:empty {
+  display: none;
+}
+.ob-cronograma__detalle {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.ob-cronograma__quien {
+  margin-left: auto;
+}
+.ob-cronograma__quien:not(:first-child) {
+  translate: var(--esp-1) 0; /* el círculo deja a su derecha lo mismo que arriba */
+}
+.ob-cronograma__lienzo {
+  position: relative;
+  /* columnas de un día y fines de semana, sin un elemento por celda */
+  --ob-dia: calc(100% / var(--ob-total, 30));
+  background-color: var(--ob-superficie);
+}
+.ob-cronograma__cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--ob-total, 30), minmax(0, 1fr));
+  height: var(--ob-alto-dias);
+  border-bottom: 1px solid var(--linea-fuerte);
+  background-color: var(--tabla-cabecera);
+  font-size: var(--txt-mini);
+  line-height: var(--txt-mini-alto);
+  color: var(--texto-2);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-cronograma__mes {
+  grid-row: 1;
+  overflow: clip;
+  padding: 9px 0 0 7px;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+/* Al deslizar, el mes se queda junto a los nombres hasta que llega el siguiente (el sitio lo pone el guion) */
+.ob-cronograma__mes > span {
+  position: sticky;
+}
+.ob-cronograma__fecha {
+  position: relative;
+  grid-row: 2;
+  align-self: end;
+  padding-bottom: 7px;
+  text-align: center;
+}
+.ob-cronograma__fecha[data-libre] {
+  color: var(--texto-3);
+}
+/* Si un día no da para su número, quedan los lunes y hoy */
+.ob-cronograma:not([data-holgado]) .ob-cronograma__fecha:not([data-lunes], [data-hoy]) {
+  visibility: hidden;
+}
+/* Hoy: el cursor debajo del número y, de ahí, una raya por detrás de las barras */
+.ob-cronograma__fecha[data-hoy] {
+  color: var(--texto-1);
+  font-weight: var(--peso-fuerte);
+}
+.ob-cronograma__fecha[data-hoy]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 12px;
+  height: 3px;
+  background: var(--cursor);
+  translate: -50% 0;
+}
+.ob-cronograma__hoy {
+  position: absolute;
+  top: var(--ob-alto-dias);
+  bottom: 0;
+  z-index: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--cursor);
+  pointer-events: none;
+}
+.ob-cronograma__descanso {
+  position: absolute;
+  top: var(--ob-alto-dias);
+  bottom: 0;
+  background: var(--lavado);
+  pointer-events: none;
+}
+.ob-cronograma__fila {
+  position: relative;
+  height: var(--ob-fila);
+  border-bottom: 1px solid var(--linea);
+}
+.ob-cronograma__fila:last-child {
+  border-bottom-color: transparent;
+}
+
+/* --- Barras --- */
+/* El color de cada estado o serie (data-serie) está en graficas.css: es el mismo en las dos partes */
+:where(.ob-cronograma__barra) {
+  --ob-tono: var(--grafica-1);
+  --ob-canto-barra: linear-gradient(180deg, color-mix(in oklab, var(--ob-tono) 70%, var(--texto-1) 20%), color-mix(in oklab, var(--ob-tono) 60%, transparent));
+}
+/* En claro manda la sombra: la tecla se cierra por abajo, como --canto-tecla. Con el canto oscuro arriba se leía hundida */
+:where([data-theme="claro"]) :where(.ob-cronograma__barra) {
+  --ob-canto-barra: linear-gradient(180deg, color-mix(in oklab, var(--ob-tono) 50%, transparent), color-mix(in oklab, var(--ob-tono) 62%, transparent) 60%, color-mix(in oklab, var(--ob-tono) 82%, var(--texto-1)));
+}
+.ob-cronograma__barra {
+  --ob-viaje: var(--ob-tono);
+  --ob-hecho: color-mix(in oklab, var(--ob-tono) 68%, var(--sup-2));
+  --ob-falta: color-mix(in oklab, var(--ob-tono) 30%, var(--sup-2));
+  position: absolute;
+  inset-block: max(5px, calc(var(--ob-fila) / 2 - 14px));
+  left: calc(var(--ob-desde, 0) * var(--ob-dia) + 2px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: calc(var(--ob-dias, 1) * var(--ob-dia) - 4px);
+  padding: 0 9px; /* el sitio de las marcas para estirar */
+  border: 1px solid transparent;
+  border-radius: var(--r-elemento);
+  /* La parte hecha va llena */
+  background:
+    linear-gradient(var(--ob-hecho), var(--ob-hecho)) 0 0 / calc(var(--ob-avance, 0) * 100%) 100% no-repeat padding-box,
+    linear-gradient(var(--ob-falta), var(--ob-falta)) padding-box,
+    var(--ob-canto-barra) border-box;
+  box-shadow: var(--sombra-tecla);
+  color: var(--texto-1);
+  font-size: var(--txt-etiqueta);
+  line-height: 1;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-cronograma__barra:focus-visible {
+  z-index: 2;
+  outline-offset: 1px;
+}
+.ob-cronograma__barra[data-activa] {
+  z-index: 2;
+  box-shadow: var(--sombra-flotante);
+  cursor: grabbing;
+  will-change: translate;
+}
+.ob-cronograma__texto {
+  flex: none;
+}
+/* Un texto que no cabe en su barra sale a su lado */
+.ob-cronograma__barra[data-angosta] .ob-cronograma__texto {
+  position: absolute;
+  left: calc(100% + 3px);
+  padding: 2px 3px;
+  background-color: var(--ob-superficie);
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.ob-cronograma__fila[data-justo] > [data-angosta] > .ob-cronograma__texto {
+  left: calc(100% + 9px); /* deja pasar el rombo */
+}
+.ob-cronograma__asa {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  cursor: ew-resize;
+}
+.ob-cronograma__asa[data-lado="inicio"] {
+  left: 0;
+}
+.ob-cronograma__asa[data-lado="fin"] {
+  right: 0;
+}
+.ob-cronograma__asa::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 3px;
+  width: 2px;
+  background: var(--texto-1);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--curva-suave);
+}
+.ob-cronograma__asa[data-lado="fin"]::after {
+  right: 3px;
+  left: auto;
+}
+.ob-cronograma__barra:is(:hover, :focus-visible, [data-activa]) .ob-cronograma__asa::after {
+  opacity: 0.55;
+}
+/* Dónde va a quedar la que está en la mano */
+.ob-cronograma__hueco {
+  position: absolute;
+  inset-block: max(5px, calc(var(--ob-fila) / 2 - 14px));
+  left: calc(var(--ob-desde, 0) * var(--ob-dia) + 2px);
+  width: calc(var(--ob-dias, 1) * var(--ob-dia) - 4px);
+  border-radius: var(--r-elemento);
+}
+
+/* --- Hitos y límites: una fecha, no un tramo. Van girados, así que su luz se escribe al revés del giro --- */
+.ob-cronograma__hito,
+.ob-cronograma__limite {
+  position: absolute;
+  top: 50%;
+  border: 1px solid transparent;
+  translate: -50% -50%;
+  rotate: 45deg;
+}
+.ob-cronograma__hito {
+  --ob-viaje: var(--acento-relleno);
+  left: calc((var(--ob-desde, 0) + 0.5) * var(--ob-dia));
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background:
+    linear-gradient(113deg, var(--acento-relleno-alto), var(--acento-relleno) 46%, var(--acento-relleno-bajo)) padding-box,
+    linear-gradient(113deg, var(--acento-2), var(--acento) 30%, var(--acento-relleno-bajo)) border-box;
+  box-shadow: 1px 1px 2px var(--sombra-fija); /* girada: así cae hacia abajo */
+}
+/* El límite cierra su día: por eso va en el borde y no en la mitad */
+.ob-cronograma__limite {
+  left: calc(var(--ob-limite, 0) * var(--ob-dia));
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--texto-3);
+  border-radius: 1.5px;
+  background: var(--ob-superficie);
+}
+.ob-cronograma__limite::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.ob-cronograma__plazo {
+  position: absolute;
+  top: 50%;
+  left: calc((var(--ob-desde, 0) + var(--ob-dias, 1)) * var(--ob-dia));
+  width: calc(max(0, var(--ob-limite, 0) - var(--ob-desde, 0) - var(--ob-dias, 1)) * var(--ob-dia));
+  height: 1px;
+  background: var(--linea-hover);
+}
+.ob-cronograma__fila[data-tarde] > .ob-cronograma__limite {
+  border-color: var(--rojo);
+  background: var(--rojo);
+}
+.ob-cronograma__fila[data-tarde] > .ob-cronograma__plazo {
+  left: calc(var(--ob-limite, 0) * var(--ob-dia));
+  width: calc(max(0, var(--ob-desde, 0) - var(--ob-limite, 0)) * var(--ob-dia));
+  background: var(--rojo);
+}
+
+/* Lo que un filtro deja por fuera sigue en su sitio, más tenue */
+:is(.ob-cronograma__nombre, .ob-cronograma__fila) > * {
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+:is(.ob-cronograma__nombre, .ob-cronograma__fila)[data-apagada] > * {
+  opacity: 0.3;
+}
+
+/* La primera vez, la raya de hoy cae y las barras crecen desde su primer día. Al mudarse desde un tablero, solo la raya */
+:is([data-estrena], [data-llega]) .ob-cronograma__hoy {
+  transform-origin: 50% 0;
+  animation: ob-crecer-y var(--t-morfo) var(--curva) backwards;
+}
+[data-estrena] :is(.ob-cronograma__barra, .ob-cronograma__hito) {
+  transform-origin: 0 50%;
+  animation: ob-crecer-x var(--t-grafica) var(--curva) backwards;
+  animation-delay: calc(120ms + min(var(--ob-i, 0), 12) * 2 * var(--escalonado));
+}
+[data-estrena] .ob-cronograma__hito {
+  transform-origin: 50% 50%;
+  animation-name: ob-cronograma-hito;
+}
+[data-estrena] :is(.ob-cronograma__texto, .ob-cronograma__limite, .ob-cronograma__plazo) {
+  animation: ob-aparecer var(--t-estado) var(--curva-suave) calc(420ms + min(var(--ob-i, 0), 12) * 2 * var(--escalonado)) backwards;
+}
+/* La fecha límite se deja ver cuando ya llegó su barra */
+[data-llega] :is(.ob-cronograma__limite, .ob-cronograma__plazo) {
+  animation: ob-aparecer var(--t-estado) var(--curva-suave) calc(var(--t-morfo) * 0.8 + min(var(--ob-i, 0), 12) * 11ms) backwards;
+}
+@keyframes ob-cronograma-hito {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .ob-cronograma {
+    --ob-nombre: 148px;
+  }
+  .ob-cronograma :is(.ob-cronograma__quien, .ob-cronograma__detalle) {
+    display: none;
+  }
+  /* Un nombre largo pasa a dos líneas en vez de recortarse */
+  .ob-cronograma__nombre {
+    padding: 0 var(--esp-2) 0 var(--esp-3);
+    white-space: normal;
+  }
+  .ob-cronograma__leyenda {
+    left: var(--esp-3);
+  }
+  .ob-cronograma__nombre > span:first-child {
+    font-size: 13px;
+    line-height: 16px;
+    text-wrap: balance;
+  }
+}
+@media (forced-colors: active) {
+  .ob-cronograma__barra,
+  .ob-cronograma__limite {
+    border-color: CanvasText;
+    background: Canvas; /* sin fondo, la raya de hoy cruzaría el texto */
+    color: CanvasText; /* contraste.css le deja sus colores a la barra, y el del tema puede ser el del fondo */
+  }
+  .ob-cronograma__plazo,
+  .ob-cronograma__fila[data-tarde] > :is(.ob-cronograma__limite, .ob-cronograma__plazo) {
+    background: CanvasText;
+  }
+  .ob-cronograma__hito,
+  .ob-cronograma__hoy,
+  .ob-cronograma__fecha[data-hoy]::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+/* En papel sale entero, con los días que quepan a lo ancho */
+@media print {
+  .ob-cronograma,
+  .ob-cronograma[data-lleno] {
+    --ob-dia-min: 0px;
+    max-height: none;
+    overflow: visible;
+  }
+  .ob-cronograma__nombre,
+  .ob-cronograma__fila {
+    break-inside: avoid;
+  }
+}

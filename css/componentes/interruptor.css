@@ -5,62 +5,70 @@
  *     <span class="ob-interruptor"><input type="checkbox" role="switch"><span class="ob-interruptor__pulgar"></span></span>
  *     Avisos por correo
  *   </label>
+ *
+ * El pulgar se estira mientras se pulsa y viaja con el resorte: se siente que pesa.
  */
 .ob-interruptor {
   position: relative;
   display: inline-grid;
   flex: none;
-  width: 32px;
-  height: 18px;
+  width: 36px;
+  height: 20px;
 }
 .ob-interruptor > input {
   grid-area: 1 / 1;
-  width: 32px;
-  height: 18px;
+  width: 36px;
+  height: 20px;
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--linea-fuerte);
+  border: 1px solid var(--interruptor-borde);
   border-radius: var(--r-pildora);
-  background: var(--lavado-3);
+  background: var(--interruptor-carril);
+  box-shadow: var(--sombra-hundido-fuerte);
   cursor: pointer;
   transition:
     background-color var(--t-estado) var(--curva),
     border-color var(--t-estado) var(--curva);
 }
+.ob-interruptor > input::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
 .ob-interruptor > input:hover:not(:disabled, :checked) {
-  border-color: var(--linea-hover);
+  border-color: var(--campo-borde-hover);
 }
 .ob-interruptor > input:checked {
-  border-color: transparent;
+  border-color: var(--acento);
   background: var(--acento-relleno);
 }
 .ob-interruptor > input:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
-}
-.ob-interruptor > input:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  opacity: 0.42;
 }
 .ob-interruptor__pulgar {
   grid-area: 1 / 1;
   align-self: center;
   width: 14px;
   height: 14px;
-  margin-left: 2px;
+  margin-left: 3px;
   border-radius: var(--r-pildora);
   background: var(--interruptor-pulgar);
-  box-shadow:
-    var(--sombra-control),
-    0 0 0 1px var(--interruptor-borde);
+  box-shadow: var(--sombra-pulgar);
   pointer-events: none;
+  transform-origin: 0 50%;
   transition:
-    transform var(--t-estado) var(--curva),
+    translate var(--t-resorte) var(--curva-resorte),
+    scale var(--t-menu) var(--curva),
     background-color var(--t-estado) var(--curva);
 }
+.ob-interruptor > input:active:not(:disabled) + .ob-interruptor__pulgar {
+  scale: 1.22 1;
+}
 .ob-interruptor > input:checked + .ob-interruptor__pulgar {
-  transform: translateX(14px);
+  translate: 16px 0;
+  transform-origin: 100% 50%;
   background: var(--sobre-acento);
 }
 .ob-interruptor > input:disabled + .ob-interruptor__pulgar {

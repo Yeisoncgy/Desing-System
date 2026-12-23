@@ -1,0 +1,64 @@
+/*
+ * Obsidiana · entrada de etiquetas: un campo que guarda varias palabras como fichas.
+ *
+ *   <div class="ob-etiquetas" data-ob-etiquetas data-sugerencias="urgente,exportación,sin factura">
+ *     <span class="ob-ficha">urgente <button class="ob-ficha__cerrar" aria-label="Quitar urgente">…</button></span>
+ *     <input class="ob-etiquetas__entrada" aria-label="Agregar etiqueta" placeholder="Agregar">
+ *   </div>
+ *
+ * Enter, coma o Tab agregan; Retroceso con el campo vacío se lleva la última; las flechas recorren
+ * las fichas y Suprimir quita la enfocada. Pegar «a, b, c» agrega las tres. Si la etiqueta ya
+ * existe, la ficha que la tiene se enciende. Evento "ob:cambio" con detail.valores.
+ */
+.ob-etiquetas {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 3px;
+  border-radius: var(--r-control);
+  box-shadow: var(--sombra-campo-reposo);
+  cursor: text;
+  transition:
+    --cara var(--t-hover) var(--curva-suave),
+    box-shadow var(--t-foco) var(--curva);
+}
+.ob-etiquetas:hover {
+  --cara: var(--campo-hover);
+  --canto-p: var(--canto-hundido-hover);
+}
+.ob-etiquetas:focus-within {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
+}
+.ob-etiquetas .ob-ficha {
+  height: calc(var(--alto-control) - 8px);
+  outline: none;
+}
+.ob-etiquetas .ob-ficha:focus {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+}
+.ob-etiquetas .ob-ficha[data-repetida] {
+  animation: ob-onda-ficha 620ms var(--curva-suave);
+}
+@keyframes ob-onda-ficha {
+  30% {
+    box-shadow: 0 0 0 3px var(--acento-suave);
+    --cara: var(--acento-relleno);
+  }
+}
+.ob-etiquetas__entrada {
+  flex: 1 1 80px;
+  min-width: 80px;
+  height: calc(var(--alto-control) - 8px);
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-1);
+  outline: none;
+}

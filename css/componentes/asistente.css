@@ -1,0 +1,699 @@
+/*
+ * Obsidiana · asistente: lo que hace una IA (o un compañero) a la vista, y nada se aplica sin permiso.
+ *
+ * Reflejo y materia. En este sistema lo que sobresale es firme y lo que se hunde es un hueco. Un
+ * valor propuesto todavía no es verdad: por eso va hundido al lado del vigente. Cuando alguien lo
+ * aprueba, se llena, sube y ocupa el sitio del otro.
+ *
+ *   Conversación   .ob-hilo > .ob-turno[data-de="persona|asistente"]. Con data-lleno ocupa el alto que
+ *                  le den y se desliza por dentro; con data-ob-hilo sigue lo último que llega
+ *   Pasos          .ob-registro (proceso.css), que al terminar se pliega en .ob-trabajo: «Hizo 5 pasos»
+ *   Fuentes        <a class="ob-fuente">Pedidos · 48 filas</a>
+ *   Cita           <a class="ob-cita" href="#fila" data-ob-cita>Nordika</a>: ella y su prueba se encienden
+ *                  juntas. Es un nombre o un dato, no una frase
+ *   Permiso        .ob-permiso[data-ob-permiso] con «Aprobar» y «Rechazar»: el foco nunca cae en aprobar.
+ *                  Ya respondido, al abrir una conversación guardada: data-respondida="aprobado|rechazado",
+ *                  data-cuando="ayer, 16:05" y data-fuera="cupo" con lo que quedó por fuera
+ *   Propuesta      <button class="ob-propuesta" data-id="plazo"><s>45 días</s><ins>60 días</ins></button>
+ *                  data-estado: propuesta (hundido) · fuera (no va) · aprobada (firme) · rechazada
+ *   Escribir       .ob-redactor con un área que crece y sus botones
+ */
+.ob-hilo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  max-width: 720px;
+}
+.ob-hilo[data-lleno] {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  background-color: var(--ob-superficie, var(--lienzo));
+}
+/* Aparece cuando alguien subió a leer: la conversación no lo mueve, lo espera */
+.ob-hilo__volver {
+  --cara: var(--sup-3);
+  position: sticky;
+  bottom: var(--esp-3);
+  z-index: 1;
+  order: 1;
+  align-self: center;
+  margin-top: calc(-1 * (var(--esp-6) + var(--alto-control-compacto)));
+  box-shadow: var(--sombra-flotante);
+  animation: ob-entrar var(--t-vista) var(--curva) backwards;
+}
+.ob-turno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+.ob-turno__quien {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.ob-turno__quien b {
+  font-weight: var(--peso-fuerte);
+  color: var(--texto-1);
+}
+/* El asistente no tiene cara: su marca es una tecla con el guion del logo, apoyado donde va la letra */
+.ob-turno__marca {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: var(--r-elemento);
+  background: var(--boton-2);
+  box-shadow: var(--sombra-tecla);
+}
+.ob-turno__marca > .ob-cursor {
+  width: 10px;
+  height: 3px;
+  margin: 0;
+  translate: 0 4px;
+}
+/* Los renglones ya escritos no se vuelven a repartir cuando llega otra palabra */
+.ob-turno__texto {
+  color: var(--texto-1);
+  text-wrap: wrap;
+}
+/* Mientras escribe, el cursor va al final de lo escrito */
+.ob-turno[data-vivo] .ob-turno__texto::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.12em;
+  background: var(--cursor);
+  vertical-align: baseline;
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+.ob-turno[data-de="persona"] .ob-turno__texto {
+  align-self: flex-start;
+  padding-left: var(--esp-3);
+  border-left: 3px solid var(--linea-hover);
+  color: var(--texto-2);
+  text-wrap: pretty;
+}
+.ob-turno__corte {
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+
+/* Cita: una línea de puntos dice que hay prueba; al encenderse, el guion pasa por debajo */
+.ob-cita {
+  position: relative;
+  border-radius: 2px;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  text-decoration: underline dotted var(--texto-4);
+  text-decoration-thickness: var(--subrayado-grosor);
+  text-underline-offset: 4px;
+  outline-offset: 1px;
+}
+.ob-cita::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  background: var(--cursor);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-estado) var(--curva);
+}
+.ob-cita[data-encendida]::after {
+  transform: none;
+}
+/* El renglón que se cita lleva la misma marca: el guion, de pie en su orilla */
+.ob-tabla tbody tr[data-filo="encendido"] td {
+  background-image: linear-gradient(var(--fila-elegida), var(--fila-elegida));
+}
+.ob-tabla tbody tr[data-filo="encendido"] td:first-child::before {
+  opacity: 1;
+}
+.ob-cambio::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--cursor);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform var(--t-estado) var(--curva);
+}
+.ob-cambio[data-filo="encendido"] {
+  background: var(--fila-elegida);
+}
+.ob-cambio[data-filo="encendido"]::before {
+  transform: none;
+}
+
+/* Trabajo hecho, plegado */
+.ob-trabajo {
+  border-radius: var(--r-interno);
+}
+.ob-trabajo[data-plegando] {
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+.ob-trabajo > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  border-radius: var(--r-mini);
+  list-style: none;
+  color: var(--texto-3);
+  cursor: pointer;
+}
+.ob-trabajo[data-plegando] > summary {
+  animation: ob-aparecer var(--t-vista) var(--curva) var(--t-salida) backwards;
+}
+.ob-trabajo > summary::-webkit-details-marker {
+  display: none;
+}
+.ob-trabajo > summary:hover {
+  color: var(--texto-1);
+}
+.ob-trabajo > summary > :is(svg, [data-icono]) {
+  transition: rotate var(--t-estado) var(--curva);
+}
+.ob-trabajo[open]:not([data-plegando]) > summary > :is(svg, [data-icono]) {
+  rotate: 90deg;
+}
+.ob-trabajo:not([data-plegando]) > summary:not([hidden]) + .ob-registro {
+  margin-top: var(--esp-1);
+}
+
+/* Fuentes */
+.ob-fuentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ob-fuente {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 var(--esp-2);
+  border-radius: var(--r-elemento);
+  background: var(--lavado-2);
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-2);
+  transition:
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
+}
+.ob-fuente:is(:hover, [data-encendida]) {
+  background: var(--lavado-3);
+  color: var(--texto-1);
+}
+.ob-fuente > :is(svg, [data-icono]) {
+  color: var(--texto-3);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Permiso: qué va a pasar, sobre qué, y las dos salidas                                        */
+/* ------------------------------------------------------------------------------------------ */
+.ob-permiso {
+  --cara: var(--sup-2);
+  --canto-p: var(--canto);
+  position: relative;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+.ob-permiso__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2-5);
+  padding: var(--esp-3-5) var(--esp-4) 0;
+  font-size: var(--txt-titulo-tarjeta);
+  line-height: var(--txt-titulo-tarjeta-alto);
+  font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
+}
+.ob-permiso__alcance {
+  padding: var(--esp-1) var(--esp-4) var(--esp-3-5);
+  color: var(--texto-2);
+}
+.ob-permiso__pie {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-end; /* al responder, la línea queda donde estaban los botones */
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  min-height: calc(var(--alto-control) + 2 * var(--esp-2-5) + 1px);
+  padding: var(--esp-2-5) var(--esp-3) var(--esp-2-5) var(--esp-4);
+  overflow: clip; /* la columna de dígitos del botón mide diez renglones: no alarga la conversación */
+  overflow-clip-margin: 6px;
+  border-top: 1px solid var(--linea);
+  container-type: inline-size;
+}
+.ob-permiso__nota {
+  flex: 1 1 132px;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+/* Respondida, la petición es una línea: qué se decidió, a qué hora y cómo deshacerlo */
+.ob-permiso__hecho {
+  display: flex;
+  flex: 1 1 132px;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+  min-height: var(--alto-control); /* sin «Deshacer» al lado, el renglón mide lo mismo */
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+  font-feature-settings: var(--rasgos-cifras);
+  animation: ob-entrar-corto var(--t-vista) var(--curva) backwards;
+}
+.ob-permiso[data-respondida] .ob-permiso__hecho {
+  animation: none; /* ya había pasado */
+}
+.ob-permiso__hecho > svg {
+  color: var(--texto-3);
+}
+.ob-permiso[data-estado="aprobado"] .ob-permiso__hecho > svg {
+  color: var(--verde);
+}
+.ob-permiso__hecho > time {
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-texto);
+  white-space: nowrap;
+  color: var(--texto-3);
+}
+/* Si no caben al lado de los botones, la nota toma su propio renglón y la hora pasa debajo de lo que se hizo */
+@container (max-width: 330px) {
+  .ob-permiso__nota {
+    flex-basis: 100%;
+  }
+  .ob-permiso__hecho {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .ob-permiso__hecho > time {
+    grid-column: 2;
+  }
+}
+.ob-permiso[data-estado] .ob-permiso__pie > :is(.ob-permiso__nota, [data-ob-aprobar], [data-ob-rechazar]) {
+  display: none;
+}
+/* Al plegarse, lo de arriba sube y se va por debajo del canto */
+.ob-permiso[data-plegado]:not([data-plegando]) > :not(.ob-permiso__pie) {
+  display: none;
+}
+.ob-permiso[data-plegado] > .ob-permiso__pie {
+  border-top-width: 0;
+}
+.ob-permiso[data-plegando] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: clip;
+}
+.ob-permiso[data-plegando] > * {
+  flex: none;
+}
+.ob-permiso[data-plegando] > :not(.ob-permiso__pie) {
+  animation: ob-aparecer var(--t-vista) var(--curva-suave);
+}
+.ob-permiso[data-plegando][data-plegado] > :not(.ob-permiso__pie) {
+  animation: ob-desaparecer var(--t-menu) var(--curva-suave) forwards;
+}
+
+/* Cambios propuestos: una fila por dato, con lo vigente y lo que quedaría */
+.ob-cambios {
+  margin: 0;
+  border-top: 1px solid var(--linea);
+}
+.ob-cambio {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(92px, 26%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 46px;
+  padding: 6px var(--esp-4);
+}
+.ob-cambio + .ob-cambio {
+  border-top: 1px solid var(--linea);
+}
+.ob-cambio dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-3);
+}
+.ob-cambio dd {
+  margin: 0;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Propuesta: el valor de hoy, tachado, y a su lado el nuevo, hundido                           */
+/* ------------------------------------------------------------------------------------------ */
+.ob-propuesta {
+  --ob-hueco: var(--esp-2);
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--ob-hueco);
+  max-width: 100%;
+  border-radius: var(--r-elemento);
+  text-align: left;
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-propuesta:disabled {
+  cursor: inherit;
+}
+.ob-propuesta :is(s, ins) {
+  position: relative;
+  text-decoration: none;
+  transition:
+    color var(--t-hover) var(--curva-suave),
+    opacity var(--t-salida) var(--curva-suave),
+    visibility 0s;
+}
+.ob-propuesta s {
+  color: var(--texto-3);
+}
+.ob-propuesta ins {
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--r-elemento);
+  isolation: isolate;
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+}
+/*
+ * El hueco: más hondo que la cara donde está y con el canto del color del guion. La luz manda igual que
+ * en todo lo hundido: de noche brilla el labio de abajo; de día, el de arriba queda en sombra.
+ */
+.ob-propuesta ins::before {
+  --ob-arriba: light-dark(color-mix(in oklab, var(--cursor) 64%, var(--texto-1)), var(--linea));
+  --ob-abajo: light-dark(color-mix(in oklab, var(--cursor) 42%, transparent), var(--cursor));
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    linear-gradient(var(--ob-arriba), var(--ob-abajo)) border-box;
+  box-shadow: var(--sombra-hundido-fuerte);
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+/* La raya que tacha es una sola: al dejar el valor por fuera pasa del vigente al nuevo, y vuelve */
+.ob-propuesta :is(s, ins)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 52%, currentColor 0 calc(52% + 1px), transparent 0) 0 0 / 100% 1lh;
+  opacity: 0.72;
+  pointer-events: none;
+  transform-origin: 100% 50%;
+  transition: transform var(--t-estado) var(--curva) 120ms;
+}
+.ob-propuesta ins::after {
+  inset: 3px 8px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-salida) var(--curva-media);
+}
+/* Donde no había nada, no hay qué tachar */
+.ob-propuesta s[data-vacio]::after {
+  content: none;
+}
+@media (hover: hover) {
+  button.ob-propuesta[data-estado="propuesta"]:hover ins::before {
+    --ob-arriba: var(--cursor);
+    --ob-abajo: var(--cursor);
+  }
+  button.ob-propuesta[data-estado="fuera"]:hover ins {
+    color: var(--texto-2);
+  }
+}
+/* Por fuera: manda el valor de hoy y el hueco se cierra */
+.ob-propuesta[data-estado="fuera"] s {
+  color: var(--texto-1);
+}
+.ob-propuesta[data-estado="fuera"] ins {
+  color: var(--texto-3);
+}
+.ob-propuesta[data-estado="fuera"] ins::before {
+  opacity: 0.28;
+}
+.ob-propuesta[data-estado="fuera"] ins::after {
+  transform: none;
+  transition: transform var(--t-estado) var(--curva) 120ms;
+}
+/* Aprobada: el hueco se llena, la luz pasa arriba y el valor toma cuerpo */
+.ob-propuesta[data-estado="aprobada"] ins {
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--boton-2), var(--boton-2)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
+  animation: ob-emerger var(--t-morfo) var(--curva-morfo) backwards;
+}
+.ob-propuesta[data-estado="aprobada"] ins::before {
+  opacity: 0;
+}
+@keyframes ob-emerger {
+  from {
+    transform: translateY(4px) scale(0.95);
+  }
+}
+/* Con el guion no sube solo: del botón sale una tecla para cada valor y al llegar se quedan iguales */
+.ob-propuesta:is([data-llego], .ob-propuesta--vuela) ins {
+  animation: none;
+}
+.ob-propuesta[data-llego] ins::before {
+  transition: none;
+}
+.ob-propuesta--vuela {
+  position: fixed;
+  z-index: var(--z-flotante);
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.ob-propuesta--vuela ins {
+  flex: 1;
+  align-self: stretch;
+  white-space: nowrap;
+}
+.ob-propuesta--vuela > ins > span {
+  display: block;
+}
+/* El metal de «Aprobar», que se funde en el camino */
+.ob-propuesta--vuela::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background:
+    var(--boton-primario-fondo) padding-box,
+    var(--canto-acento) border-box;
+}
+/* Rechazada: queda lo de hoy, sin tachar */
+.ob-propuesta[data-estado="rechazada"] s {
+  color: var(--texto-1);
+}
+.ob-propuesta:is([data-estado="fuera"], [data-estado="rechazada"]) s::after {
+  transform: scaleX(0);
+  transition: transform var(--t-salida) var(--curva-media);
+}
+/* El que se va no ocupa sitio: se funde donde estaba mientras el otro toma su lugar */
+.ob-propuesta:is([data-estado="llega"], [data-estado="aprobada"]) s,
+.ob-propuesta[data-estado="rechazada"] ins {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  transition:
+    opacity var(--t-salida) var(--curva-suave),
+    visibility 0s var(--t-salida);
+}
+.ob-propuesta:is([data-estado="llega"], [data-estado="aprobada"]) s {
+  left: 0;
+}
+.ob-propuesta[data-estado="rechazada"] ins {
+  left: calc(100% + var(--ob-hueco));
+}
+[data-alineacion="derecha"] > .ob-propuesta:is([data-estado="llega"], [data-estado="aprobada"]) s {
+  right: calc(100% + var(--ob-hueco));
+  left: auto;
+}
+[data-alineacion="derecha"] > .ob-propuesta[data-estado="rechazada"] ins {
+  right: 0;
+  left: auto;
+}
+/* En una celda, ni el anillo del foco ni el valor que sube se recortan */
+.ob-tabla td:has(> .ob-propuesta) {
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Escribirle: un hueco grande, con lo que se puede adjuntar y el botón de enviar               */
+/* ------------------------------------------------------------------------------------------ */
+.ob-redactor {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-campo-reposo);
+  transition:
+    box-shadow var(--t-foco) var(--curva);
+}
+.ob-redactor:focus-within {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
+}
+.ob-redactor__area {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: 220px;
+  padding: var(--esp-3) var(--esp-4) var(--esp-1);
+  border: 0;
+  background: transparent;
+  color: var(--texto-1);
+  resize: none;
+  outline: none;
+  field-sizing: content;
+}
+.ob-redactor__pie {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 6px;
+}
+.ob-redactor__pie > :is(.ob-boton--primario, [data-ob-enviar]) {
+  margin-left: auto;
+}
+/*
+ * «Enviar» pasa a «Detener» sin cambiar de tamaño: el metal azul se funde en una tecla gris y la
+ * palabra rueda. Las caras son las del botón de guardar (boton.css).
+ */
+.ob-boton__cara--detener {
+  gap: 7px;
+  opacity: 0;
+  translate: 0 8px;
+  filter: blur(2px);
+}
+.ob-redactor [data-ob-enviar]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--boton-2), var(--boton-2)) padding-box,
+    var(--canto-tecla) border-box,
+    linear-gradient(var(--boton-2), var(--boton-2)) border-box; /* maciza hasta el canto: tapa el azul entero */
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.ob-redactor [data-ob-enviar] > .ob-boton__caras {
+  position: relative;
+}
+.ob-redactor[data-ocupado] [data-ob-enviar] {
+  color: var(--texto-1);
+}
+.ob-redactor[data-ocupado] [data-ob-enviar]::before {
+  opacity: 1;
+}
+.ob-redactor[data-ocupado] .ob-boton__cara--reposo {
+  opacity: 0;
+  translate: 0 -8px;
+  filter: blur(2px);
+}
+.ob-redactor[data-ocupado] .ob-boton__cara--detener {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+}
+.ob-redactor__alto {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@media (pointer: coarse) {
+  .ob-propuesta ins {
+    padding-block: 7px;
+  }
+}
+/* Sin relieve, en papel o con colores forzados, se dice con el trazo: lo propuesto punteado y lo firme entero */
+@media print, (forced-colors: active) {
+  .ob-propuesta ins {
+    border: 1px dashed var(--texto-3);
+  }
+  .ob-propuesta[data-estado="aprobada"] ins {
+    border: 1px solid var(--texto-3);
+    background: none;
+    box-shadow: none;
+  }
+  .ob-propuesta ins::before,
+  .ob-propuesta :is(s, ins)::after {
+    content: none;
+  }
+  .ob-propuesta:is([data-estado="propuesta"], :not([data-estado])) s:not([data-vacio]),
+  .ob-propuesta[data-estado="fuera"] ins {
+    text-decoration: line-through;
+  }
+}
+@media (forced-colors: active) {
+  .ob-propuesta:disabled :is(s, ins) {
+    color: CanvasText;
+  }
+  .ob-cita[data-encendida] {
+    text-decoration-style: solid;
+  }
+}
+/* En papel queda lo dicho y lo decidido: ni dónde escribir ni qué pulsar */
+@media print {
+  .ob-hilo[data-lleno] {
+    overflow: visible;
+  }
+  .ob-permiso {
+    border: 1px solid var(--linea-fuerte);
+  }
+  .ob-permiso__pie {
+    align-content: center;
+  }
+  .ob-redactor,
+  .ob-hilo__volver,
+  .ob-permiso__pie > .ob-boton,
+  .ob-permiso:not([data-estado]) > .ob-permiso__pie {
+    display: none !important;
+  }
+  .ob-turno,
+  .ob-permiso {
+    break-inside: avoid;
+  }
+}

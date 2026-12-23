@@ -1,0 +1,41 @@
+<!--{ "id": "pantalla-asistente", "titulo": "Asistente en uso", "grupo": "Pantallas", "icono": "comentario", "libre": true, "claves": "ia agente conversacion division ejemplo pantalla propuesta permiso cupo plazo pagos" }-->
+<div class="cat-pantalla-ia" data-cat-ia>
+  <div class="ob-division" data-ob-division data-min="34" data-max="62" style="--ob-parte: 44%">
+    <div class="ob-division__panel cat-ia-hilo">
+      <div class="ob-hilo" data-lleno data-ob-hilo data-ia-hilo aria-label="Conversación"></div>
+      <div class="cat-ia-redactor"><div class="ob-redactor" data-ob-redactor data-ia-redactor><textarea class="ob-redactor__area" rows="1" placeholder="Pide un cambio" aria-label="Escribirle al asistente"></textarea><div class="ob-redactor__pie"><button type="button" class="ob-boton ob-boton--icono ob-boton--sm" aria-label="Adjuntar" data-ob-pista="Adjuntar">{i:adjunto}</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-enviar>Enviar</button></div></div></div>
+    </div>
+    <div class="ob-divisor" role="separator" tabindex="0" aria-label="Ancho de la conversación"></div>
+    <div class="ob-division__panel cat-ia-hoja">
+      <header class="cat-ia-hoja__cabeza"><div><h1 class="ob-t-titulo-ventana">Condiciones de pago</h1><p class="ob-texto-3" data-ia-estado></p></div><button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-ia-repetir>{i:actualizar}Repetir</button></header>
+      <div class="ob-tabla-marco cat-ia-tabla" data-ob-tabla data-seleccionable data-ia-tabla>
+        <div class="ob-tabla-desplazable"><table class="ob-tabla" aria-label="Condiciones de pago">
+          <colgroup><col style="width: 27%"><col style="width: 28%"><col style="width: 17%"><col></colgroup>
+          <thead><tr><th scope="col">Cliente</th><th scope="col">Plazo</th><th scope="col" data-alineacion="derecha">Debe USD</th><th scope="col" data-alineacion="derecha">Cupo USD</th></tr></thead>
+          <tbody data-ia-filas></tbody>
+        </table></div>
+      </div>
+      <section class="ob-tarjeta cat-ia-prueba" aria-label="Qué cambia y por qué">
+        <div class="cat-ia-cambia">
+          <header class="cat-ia-rotulo"><h2>Qué cambia</h2><span data-ia-alcance></span></header>
+          <div class="cat-ia-cifra">
+            <p>Cupo total</p>
+            <p class="cat-ia-valor"><span class="ob-t-cifra-2"><small>USD</small> <span data-ia-cupo></span></span><span class="ob-propuesta" data-ia-mas="cupo" data-nada><ins>+<span></span></ins></span></p>
+            <div class="cat-ia-uso" data-ia-uso aria-hidden="true"><i></i><i></i></div>
+            <p data-ia-deben></p>
+          </div>
+          <div class="cat-ia-cifra">
+            <p>Plazo medio</p>
+            <p class="cat-ia-valor"><span class="ob-t-cifra-2"><span data-ia-plazo></span> <small>días</small></span><span class="ob-propuesta" data-ia-mas="plazo" data-nada><ins>+<span></span></ins></span></p>
+          </div>
+        </div>
+        <div class="cat-ia-porque ob-filo" id="ia-pagos" tabindex="-1">
+          <header class="cat-ia-rotulo"><h2>Por qué</h2><span>Días antes del plazo</span></header>
+          <p class="ob-t-titulo-tarjeta" data-ia-titulo></p>
+          <div class="ob-grafica cat-ia-grafica" data-ia-grafica></div>
+          <p class="cat-ia-sin">Sin plazo ni cupo, así que no debe nada.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

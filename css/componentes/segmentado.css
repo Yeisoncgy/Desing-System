@@ -1,5 +1,5 @@
 /*
- * Obsidiana · control segmentado con píldora que se desliza entre opciones.
+ * Obsidiana · control segmentado: un carril hundido y una tecla que se desliza entre opciones.
  *
  *   <div class="ob-segmentado" role="radiogroup" aria-label="Vista" data-ob-segmentado>
  *     <button type="button" role="radio" aria-checked="true" class="ob-segmentado__opcion" data-valor="activos">Activos</button>
@@ -11,14 +11,17 @@
  * Compacto: --sm. Solo icono: .ob-segmentado__opcion--icono (con aria-label).
  */
 .ob-segmentado {
+  --cara: var(--carril);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
   position: relative;
   display: inline-flex;
   align-items: stretch;
+  max-width: 100%;
   height: var(--alto-control);
   padding: 2px;
-  border: 1px solid var(--linea);
-  border-radius: var(--r-control);
-  background: var(--carril);
+  border-radius: calc(var(--r-control) + 1px);
+  box-shadow: var(--sombra-hundido);
   isolation: isolate;
 }
 .ob-segmentado--sm {
@@ -33,10 +36,10 @@
   gap: 6px;
   padding: 0 var(--esp-3);
   border-radius: var(--r-elemento);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   white-space: nowrap;
-  color: var(--texto-2);
-  transition: color var(--t-hover) ease;
+  color: var(--texto-3);
+  transition: color var(--t-estado) var(--curva-suave);
 }
 .ob-segmentado--sm .ob-segmentado__opcion {
   padding: 0 var(--esp-2-5);
@@ -49,18 +52,24 @@
 .ob-segmentado__opcion:focus-visible {
   outline-offset: 0;
 }
+.ob-segmentado__opcion:disabled {
+  cursor: not-allowed;
+  color: var(--texto-4);
+}
 .ob-segmentado__opcion--icono {
   aspect-ratio: 1;
   padding: 0 !important;
 }
 .ob-segmentado__indicador {
+  --cara: var(--carril-indicador);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
-  border-radius: var(--r-elemento);
-  background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  border-radius: calc(var(--r-control) - 2px);
+  box-shadow: var(--sombra-tecla);
   pointer-events: none;
   transform-origin: 0 0;
 }
@@ -68,5 +77,5 @@
 .ob-segmentado:not([data-ob-listo])
   .ob-segmentado__opcion:is([aria-checked="true"], [aria-pressed="true"]) {
   background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  box-shadow: var(--sombra-tecla);
 }

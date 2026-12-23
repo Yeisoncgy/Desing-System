@@ -4,13 +4,15 @@
  *   <link rel="stylesheet" href="css/obsidiana.css">
  *   <script src="js/obsidiana.js" defer></script>
  *
- * Orden: tokens → fuentes → base → movimiento → componentes. Todo es CSS plano sin dependencias;
- * funciona abriendo el HTML con doble clic (file://) y servido por http.
- * Para un solo archivo, usa css/obsidiana.min.css (lo genera herramientas/empaquetar.mjs).
+ * Orden: tokens → fuentes → base → luz → iconos → movimiento → componentes. Todo es CSS plano sin
+ * dependencias; funciona abriendo el HTML con doble clic (file://) y servido por http.
+ * Para producción, `node herramientas/empaquetar.mjs` deja todo en dist/obsidiana.css y .js.
  */
 @import url("../tokens/tokens.css");
 @import url("../fuentes/fuentes.css");
 @import url("./base.css");
+@import url("./luz.css");
+@import url("../iconos/iconos.css");
 @import url("./movimiento.css");
 
 /* Armazón */
@@ -39,6 +41,9 @@
 @import url("./componentes/progreso.css");
 @import url("./componentes/navegacion.css");
 @import url("./componentes/codigo.css");
+@import url("./componentes/etiquetas.css");
+@import url("./componentes/arbol.css");
+@import url("./componentes/divisor.css");
 
 /* Datos */
 @import url("./componentes/tarjeta.css");
@@ -48,6 +53,16 @@
 @import url("./componentes/vacio.css");
 @import url("./componentes/lista.css");
 @import url("./componentes/graficas.css");
+@import url("./componentes/tablero.css");
+@import url("./componentes/cronograma.css");
+
+/* Procesos: lo que está pasando ahora */
+@import url("./componentes/proceso.css");
+@import url("./componentes/asistente.css");
 
 /* Navegación global */
 @import url("./componentes/paleta.css");
+
+/* Lo que pide el sistema y lo impreso, de último */
+@import url("./contraste.css");
+@import url("./papel.css");

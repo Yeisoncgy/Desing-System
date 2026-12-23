@@ -1,0 +1,225 @@
+/*
+ * Obsidiana · cápsula de proceso: lo que un botón pone a trabajar.
+ *
+ * Un subproceso es un proceso que otro lanza. Al pulsar «Exportar», la cápsula se desprende del
+ * botón, viaja abajo al centro y se queda ahí mientras trabaja: no tapa la pantalla ni la detiene.
+ *
+ *   const p = Obsidiana.proceso({ titulo: "Exportando 447 pedidos", desde: boton,
+ *     pasos: ["Reunir los datos", "Armar el archivo", "Guardar"] });
+ *   p.avanzar();  p.valor(0.6, "268 de 447");  p.listo("Pedidos.xlsx", { texto: "Abrir", alPulsar });
+ *   p.error("No hay conexión", { texto: "Reintentar", alPulsar });
+ *
+ * Al tocarla se abre y muestra los pasos; Escape la recoge. El cursor parpadea mientras hay algo
+ * en marcha y se detiene cuando termina. Varias a la vez se apilan.
+ */
+.ob-procesos {
+  position: fixed;
+  right: 0;
+  bottom: max(22px, var(--ob-sube, 0px));
+  left: 0;
+  z-index: var(--z-proceso);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--esp-2);
+  pointer-events: none;
+}
+.ob-proceso {
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  position: relative;
+  width: max-content;
+  min-width: 232px;
+  max-width: min(var(--ancho-proceso), calc(100vw - 24px));
+  overflow: hidden;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  color: var(--texto-1);
+  pointer-events: auto;
+}
+.ob-proceso[data-abierto] {
+  width: min(var(--ancho-proceso), calc(100vw - 24px));
+}
+.ob-proceso[data-estado="cerrando"] {
+  animation: ob-lote-salir var(--t-salida) var(--curva-suave) forwards;
+}
+.ob-proceso__cabeza {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 46px;
+  padding: 0 var(--esp-2) 0 var(--esp-4);
+  text-align: left;
+}
+button.ob-proceso__titulo {
+  outline-offset: 4px;
+}
+.ob-proceso__titulo {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  min-width: 0;
+  border-radius: var(--r-mini);
+  text-align: left;
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+}
+/* Toda la cabeza abre y cierra, no solo la palabra */
+button.ob-proceso__titulo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ob-proceso__texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-proceso[data-cambia] .ob-proceso__texto {
+  text-overflow: clip; /* mientras cambia de ancho no aparecen y desaparecen los puntos */
+}
+.ob-proceso__dato {
+  flex: none;
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-proceso__icono {
+  display: flex;
+  flex: none;
+}
+.ob-proceso[data-fase="listo"] .ob-proceso__icono {
+  color: var(--verde-texto);
+}
+.ob-proceso[data-fase="error"] .ob-proceso__icono {
+  color: var(--rojo-texto);
+}
+.ob-proceso__acciones {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+/* Avance: el canto de abajo de la cápsula se va encendiendo */
+.ob-proceso__avance {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--lavado-2);
+}
+.ob-proceso__avance::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--cursor);
+  transform: translateX(calc((var(--ob-valor, 0) - 1) * 100%));
+  transition: transform var(--t-cifra) var(--curva);
+}
+.ob-proceso__avance {
+  overflow: hidden;
+}
+.ob-proceso[data-fase="listo"] .ob-proceso__avance,
+.ob-proceso[data-fase="error"] .ob-proceso__avance {
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva-suave) var(--t-estado);
+}
+.ob-proceso__cuerpo {
+  padding: var(--esp-1) var(--esp-4) var(--esp-4);
+  border-top: 1px solid var(--linea);
+}
+
+/* Pasos: los hechos se apagan, el que corre lleva el cursor, los que vienen esperan */
+.ob-registro {
+  display: flex;
+  flex-direction: column;
+}
+.ob-registro__paso {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--esp-2-5);
+  padding: 6px 0;
+  color: var(--texto-3);
+  transition: color var(--t-estado) var(--curva-suave);
+}
+.ob-registro__marca {
+  position: relative;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+}
+/* Lo que falta, en anillo: la misma forma de «pendiente» en todo el sistema */
+.ob-registro__marca::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.ob-registro__paso[data-estado="hecho"] {
+  color: var(--texto-3);
+}
+.ob-registro__paso[data-estado="hecho"] .ob-registro__marca::before {
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 5px;
+  border-bottom: 1.8px solid var(--verde);
+  border-left: 1.8px solid var(--verde);
+  border-radius: 0;
+  box-shadow: none;
+  transform: rotate(-45deg);
+  animation: ob-aparecer var(--t-estado) var(--curva);
+}
+.ob-registro__paso[data-estado="actual"] {
+  color: var(--texto-1);
+}
+.ob-registro__paso[data-estado="actual"] .ob-registro__marca::before {
+  top: 8px;
+  left: 1px;
+  width: 10px;
+  height: 3px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--cursor);
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+.ob-registro__paso[data-estado="error"] {
+  color: var(--rojo-texto);
+}
+.ob-registro__paso[data-estado="error"] .ob-registro__marca::before {
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--rojo);
+  transform: rotate(45deg);
+}
+.ob-registro__dato {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-registro__detalle {
+  grid-column: 2 / -1;
+  font-size: var(--txt-etiqueta);
+  line-height: 18px;
+  color: var(--texto-3);
+}
+@media (max-width: 760px) {
+  .ob-procesos {
+    bottom: max(14px, env(safe-area-inset-bottom), var(--ob-sube, 0px));
+  }
+}

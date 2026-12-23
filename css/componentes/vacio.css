@@ -1,17 +1,17 @@
 /*
  * Obsidiana · estado vacío: un dibujo mínimo que se traza una vez, una línea de texto y una acción.
+ * El título termina en el cursor: aquí es donde empieza lo que viene.
  *
  *   <div class="ob-vacio">
- *     <svg class="ob-vacio__dibujo" viewBox="0 0 120 88" aria-hidden="true">
- *       <rect class="ob-vacio__fondo" x="14" y="10" width="92" height="68" rx="10"/>
- *       <path class="ob-trazar" pathLength="1" d="…"/>
- *       <path class="ob-trazar ob-vacio__acento" pathLength="1" style="--ob-retraso: 450ms" d="…"/>
- *     </svg>
- *     <p class="ob-vacio__titulo">Aún no hay pedidos</p>
- *     <p class="ob-vacio__descripcion">Importa un archivo para empezar.</p>
+ *     <span class="ob-vacio__dibujo" data-ilustracion="sin-datos"></span>
+ *     <div class="ob-vacio__textos">
+ *       <p class="ob-vacio__titulo">Aún no hay pedidos</p>
+ *       <p class="ob-vacio__descripcion">Importa un archivo para empezar.</p>
+ *     </div>
  *     <div class="ob-vacio__accion"><button class="ob-boton ob-boton--primario">Importar</button></div>
  *   </div>
- *   compacto (dentro de una tabla): --compacto · Obsidiana.vacio.dibujo("lista|busqueda|documento|ruta") da el SVG.
+ *   compacto (dentro de una tabla): --compacto. Hay 12 dibujos (Obsidiana.ilustraciones); desde el
+ *   JS, Obsidiana.vacio.dibujo("sin-resultados") da el SVG.
  */
 .ob-vacio {
   display: flex;
@@ -26,25 +26,17 @@
   padding: 40px var(--esp-6);
 }
 .ob-vacio__dibujo {
-  width: 120px;
-  height: 88px;
-  overflow: visible;
-  color: var(--texto-3);
+  width: 160px;
+  height: 120px;
 }
-.ob-vacio__dibujo :is(path, circle, line, polyline) {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ob-vacio--compacto .ob-vacio__dibujo {
+  width: 132px;
+  height: 99px;
 }
-.ob-vacio__fondo {
-  fill: currentColor;
-  fill-opacity: 0.06;
-  stroke: none;
-}
-.ob-vacio__dibujo .ob-vacio__acento {
-  stroke: var(--acento);
+/* En React el dibujo viene dentro de su caja */
+.ob-vacio__dibujo > svg {
+  width: 100%;
+  height: 100%;
 }
 .ob-vacio__textos {
   display: flex;
@@ -54,11 +46,25 @@
   margin-top: var(--esp-1);
 }
 .ob-vacio__titulo {
-  font-weight: 500;
+  font-size: var(--txt-titulo-tarjeta);
+  line-height: var(--txt-titulo-tarjeta-alto);
+  font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
   color: var(--texto-1);
 }
+.ob-vacio__titulo::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.1em;
+  background: var(--cursor);
+  vertical-align: baseline;
+  animation: ob-cursor var(--t-cursor) steps(1, end) 3;
+}
 .ob-vacio__descripcion {
-  color: var(--texto-2);
+  color: var(--texto-3);
+  text-wrap: balance;
 }
 .ob-vacio__accion {
   margin-top: var(--esp-2);

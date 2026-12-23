@@ -1,0 +1,82 @@
+<!--{ "id": "color", "titulo": "Color", "grupo": "Base", "icono": "contraste", "claves": "tokens paleta superficies texto estados variables contraste daltonismo acento", "contexto": "Cinco planos, cuatro textos, un acento y cinco estados. Toca un color para copiar su token" }-->
+<parte titulo="Los planos" texto="La misma pantalla, cortada en escalera. De noche cada plano sube un escalón de luz; de día los separa la sombra."/>
+<div class="cat-planos" data-cat-planos>
+  <button type="button" class="cat-escalon ob-material" data-cat-token="--marco">
+    <span class="cat-escalon__pieza" aria-hidden="true">
+      <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:panel}</span><span class="ob-lateral__texto">Panel</span></span>
+      <span class="ob-lateral__enlace" aria-current="page"><span class="ob-lateral__icono">{i:inventario}</span><span class="ob-lateral__texto">Pedidos</span></span>
+      <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:camion}</span><span class="ob-lateral__texto">Despachos</span></span>
+    </span>
+    <b>Marco</b><code>--marco</code><small></small>
+  </button>
+  <button type="button" class="cat-escalon ob-material" data-ob-tapa data-cat-token="--lienzo">
+    <span class="cat-escalon__pieza" aria-hidden="true"><span class="ob-pagina__titulo">Pedidos<span class="ob-cursor"></span></span><span class="ob-pagina__contexto"><span data-cat-dato="total"></span> pedidos · diciembre</span></span>
+    <b>Hoja</b><code>--lienzo</code><small></small>
+  </button>
+  <button type="button" class="cat-escalon ob-material" data-ob-tapa data-cat-token="--sup-1">
+    <span class="cat-escalon__pieza" aria-hidden="true"><span class="ob-tarjeta__subtitulo">Entregado en diciembre</span><span class="cat-escalon__cifra"><span class="ob-cifra__numero" data-cat-dato="entregadas"></span><span class="ob-cifra__unidad">u</span></span><span class="ob-sparkline" data-cat-linea></span></span>
+    <b>Tarjeta</b><code>--sup-1</code><small></small>
+  </button>
+  <button type="button" class="cat-escalon ob-material" data-ob-tapa data-cat-token="--sup-2">
+    <span class="cat-escalon__pieza" aria-hidden="true"><span class="ob-insignia" data-tono="acento">Propuesta</span><span class="cat-escalon__texto">Mover la entrega al 29 de diciembre</span><span class="ob-boton ob-boton--secundario ob-boton--sm">{i:check:14}Aprobar</span></span>
+    <b>Sobre tarjeta</b><code>--sup-2</code><small></small>
+  </button>
+  <button type="button" class="cat-escalon ob-material" data-ob-tapa data-cat-token="--sup-3">
+    <span class="cat-escalon__pieza" aria-hidden="true">
+      <span class="ob-menu__elemento">{i:tabla}<span class="ob-menu__texto">Excel</span></span>
+      <span class="ob-menu__elemento" data-activo>{i:documento}<span class="ob-menu__texto">PDF para imprimir</span></span>
+      <span class="ob-menu__elemento">{i:correo}<span class="ob-menu__texto">Enviar por correo</span></span>
+    </span>
+    <b>Lo que flota</b><code>--sup-3</code><small></small>
+  </button>
+</div>
+
+<parte titulo="El texto" texto="Uno para leer y tres grises con el frío de la piedra. El número es su contraste sobre una tarjeta: hacen falta 4,5."/>
+<div class="cat-contrastes" data-cat-contrastes>
+  <p class="cat-contrastes__cabeza"><span>Oscuro</span><span>Claro</span></p>
+  <button type="button" data-cat-token="--texto-1"><b style="color: var(--texto-1)">Altamira, paneles acústicos</b><small>Títulos y datos</small><code>--texto-1</code><span data-cifras></span></button>
+  <button type="button" data-cat-token="--texto-2"><b style="color: var(--texto-2)">El cliente recibe un aviso cuando salga de la bodega</b><small>Explicaciones</small><code>--texto-2</code><span data-cifras></span></button>
+  <button type="button" data-cat-token="--texto-3"><b style="color: var(--texto-3)">Entrega el 23 de diciembre</b><small>Etiquetas, fechas y unidades</small><code>--texto-3</code><span data-cifras></span></button>
+  <button type="button" data-cat-token="--texto-4" data-adorno><b style="color: var(--texto-4)">Nada que haya que leer</b><small>Adornos y separadores</small><code>--texto-4</code><span data-cifras></span></button>
+</div>
+
+<parte titulo="El acento" texto="Todos salen de un color, el del logo. La luminosidad de cada uno es fija: por eso se lee con cualquier marca."/>
+<div class="cat-tonos" data-cat-tonos style="min-height: 244px"><template>
+  <button type="button" class="cat-tono" data-cat-token="--marca"><span class="cat-tono__color"></span><b>La marca</b><code>--marca</code><span class="cat-tono__pieza" aria-hidden="true"><span class="cat-muestra-color"></span><span data-cat-marca-nombre>Subproceso</span></span></button>
+  <button type="button" class="cat-tono" data-cat-token="--cursor"><span class="cat-tono__color"></span><b>Dónde estás</b><code>--cursor</code><span class="cat-tono__pieza" aria-hidden="true"><span class="cat-tono__aqui">Pedidos<span class="ob-cursor"></span></span></span></button>
+  <button type="button" class="cat-tono" data-cat-token="--acento-texto"><span class="cat-tono__color"></span><b>Enlaces</b><code>--acento-texto</code><span class="cat-tono__pieza" aria-hidden="true"><span class="ob-enlace">Ver la factura</span></span></button>
+  <button type="button" class="cat-tono" data-cat-token="--acento"><span class="cat-tono__color"></span><b>Avance</b><code>--acento</code><span class="cat-tono__pieza" aria-hidden="true"><span class="ob-progreso" style="--valor: 0.64"><span class="ob-progreso__barra"></span></span></span></button>
+  <div class="cat-tono cat-tono--tecla">
+    <span class="cat-tono__color" data-de="--acento-relleno"></span>
+    <span class="cat-tono__partes">
+      <button type="button" data-cat-token="--acento-relleno-alto">Arriba<code>--acento-relleno-alto</code></button>
+      <button type="button" data-cat-token="--acento-relleno">En medio<code>--acento-relleno</code></button>
+      <button type="button" data-cat-token="--acento-relleno-bajo">Abajo<code>--acento-relleno-bajo</code></button>
+    </span>
+    <b>Botón principal</b><span class="cat-tono__nota">Tres tonos: la luz le entra por arriba</span><span class="cat-tono__pieza" aria-hidden="true"><span class="ob-boton ob-boton--primario">Guardar</span></span>
+  </div>
+  <button type="button" class="cat-tono" data-cat-token="--acento-suave"><span class="cat-tono__color"></span><b>Lo que se llena</b><code>--acento-suave</code><span class="cat-tono__pieza" aria-hidden="true"><span class="ob-selector__disparador cat-tono__campo" aria-expanded="true">Altamira</span></span></button>
+  <button type="button" class="cat-tono" data-cat-token="--acento-2"><span class="cat-tono__color"></span><b>El destello</b><code>--acento-2</code><span class="cat-tono__pieza" aria-hidden="true"><span class="ob-tarjeta cat-tono__elegida" data-filo="encendido">Elegida</span></span></button>
+</template></div>
+
+<parte titulo="Los estados" texto="Ámbar, malaquita y cinabrio llevan la misma luz; lo que va andando lleva el color de la marca. Cada uno trae su texto, su fondo y su contorno, y siempre va con su forma y su palabra."/>
+<div class="cat-estados" data-cat-estados style="min-height: 156px"></div>
+
+<parte titulo="Las gráficas" texto="Seis minerales en orden fijo. Los vecinos se distinguen también con daltonismo: enciéndelo y míralos."/>
+<div class="cat-series" data-cat-series style="min-height: 350px"><template>
+  <section class="ob-tarjeta">
+    <header class="ob-tarjeta__encabezado"><h3 class="ob-tarjeta__titulo">Vendido por ciudad</h3><span class="ob-tarjeta__meta">Acumulado desde octubre, en miles de USD</span></header>
+    <div class="ob-tarjeta__cuerpo"><div class="ob-grafica" data-directas style="height: 262px" role="img" aria-label="Seis ciudades, una línea de cada color"></div></div>
+  </section>
+  <div class="cat-series__lado">
+    <div class="cat-series__barra" aria-hidden="true"></div>
+    <div class="cat-contrastes cat-contrastes--series"></div>
+    <label class="ob-control"><span class="ob-interruptor"><input type="checkbox" role="switch" data-cat-daltonismo><span class="ob-interruptor__pulgar"></span></span>Ver con daltonismo</label>
+  </div>
+</template></div>
+<uso>
+Sí | Leer siempre un token: <code class="ob-codigo-linea">color: var(--texto-2)</code>
+Sí | El acento para lo que se puede pulsar o está elegido
+No | Un color escrito a mano, ni siquiera un gris
+No | Un estado que solo se entienda por el color
+</uso>

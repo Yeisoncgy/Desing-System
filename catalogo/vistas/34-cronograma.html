@@ -1,0 +1,30 @@
+<!--{ "id": "cronograma", "titulo": "Cronograma", "grupo": "Datos", "icono": "calendario", "claves": "gantt fechas planear tareas hitos tiempo limite festivos", "contexto": "Quién hace qué y cuándo. La raya de hoy siempre a la vista" }-->
+<muestra id="cronograma-obra" titulo="Montaje de Altamira" texto="La barra va con la mano y el hueco dice en qué día queda." escena="libre" ancha codigo="js">
+  <div class="ob-cronograma" id="crono" data-ob-cronograma='{"desde":"2026-12-07","hasta":"2027-01-10","hoy":"2026-12-22","festivos":["2026-12-08","2026-12-25","2027-01-01"],"nombreLimite":"Fecha límite","filas":[{"id":"T-1","nombre":"Fabricar paneles","quien":"DM","tonoQuien":4,"desde":"2026-12-07","hasta":"2026-12-18","avance":1,"tono":"completado"},{"id":"T-2","nombre":"Control de calidad","quien":"CR","tonoQuien":3,"desde":"2026-12-16","hasta":"2026-12-22","avance":0.7,"tono":"en-curso","limite":"2026-12-24"},{"id":"T-3","nombre":"Empacar y cargar","quien":"BS","tonoQuien":2,"desde":"2026-12-21","hasta":"2026-12-24","avance":0.3,"tono":"en-curso","limite":"2026-12-26"},{"id":"T-4","nombre":"Transporte","quien":"AN","tonoQuien":1,"desde":"2026-12-26","hasta":"2026-12-30","tono":"neutra","limite":"2026-12-29"},{"id":"T-5","nombre":"Montaje en sitio","quien":"DM","tonoQuien":4,"desde":"2026-12-28","hasta":"2027-01-07","tono":"neutra","limite":"2027-01-08"},{"id":"T-6","nombre":"Entrega y firma","hito":"2027-01-08"}]}'></div>
+  <guion>
+Obsidiana.cronograma("#montaje", {
+  desde: "2026-12-07", hasta: "2027-01-10", festivos: ["2026-12-25", "2027-01-01"],
+  filas: [
+    { id: "T-1", nombre: "Fabricar paneles", quien: "DM", desde: "2026-12-07", hasta: "2026-12-18", avance: 1, tono: "completado" },
+    { id: "T-4", nombre: "Transporte", quien: "AN", desde: "2026-12-26", hasta: "2026-12-30", tono: "neutra", limite: "2026-12-29" },
+    { id: "T-6", nombre: "Entrega y firma", hito: "2027-01-08" }
+  ]
+});
+montaje.addEventListener("ob:cambio", ({ detail }) => guardar(detail.id, detail.desde, detail.hasta).catch(detail.devolver));
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Llenar la barra según lo que va hecho
+Sí | Poner con <code class="ob-codigo-linea">limite</code> la fecha que no se puede pasar: si la barra la pasa, el rombo se pone rojo
+Sí | Marcar con un rombo lo que ocurre en un solo día
+No | Más de veinte filas a la vez: agrúpalas por etapa
+</uso>
+<teclas>
+← | un día antes
+→ | un día después
+Mayús+→ | alarga un día
+Mayús+← | acorta un día
+Enter | abre la tarea
+</teclas>
+</div>

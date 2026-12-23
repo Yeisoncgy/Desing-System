@@ -10,9 +10,11 @@
  *     <p class="ob-campo__ayuda" id="valor-ayuda">En dólares, sin impuestos</p>
  *   </div>
  *
- * Error: <p class="ob-campo__error" role="alert"> y aria-invalid="true" en el control.
+ * Error: data-error="cómo arreglarlo" en el control. El guion lo escribe al dejar el campo si no cumple su regla
+ * (required, type, min, pattern) y lo quita al corregirlo; Obsidiana.campo.revisar(forma) antes de enviar.
+ * A mano: <p class="ob-campo__error" role="alert"> y aria-invalid="true" en el control.
  * Control en línea con su texto: .ob-control (casilla, radio, interruptor).
- * Formulario en rejilla: .ob-formulario con style="--columnas: 2".
+ * Formulario en rejilla: .ob-formulario con style="--columnas: 2" (en pantallas angostas baja solo).
  */
 .ob-campo {
   display: flex;
@@ -29,7 +31,7 @@
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   letter-spacing: var(--txt-etiqueta-espacio);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
   user-select: none;
 }
@@ -50,7 +52,11 @@
 }
 .ob-campo__error {
   color: var(--rojo-texto);
-  animation: ob-aparecer var(--t-hover) var(--curva);
+  animation: ob-entrar-corto var(--t-estado) var(--curva);
+}
+/* El error toma el sitio de la ayuda: lo de abajo no se corre */
+.ob-campo:has(.ob-campo__error:not([hidden])) > .ob-campo__ayuda {
+  display: none;
 }
 .ob-campo:has(:disabled) .ob-etiqueta {
   opacity: 0.5;
@@ -95,13 +101,18 @@
   border: 0;
 }
 .ob-grupo-controles > legend {
-  margin-bottom: var(--esp-1);
+  margin-bottom: var(--esp-2);
   padding: 0;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
 }
 
 .ob-formulario {
   display: grid;
-  grid-template-columns: repeat(var(--columnas, 1), minmax(0, 1fr));
+  --ob-col: calc((100% - (var(--columnas, 1) - 1) * var(--esp-4)) / var(--columnas, 1));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 200px), var(--ob-col)), 1fr));
   gap: var(--esp-4);
 }
 .ob-formulario__ancho {

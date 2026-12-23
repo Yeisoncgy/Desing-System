@@ -1,0 +1,525 @@
+/* ---------- Las ideas ---------- */
+.cat-idea {
+  --alrededor: clamp(56px, 9vh, 104px);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: var(--esp-8) clamp(32px, 6vw, 96px);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--alrededor) var(--relleno-derecho, var(--relleno-pagina)) var(--alrededor) var(--relleno-pagina);
+}
+.cat-idea + .cat-idea {
+  border-top: 1px solid var(--linea);
+}
+.cat-idea[data-invertida] .cat-idea__textos {
+  order: 2;
+}
+.cat-idea[data-invertida] {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.cat-idea[data-ancha] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  row-gap: var(--esp-6);
+}
+.cat-idea[data-ancha] > .cat-idea__escena {
+  grid-column: 1 / -1;
+}
+.cat-idea__titulo {
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.08;
+  font-weight: 650;
+  font-stretch: 86%;
+  letter-spacing: -0.024em;
+}
+.cat-idea__texto {
+  max-width: 50ch;
+  margin: var(--esp-3-5) 0 var(--esp-5);
+  font-size: 16px;
+  line-height: 25px;
+  color: var(--texto-2);
+  text-wrap: pretty;
+}
+.cat-idea__texto:last-child {
+  margin-bottom: 0;
+}
+.cat-idea__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2-5);
+}
+.cat-idea__escena {
+  --aire: clamp(20px, 2.6vw, 36px);
+  position: relative;
+  min-width: 0;
+}
+.cat-idea__escena.cat-bandeja {
+  min-height: 372px;
+  overflow: hidden;
+}
+
+/* Una sola luz: las piezas de frente y el mismo relieve, cortado */
+.cat-corte {
+  container-type: inline-size;
+  display: grid;
+  align-content: center;
+  gap: clamp(36px, 7vh, 56px);
+  padding: var(--esp-10) var(--aire);
+}
+.cat-corte__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px 104px;
+  align-items: center;
+}
+.cat-corte__fila .ob-segmentado__opcion {
+  flex: 1;
+}
+.cat-corte__losa {
+  height: 1px;
+}
+.cat-corte__nota {
+  font-size: var(--txt-etiqueta);
+  line-height: 18px;
+  color: var(--texto-3);
+}
+.cat-corte__nota b {
+  display: block;
+  font-size: var(--txt-cuerpo);
+  font-stretch: var(--ancho-titulo);
+  color: var(--texto-1);
+}
+/* En una bandeja angosta la nota baja debajo de su pieza, y las piezas caben enteras */
+@container (max-width: 470px) {
+  .cat-corte__fila {
+    grid-template-columns: minmax(0, 1fr) 176px;
+  }
+  .cat-corte__nota {
+    grid-column: 1;
+    margin-top: var(--esp-1-5);
+  }
+  .cat-corte__nota b {
+    display: inline;
+    margin-right: var(--esp-1-5);
+  }
+}
+@container (max-width: 330px) {
+  .cat-corte__fila {
+    grid-template-columns: minmax(0, 1fr) 108px;
+  }
+}
+.cat-corte__perfil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cat-corte__cota {
+  fill: none;
+  stroke: var(--texto-4);
+  stroke-dasharray: 2 4;
+}
+.cat-corte__material {
+  fill: var(--sup-2);
+}
+.cat-corte__borde {
+  fill: none;
+  stroke: var(--linea-hover);
+}
+.cat-corte__pared,
+.cat-corte__rayo {
+  fill: none;
+  stroke: var(--acento-2);
+}
+.cat-corte__pared {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cat-corte__lampara {
+  fill: var(--acento-2);
+}
+/* Sobre blanco el destello no se ve: ahí la luz se dibuja con el acento */
+[data-theme="claro"] :is(.cat-corte__pared, .cat-corte__rayo) {
+  stroke: var(--acento);
+}
+[data-theme="claro"] .cat-corte__lampara {
+  fill: var(--acento);
+}
+
+/* El cursor: las palabras terminan todas en la misma línea y por ella baja un solo guion */
+.cat-oficio {
+  --palabra: clamp(32px, 4.4vw, 64px);
+  --dice: clamp(150px, 15vw, 212px);
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+}
+/* Por donde baja el guion: cruza la sección entera, de borde a borde */
+.cat-oficio::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--alrededor) * -1);
+  bottom: calc(var(--alrededor) * -1);
+  left: calc(100% - var(--dice) + 0.32 * var(--palabra));
+  border-left: 1px dashed var(--linea-fuerte);
+}
+.cat-oficio__fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--dice);
+  align-items: baseline;
+  width: 100%;
+  padding: clamp(6px, 1.2vh, 14px) 0;
+  border-radius: var(--r-control);
+  font-size: var(--palabra);
+  line-height: 1.2;
+  text-align: left;
+}
+.cat-oficio__palabra {
+  font-weight: 650;
+  font-stretch: 84%;
+  letter-spacing: -0.022em;
+  text-align: right;
+  color: var(--texto-3);
+  transition: color var(--t-estado) var(--curva-suave);
+}
+.cat-oficio__dice {
+  padding-left: calc(var(--palabra) * 0.9);
+  font-size: var(--txt-cuerpo);
+  line-height: 1.35;
+  color: var(--texto-3);
+  transition: color var(--t-estado) var(--curva-suave);
+}
+.cat-oficio__fila[aria-checked="true"] > .cat-oficio__palabra {
+  color: var(--texto-1);
+}
+.cat-oficio__fila[aria-checked="true"] > .cat-oficio__dice {
+  color: var(--texto-1);
+}
+/* El guion es una fila más, encima de las otras: por eso cae siempre en el renglón */
+.cat-oficio__guion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.cat-oficio__guion .ob-cursor {
+  margin: 0 calc(var(--cursor-ancho) * -1 - 0.07em) 0 0.07em;
+}
+
+/* Todo nace de algo: el botón abajo, la ventana arriba y, entre los dos, por dónde pasó */
+.cat-nacer > .ob-boton {
+  position: absolute;
+  bottom: var(--aire);
+  left: var(--aire);
+}
+.cat-estampa.cat-nacer__ventana {
+  position: absolute;
+  top: var(--aire);
+  right: var(--aire);
+  width: min(62%, 403px); /* más ancha, la estampa ya no llenaría su caja */
+}
+.cat-nacer__ventana > .ob-dialogo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--acento-relleno);
+  opacity: 0;
+}
+.cat-nacer__ventana select {
+  display: none; /* en la estampa basta el selector ya dibujado */
+}
+.cat-nacer__ventana .ob-dialogo__cuerpo {
+  overflow: hidden; /* no se desplaza: sin esto gastaría una capa */
+}
+.cat-nacer__huellas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cat-nacer__huellas line {
+  stroke: var(--linea);
+}
+.cat-nacer__huellas rect {
+  fill: none;
+  stroke: var(--texto-3);
+}
+
+/* Una marca es un color: una línea, y cinco pantallas iguales cortadas en franjas */
+.cat-linea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--esp-4);
+}
+.cat-linea__codigo {
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.3;
+  color: var(--texto-3);
+}
+.cat-linea__codigo b {
+  font-weight: 500;
+  color: var(--acento-texto);
+}
+.cat-linea .cat-puntos {
+  margin-right: var(--esp-3);
+}
+.cat-franjas {
+  --alto: clamp(316px, 46vh, 400px);
+  height: var(--alto);
+  overflow: hidden;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  cursor: pointer;
+}
+/* El filo del marco, por encima de las franjas */
+.cat-franjas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.cat-franja,
+.cat-franja__pantalla {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+/* Hasta que se estrena no hay recorrido: si no, se vería a las franjas correr a esconderse */
+.cat-franjas[data-viva] :is(.cat-franja, .cat-franja__pantalla) {
+  transition: transform var(--t-morfo) var(--curva-morfo);
+}
+/* La primera vez, los cortes entran uno detrás de otro */
+.cat-franjas[data-viva="entra"] :is(.cat-franja, .cat-franja__pantalla) {
+  transition-delay: calc(var(--i) * 60ms);
+}
+.cat-franja {
+  width: 125%; /* el corte va inclinado: abajo a la derecha tiene que sobrar */
+  overflow: hidden;
+}
+.cat-franja + .cat-franja::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--linea-hover);
+}
+.cat-franja__pantalla {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 80%;
+  padding: var(--esp-4) var(--esp-5) var(--esp-5);
+  background: var(--lienzo-luz) no-repeat var(--lienzo);
+  pointer-events: none;
+}
+.cat-franja [data-ob-grafica] {
+  height: calc(var(--alto) - 204px); /* lo que dejan las pestañas, el título y los mandos */
+}
+/* Las barras crecen al estrenarse, no antes; y solo las de la primera: a las otras las destapa el corte */
+.cat-franja .ob-grafica__barra {
+  animation: none;
+}
+.cat-franja:first-child .ob-grafica__barra {
+  transform: scaleY(0);
+}
+.cat-franjas[data-viva] > .cat-franja:first-child .ob-grafica__barra {
+  transform: none;
+  animation: ob-crecer-y var(--t-grafica) var(--curva) backwards;
+  animation-delay: calc(min(var(--ob-i, 0), 12) * var(--escalonado));
+}
+.cat-franja .ob-tarjeta__titulo {
+  margin-bottom: var(--esp-1-5);
+}
+/* Cinco columnas del ancho de una franja. Arriba el corte cae más a la derecha y abajo, más a la izquierda
+   (--vuelo, que lo pone el guion) */
+.cat-franja__fila {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  width: calc(100% + 2 * var(--esp-5));
+  height: 34px;
+  margin-left: calc(var(--vuelo) - var(--esp-5));
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  color: var(--texto-3);
+}
+.cat-franja__fila > b {
+  font-weight: inherit;
+  color: var(--texto-1);
+}
+.cat-franja__fila--abajo {
+  margin-left: calc(var(--vuelo) * -1 - var(--esp-5));
+}
+.cat-franja__foco {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  width: 86px;
+  box-shadow: var(--sombra-campo-foco);
+}
+
+/* Las mismas piezas, otra pantalla */
+.cat-cierre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-5);
+  height: 384px;
+  padding: var(--esp-6) var(--aire);
+}
+.cat-cierre__vistas {
+  display: grid;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+.cat-cierre__vista {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+}
+.cat-cierre__vista:is([data-forma="panel"], [data-forma="despachos"]) {
+  align-self: stretch;
+}
+.cat-cierre__vista .ob-tabla-marco {
+  overflow: hidden;
+}
+.cat-cierre__vista :is(tr, .ob-fuente) {
+  --ob-viaje: color-mix(in oklab, var(--grafica-barra) 60%, var(--sup-1)); /* el color de su barra, sin que la fila aterrice como una losa */
+}
+.cat-cierre__barras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  height: 100%;
+  padding: var(--esp-4) var(--esp-5);
+}
+.cat-cierre__columnas {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--esp-4);
+  min-height: 0;
+}
+.cat-cierre__columnas > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 0;
+  font-size: var(--txt-etiqueta);
+  line-height: 16px;
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-cierre__columnas i {
+  --ob-viaje: var(--grafica-barra);
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 44px;
+  border-radius: var(--r-mini) var(--r-mini) 0 0;
+  background: var(--grafica-barra);
+}
+.cat-cierre__dato {
+  color: var(--texto-1);
+}
+.cat-cierre__tablero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-3);
+  height: 100%;
+}
+.cat-cierre__tablero .ob-ficha-kanban {
+  gap: 2px;
+  padding: var(--esp-2) var(--esp-3);
+}
+.cat-cierre__tablero .ob-codigo {
+  color: var(--texto-3);
+}
+
+/* Lo que cambia según con qué se toca */
+@media (hover: hover) {
+  .cat-con-dedo {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .cat-con-raton {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .cat-idea,
+  .cat-idea:is([data-invertida], [data-ancha]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-linea {
+    align-items: flex-start;
+  }
+  .cat-oficio {
+    --palabra: clamp(32px, 8vw, 64px);
+    --dice: clamp(150px, 26vw, 212px);
+  }
+  .cat-oficio::before {
+    top: 0; /* encima está el texto */
+  }
+  .cat-idea[data-invertida] .cat-idea__textos {
+    order: 0;
+  }
+}
+@media (max-width: 560px) {
+  .cat-corte {
+    gap: var(--esp-7);
+  }
+  .cat-franjas {
+    --alto: 336px;
+  }
+  .cat-franja__fila {
+    font-size: var(--txt-mini);
+  }
+  /* Arriba a la derecha y abajo a la izquierda el corte se come media columna */
+  .cat-franja__fila:not(.cat-franja__fila--abajo) > :last-child {
+    justify-self: start;
+    margin-left: var(--esp-2);
+  }
+  .cat-franja__fila--abajo > :first-child {
+    justify-self: end;
+    margin-right: var(--esp-1-5);
+  }
+  .cat-franja__fila .ob-boton {
+    padding: 0 var(--esp-1-5);
+    font-size: var(--txt-etiqueta);
+  }
+  .cat-franja__foco {
+    width: 60px;
+    padding: 0 var(--esp-1-5);
+    font-size: var(--txt-etiqueta);
+  }
+  /* Es un dibujo: aquí del estado basta la forma, y en la tabla caben tres columnas */
+  .cat-franja__fila .ob-estado {
+    gap: 0;
+    font-size: 0;
+  }
+  .cat-cierre__vista .ob-tabla :is(th, td):nth-child(3) {
+    display: none;
+  }
+  .cat-cierre__columnas {
+    gap: var(--esp-2);
+  }
+  .cat-cierre__tablero {
+    gap: var(--esp-1-5);
+  }
+  .cat-cierre__tablero .ob-ficha-kanban {
+    padding: var(--esp-2);
+  }
+}

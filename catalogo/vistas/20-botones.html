@@ -1,0 +1,85 @@
+<!--{ "id": "botones", "titulo": "Botones", "grupo": "Piezas", "icono": "reproducir", "claves": "boton guardar primario secundario icono estados tecla atajo", "contexto": "Una tecla: sobresale, y al pulsarla se hunde un píxel. Una sola principal por pantalla" }-->
+<muestra titulo="Variantes y estados" ancha texto="La principal es de acero, del color de la marca. La primera columna está viva: púlsala y la tabla dice en qué estado va." escena="bandeja siete">
+  <button type="button" class="ob-boton ob-boton--primario" data-texto-cargando="Guardando" data-texto-listo="Guardado" data-cat-guardar data-cat-rotulo="Principal|Una por pantalla">Guardar</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-texto-cargando="Duplicando" data-texto-listo="Duplicado" data-cat-guardar data-cat-rotulo="Secundario|Todo lo demás">Duplicar</button>
+  <button type="button" class="ob-boton ob-boton--fantasma" data-texto-cargando="Cancelando" data-texto-listo="Cancelado" data-cat-guardar data-cat-rotulo="Fantasma|Salir sin cambiar nada">Cancelar</button>
+  <button type="button" class="ob-boton ob-boton--destructivo-suave" data-texto-cargando="Anulando" data-texto-listo="Anulado" data-cat-guardar data-cat-rotulo="Destructivo suave|Se puede deshacer">Anular</button>
+  <button type="button" class="ob-boton ob-boton--destructivo" data-texto-cargando="Eliminando" data-texto-listo="Eliminado" data-cat-guardar data-cat-rotulo="Destructivo|No tiene vuelta atrás">Eliminar</button>
+</muestra>
+<muestra titulo="Tamaños" media texto="La altura depende del lugar. En pantallas táctiles crecen solos." escena="tarjeta rotulos">
+  <button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-cat-rotulo="28 px|En una fila o una barra">Aplicar</button>
+  <button type="button" class="ob-boton ob-boton--primario" data-cat-rotulo="34 px|En casi todo">Guardar</button>
+  <button type="button" class="ob-boton ob-boton--primario ob-boton--lg" data-cat-rotulo="40 px|Cuando está solo">Entrar</button>
+</muestra>
+<muestra titulo="Con icono y en grupo" media texto="El icono dice qué es y el texto dice qué pasa. Solo icono, únicamente donde ya se conoce." escena="tarjeta rotulos">
+  <button type="button" class="ob-boton ob-boton--secundario" data-cat-rotulo="Icono y texto|Lo normal">{i:importar}Importar</button>
+  <div class="ob-acciones" data-cat-rotulo="Solo icono|Con su pista">
+    <button type="button" class="ob-boton ob-boton--icono" aria-label="Copiar la referencia" data-ob-pista="Copiar la referencia" data-ob-atajo="C" data-ob-copiar data-texto="PE-26014">{i:copiar}</button>
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Actualizar" data-ob-pista="Actualizar" data-ob-atajo="R" data-cat-guardar>{i:actualizar}</button>
+  </div>
+  <div class="ob-grupo-botones" role="group" aria-label="Día" data-cat-dias data-cat-rotulo="En grupo|La misma cosa, por pasos">
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Día anterior">{i:chevron-izquierda:14}</button>
+    <button type="button" class="ob-boton ob-boton--secundario" style="min-width: 74px">Hoy</button>
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Día siguiente">{i:chevron-derecha:14}</button>
+  </div>
+</muestra>
+<muestra titulo="Mientras trabaja" media texto="El cursor parpadea dentro del botón y el ancho no cambia. Al terminar dice que ya quedó." escena="tarjeta rotulos">
+  <button type="button" class="ob-boton ob-boton--primario" data-texto-cargando="Guardando" data-texto-listo="Guardado" data-cat-guardar data-cat-solo data-cat-rotulo="Sale bien|Lo dice y vuelve" id="bt-guardar">Guardar cambios</button>
+  <button type="button" class="ob-boton ob-boton--secundario" data-texto-cargando="Enviando" data-texto-listo="Enviado" data-cat-guardar="error" data-cat-rotulo="Falla|Vuelve y avisa">Enviar sin red</button>
+  <button type="button" class="ob-boton ob-boton--icono ob-boton--borde" aria-label="Subir los documentos" data-ob-pista="Subir los documentos" data-cat-guardar data-cat-rotulo="Solo icono|Queda el cursor">{i:subir}</button>
+  <guion>
+const guardarPedido = () => new Promise((listo) => setTimeout(listo, 1200)); // en su lugar va tu petición
+const boton = document.getElementById("bt-guardar");
+boton.addEventListener("click", async () => {
+  try {
+    await Obsidiana.boton.guardar(boton, guardarPedido); // trabajando, listo y de vuelta al reposo
+  } catch {
+    Obsidiana.aviso({ titulo: "No se guardó el pedido", tono: "error" });
+  }
+});
+  </guion>
+</muestra>
+<muestra titulo="Apagado" media texto="Siempre dice qué falta. Tocar la explicación lleva al campo." escena="tarjeta fila">
+  <div class="ob-campo" style="width: 128px"><label class="ob-etiqueta" for="bt-unidades">Unidades</label><input class="ob-entrada ob-entrada--cifras" id="bt-unidades" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+  <button type="button" class="ob-boton ob-boton--primario" id="bt-crear" data-texto-cargando="Creando" data-texto-listo="Creado" data-cat-guardar disabled aria-describedby="bt-falta">Crear pedido</button>
+  <label class="ob-texto-3" id="bt-falta" for="bt-unidades">Faltan las unidades</label>
+  <guion>
+const [unidades, crear, falta] = ["bt-unidades", "bt-crear", "bt-falta"].map((id) => document.getElementById(id));
+unidades.addEventListener("input", () => {
+  crear.disabled = !Number(unidades.value);
+  falta.hidden = !crear.disabled;
+});
+  </guion>
+</muestra>
+<muestra titulo="Con su tecla" texto="Se declara una vez y responde sola. Sale en la pista, en Ctrl K y en la lista de «?». Con Ctrl, solo las que el navegador no usa." escena="tarjeta pie">
+  <header class="ob-pagina__encabezado">
+    <div class="ob-pagina__titulos"><h2 class="ob-pagina__titulo">Pedidos</h2><p class="ob-pagina__contexto">48 en diciembre</p></div>
+    <div class="ob-pagina__acciones">
+      <div class="ob-entrada-caja" style="width: 200px"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Buscar pedido" aria-label="Buscar pedido" data-ob-atajo="/"></div>
+      <button type="button" class="ob-boton ob-boton--secundario" data-ob-pista="Exportar" data-ob-atajo="E" data-cat-exportar>Exportar</button>
+      <button type="button" class="ob-boton ob-boton--primario" data-ob-pista="Nuevo pedido" data-ob-atajo="N">Nuevo pedido</button>
+    </div>
+  </header>
+</muestra>
+<div class="ob-dialogo" id="bt-nuevo" hidden>
+  <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nuevo pedido</h2></div>
+  <div class="ob-dialogo__cuerpo"><div class="ob-formulario" style="--columnas: 2">
+    <div class="ob-campo"><label class="ob-etiqueta" for="bn-cliente">Cliente</label><input class="ob-entrada" id="bn-cliente" value="Altamira" data-ob-foco-inicial></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="bn-unidades">Unidades</label><input class="ob-entrada ob-entrada--cifras" id="bn-unidades" inputmode="numeric" placeholder="0"></div>
+  </div></div>
+  <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="button" class="ob-boton ob-boton--primario" data-ob-cerrar data-cat-crear>Crear pedido</button></div></div>
+</div>
+<div class="cat-apuntes">
+<uso>
+Sí | Un verbo y su objeto: «Guardar pedido», «Anular factura»
+Sí | El principal a la derecha del grupo, donde termina la lectura
+No | Dos principales en la misma pantalla
+No | «Aceptar» o «Sí»: el botón repite lo que va a pasar
+</uso>
+<teclas>
+Enter | pulsa
+Espacio | pulsa
+Tab | pasa al siguiente
+? | todas las teclas de la pantalla
+</teclas>
+</div>

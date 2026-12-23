@@ -1,0 +1,1772 @@
+/* ---------- Fundamentos ---------- */
+
+/*
+ * Lo que comparten las páginas de base: filas que se tocan para copiar. El fondo de la señalada es más
+ * ancho que ella, así el texto queda siempre en la misma línea que todo lo demás de la página. Con el
+ * teclado, el anillo es el de ese fondo: tiene sus esquinas y no toca el texto.
+ */
+:is(.cat-token, .cat-paso, .cat-papel, .cat-contrastes button) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+}
+:is(.cat-token, .cat-paso, .cat-papel, .cat-contrastes button)::before {
+  content: "";
+  position: absolute;
+  inset: -1px -10px 0;
+  z-index: -1;
+  border-radius: var(--r-elemento);
+  background: var(--lavado-2);
+  opacity: 0;
+}
+:is(.cat-token, .cat-paso, button.cat-papel, .cat-contrastes button):is([data-mirada], :hover, :focus-visible)::before {
+  opacity: 1;
+}
+:is(.cat-token, .cat-paso, .cat-papel, .cat-contrastes button):focus-visible {
+  outline: none;
+}
+:is(.cat-token, .cat-paso, .cat-papel, .cat-contrastes button):focus-visible::before {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+}
+:is(.cat-tono, .cat-estado, .cat-altura, .cat-dibujo, .cat-numero):focus-visible {
+  border-radius: var(--r-mini);
+  outline-offset: 6px;
+}
+/* Una lista de tokens al lado de una escena: al pasar por un nombre se enciende en ella dónde se usa */
+.cat-tokens {
+  display: flex;
+  flex-direction: column;
+}
+.cat-token {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--esp-3);
+  padding: 5px 0 6px;
+}
+.cat-token + .cat-token {
+  border-top: 1px solid var(--linea);
+}
+.cat-token b {
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+.cat-token code {
+  grid-row: 2;
+  font-size: var(--txt-mini);
+  line-height: 15px;
+  color: var(--texto-3);
+}
+.cat-token > span {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  font-size: var(--txt-cifra-2);
+  line-height: 24px;
+  font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-3);
+}
+:is(.cat-token, .cat-paso)[data-mirada] b,
+.cat-token[data-mirada] > span {
+  color: var(--texto-1);
+}
+
+/* ---------- Color ---------- */
+
+/*
+ * Los planos: una pantalla cortada en escalera. Cada escalón es del material de su plano, con su canto
+ * y su sombra de verdad, y lleva lo que de verdad vive en él. Sube con translate, así que no empuja a nadie.
+ */
+.cat-planos {
+  --paso: 20px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cat-escalon {
+  --n: 0; /* cuántos escalones ha subido */
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
+  height: 236px;
+  margin-block: calc((4 - var(--n)) * var(--paso)) calc(var(--n) * var(--paso));
+  padding: var(--esp-4-5) var(--esp-8) var(--esp-4) var(--esp-4-5);
+  border-radius: var(--r-hoja);
+  text-align: left;
+  transition: translate var(--t-estado) var(--curva);
+}
+.cat-escalon + .cat-escalon {
+  z-index: var(--n);
+  margin-left: -16px;
+}
+.cat-escalon:nth-child(1) {
+  --cara: var(--marco);
+  --piel-p: var(--marco-luz);
+  padding-left: var(--esp-2-5);
+}
+.cat-escalon:nth-child(2) {
+  --n: 1;
+  --cara: var(--lienzo);
+  --piel-p: var(--lienzo-luz);
+  --canto-p: var(--canto-hoja);
+  box-shadow: var(--sombra-hoja);
+}
+.cat-escalon:nth-child(3) {
+  --n: 2;
+  box-shadow: var(--sombra-flotante);
+}
+.cat-escalon:nth-child(4) {
+  --n: 3;
+  --cara: var(--sup-2);
+  box-shadow: var(--sombra-flotante);
+}
+.cat-escalon:nth-child(5) {
+  --n: 4;
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  padding-right: var(--esp-4-5);
+  box-shadow: var(--sombra-flotante);
+}
+.cat-escalon:is(:hover, :focus-visible) {
+  translate: 0 -8px;
+}
+.cat-escalon__pieza {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.cat-escalon > b {
+  font-weight: var(--peso-fuerte);
+}
+.cat-escalon:first-child > :is(b, code) {
+  padding-left: var(--esp-2);
+}
+.cat-escalon > :is(code, small) {
+  font-size: var(--txt-mini);
+  line-height: 18px;
+  color: var(--texto-3);
+}
+.cat-escalon > small {
+  grid-area: 2 / 2;
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-escalon > code {
+  grid-column: 1 / -1;
+}
+.cat-escalon .ob-lateral__enlace {
+  width: 100%;
+}
+.cat-escalon .ob-lateral__enlace[aria-current] {
+  background: var(--lateral-activo);
+  box-shadow: var(--sombra-lateral-activo);
+}
+.cat-escalon .ob-menu__elemento {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.cat-escalon__cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: var(--esp-1) 0 var(--esp-3);
+}
+.cat-escalon__cifra > .ob-cifra__numero {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: var(--txt-cifra-peso);
+  font-stretch: var(--ancho-cifra);
+  letter-spacing: var(--txt-cifra-espacio);
+}
+.cat-escalon .ob-sparkline {
+  width: 100%;
+  height: 44px;
+}
+.cat-escalon__texto {
+  margin: var(--esp-2-5) 0 var(--esp-3-5);
+  font-weight: var(--peso-medio);
+  text-wrap: balance;
+}
+/* Al entrar está todo al ras del marco, y cada plano se levanta sobre el anterior */
+.cat-planos[data-estrena] .cat-escalon {
+  animation: cat-subir 620ms var(--curva-morfo) calc(60ms + var(--n) * 70ms) backwards;
+}
+.cat-planos[data-estrena] .cat-escalon__pieza {
+  animation: ob-aparecer 320ms var(--curva-suave) calc(180ms + var(--n) * 70ms) backwards;
+}
+@keyframes cat-subir {
+  from {
+    translate: 0 calc(var(--n) * var(--paso));
+  }
+}
+
+/* Una fila por color: cómo se ve, para qué es, su token y su contraste medido en los dos temas */
+.cat-contrastes__cabeza,
+.cat-contrastes [data-cifras] {
+  display: grid;
+  grid-template-columns: 56px 56px;
+  justify-content: end;
+  text-align: right;
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-contrastes__cabeza {
+  padding-bottom: var(--esp-1);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-contrastes button {
+  grid-template-columns: minmax(0, 1fr) 210px 92px auto;
+  gap: var(--esp-5);
+  padding: 10px 0;
+  border-top: 1px solid var(--linea);
+}
+.cat-contrastes b {
+  font-size: var(--txt-titulo-ventana);
+  line-height: 26px;
+  font-weight: var(--peso-medio);
+  font-stretch: 94%;
+}
+.cat-contrastes small {
+  font-size: var(--txt-cuerpo);
+  color: var(--texto-2);
+}
+.cat-contrastes code {
+  font-size: var(--txt-codigo);
+  color: var(--texto-3);
+}
+.cat-contrastes [data-cifras] {
+  color: var(--texto-2);
+}
+.cat-contrastes [data-falla] {
+  color: var(--rojo-texto);
+}
+
+/* El acento: el color, para qué es y la pieza de verdad que lo lleva */
+.cat-tonos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-6);
+}
+.cat-tono {
+  display: grid;
+  align-content: start;
+  grid-template: 64px auto auto / minmax(0, 1fr) auto;
+  gap: 0 var(--esp-3);
+  text-align: left;
+}
+.cat-tono__color {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-interno);
+  /* La cara va pura, para que el color sea ese; la luz solo toca el canto */
+  background:
+    linear-gradient(var(--c), var(--c)) padding-box,
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
+  font-family: var(--fuente-codigo);
+  font-size: var(--txt-mini);
+  color: var(--sobre-acento);
+  transform-origin: 0 0;
+}
+.cat-tono__color[data-sobre="oscuro"] {
+  color: oklch(from var(--c) 0.2 0.02 h / 1);
+}
+/* Mientras viaja lleva encima el color de la marca, que se va apagando */
+.cat-tono__color::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--marca);
+  opacity: 0;
+}
+.cat-tono:first-child .cat-tono__color {
+  z-index: 1;
+}
+.cat-tonos[data-espera] .cat-tono:not(:first-child) .cat-tono__color {
+  opacity: 0;
+}
+.cat-tono > b {
+  margin-top: var(--esp-2);
+  font-weight: var(--peso-fuerte);
+}
+.cat-tono > code,
+.cat-tono__partes code {
+  font-size: var(--txt-mini);
+  line-height: 18px;
+  color: var(--texto-3);
+}
+.cat-tono__pieza {
+  grid-area: 2 / 2 / span 2;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: var(--esp-2);
+  font-weight: var(--peso-medio);
+}
+button.cat-tono:is(:hover, :focus-visible) > code {
+  color: var(--texto-1);
+}
+.cat-tono__aqui {
+  font-size: 19px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-tono__pieza > .ob-progreso {
+  width: 112px;
+}
+.cat-tono__campo {
+  width: 104px;
+  height: 30px;
+}
+.cat-tono__elegida {
+  padding: 5px var(--esp-3);
+  border-radius: var(--r-control);
+}
+/* El botón lleva tres: se enseña el metal entero, con cada tono a su altura */
+.cat-tono--tecla {
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--esp-6);
+}
+.cat-tono--tecla > .cat-tono__color {
+  grid-column: 1;
+  background:
+    var(--boton-primario-fondo) padding-box,
+    var(--canto-acento) border-box;
+}
+.cat-tono__partes {
+  display: grid;
+  align-content: space-between;
+}
+.cat-tono__partes button {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  border-radius: var(--r-mini);
+  line-height: 20px;
+  text-align: left;
+  color: var(--texto-2);
+}
+.cat-tono__partes button:hover,
+.cat-tono__partes button:hover code {
+  color: var(--texto-1);
+}
+.cat-tono__partes button::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -17px;
+  width: 8px;
+  height: 1px;
+  background: var(--texto-4);
+}
+.cat-tono__nota {
+  color: var(--texto-3);
+}
+
+/* Los estados: la caja lleva sus cuatro colores a la vez. El glifo sobre la tarjeta; la palabra, sobre su fondo */
+.cat-estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--esp-4) var(--esp-6);
+}
+.cat-estado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  text-align: left;
+}
+.cat-estado__caja {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 64px 40px;
+  align-items: center;
+  margin-bottom: var(--esp-2);
+  padding-inline: var(--esp-3-5);
+  border: 1px solid var(--filo);
+  border-radius: var(--r-interno);
+  background: linear-gradient(var(--sup-1) 64px, transparent 64px), linear-gradient(var(--fondo), var(--fondo)), var(--sup-1);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+  color: var(--letra);
+}
+.cat-estado .ob-glifo {
+  width: 28px;
+  height: 28px;
+  color: var(--tono);
+}
+.cat-estado > b {
+  font-weight: var(--peso-fuerte);
+}
+.cat-estado > code {
+  font-size: var(--txt-mini);
+  color: var(--texto-3);
+}
+.cat-estado:hover > code {
+  color: var(--texto-1);
+}
+.cat-estado__cifras {
+  grid-area: 2 / 2 / span 2;
+  display: grid;
+  grid-template-columns: auto 32px;
+  text-align: right;
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-2);
+}
+.cat-estado__cifras small {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+
+/* Las gráficas, como gráficas: la línea, la barra y la lista son las mismas seis cosas */
+.cat-series[data-espera] :is(.ob-grafica__linea, .ob-grafica__punto--final) {
+  opacity: 0;
+}
+.cat-series {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 376px;
+  align-items: start;
+  gap: var(--esp-8);
+}
+.cat-series__barra {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  margin-bottom: var(--esp-4);
+  overflow: hidden;
+  border-radius: var(--r-mini);
+}
+.cat-series__barra i {
+  background: var(--ob-tono);
+}
+.cat-contrastes--series button {
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
+  gap: var(--esp-3);
+  padding: 7px 0;
+}
+.cat-contrastes--series b {
+  font: inherit;
+  font-weight: var(--peso-medio);
+}
+.cat-contrastes--series button > i {
+  align-self: center;
+  height: 3px;
+  background: var(--ob-tono);
+}
+.cat-series .ob-control {
+  margin-top: var(--esp-3);
+}
+.cat-series :is(.ob-grafica__linea, .ob-grafica__punto--final, .cat-series__barra i) {
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-series[data-mira] :is(.ob-grafica__linea, .ob-grafica__punto--final, .cat-series__barra i) {
+  opacity: 0.18;
+}
+.cat-series[data-mira="1"] [data-serie="1"]:not(.ob-grafica__marcador),
+.cat-series[data-mira="2"] [data-serie="2"]:not(.ob-grafica__marcador),
+.cat-series[data-mira="3"] [data-serie="3"]:not(.ob-grafica__marcador),
+.cat-series[data-mira="4"] [data-serie="4"]:not(.ob-grafica__marcador),
+.cat-series[data-mira="5"] [data-serie="5"]:not(.ob-grafica__marcador),
+.cat-series[data-mira="6"] [data-serie="6"]:not(.ob-grafica__marcador) {
+  opacity: 1;
+}
+
+/* ---------- Letra ---------- */
+
+/*
+ * Una frase que se estrecha y se mide a la vez. --x es su final en píxeles: ahí van también la raya
+ * que la mide y el mando. Lo pintado es lo que se ahorra frente al ancho del texto corriente.
+ */
+.cat-letra {
+  --peso: 640;
+  /* Los pone el guion al medir la frase: su tamaño, dónde termina y dónde terminaría a cada ancho */
+  --tamano: 62px;
+  --x: 0px;
+  --x75: 0px;
+  --x100: 0px;
+  --x125: 0px;
+  overflow: clip;
+  padding: var(--esp-6) var(--esp-7) var(--esp-5);
+}
+.cat-letra__linea {
+  position: relative;
+  padding-bottom: 30px;
+}
+.cat-letra__frase,
+.cat-letra__molde {
+  width: max-content;
+  min-width: 1ch;
+  font-size: var(--tamano);
+  line-height: 1.24;
+  font-weight: var(--peso);
+  letter-spacing: -0.025em;
+  white-space: pre;
+  text-rendering: geometricPrecision; /* el largo crece parejo con el tamaño, sin redondeos */
+}
+.cat-letra__frase {
+  position: relative;
+  min-height: 1.24em;
+  transform-origin: 0 50%;
+  outline: none;
+}
+.cat-letra__molde {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 100px;
+  visibility: hidden;
+}
+.cat-letra__ahorro,
+.cat-letra__fin {
+  position: absolute;
+  top: 0;
+  bottom: 12px;
+}
+.cat-letra__ahorro {
+  left: min(var(--x), var(--x100));
+  width: max(var(--x) - var(--x100), var(--x100) - var(--x));
+  transform-origin: 100% 50%;
+  background: var(--acento-suave);
+}
+.cat-letra__fin {
+  left: -1px;
+  width: 2px;
+  background: var(--cursor);
+  translate: var(--x) 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+/* Se agarra bien aunque la raya sea fina */
+.cat-letra__fin::before {
+  content: "";
+  position: absolute;
+  inset: 0 -14px 14px;
+}
+:is(.cat-letra__fin, .cat-letra__menos) > b,
+.cat-letra__menos,
+.cat-letra__largo {
+  font-size: 13px; /* son medidas, no códigos: van en la letra del sistema */
+  line-height: 18px;
+  font-weight: var(--peso-fuerte);
+  font-feature-settings: var(--rasgos-cifras);
+  white-space: nowrap;
+  color: var(--acento-texto);
+}
+.cat-letra__fin > b {
+  position: absolute;
+  top: 2px;
+  left: 9px;
+  pointer-events: none;
+}
+.cat-letra__menos {
+  position: absolute;
+  bottom: 22px;
+  left: calc((var(--x) + var(--x100)) / 2);
+  translate: -50% 0;
+  font-weight: 500;
+}
+/* La raya es el fondo del mando: por eso el surco va aparte y el control solo pone el pulgar */
+.cat-letra__surco,
+.cat-letra__cota {
+  position: absolute;
+  height: 6px;
+  bottom: 9px;
+}
+.cat-letra__surco {
+  left: var(--x75);
+  width: calc(var(--x125) - var(--x75));
+  border-radius: 3px;
+  background: var(--interruptor-carril);
+  box-shadow:
+    var(--sombra-hundido-fuerte),
+    0 1px 0 var(--linea);
+}
+.cat-letra__cota {
+  bottom: 11px;
+  left: 0;
+  width: var(--x);
+  height: 2px;
+  transform-origin: 0 50%;
+  background: var(--cursor);
+}
+.cat-letra__linea::after {
+  content: "";
+  position: absolute;
+  bottom: 7px;
+  left: -1px;
+  width: 2px;
+  height: 10px;
+  background: var(--cursor);
+}
+.cat-letra__linea > .ob-deslizador {
+  --ob-surco: none;
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--x75) - 9px);
+  width: calc(var(--x125) - var(--x75) + 18px);
+}
+.cat-letra__linea > .ob-deslizador::-webkit-slider-runnable-track {
+  box-shadow: none;
+}
+.cat-letra__linea > .ob-deslizador::-moz-range-track {
+  background: none;
+  box-shadow: none;
+}
+.cat-letra__linea > .ob-deslizador::-moz-range-progress {
+  background: none;
+}
+
+/* Los tres anchos del sistema cuelgan de la raya, cada uno de su sitio */
+.cat-letra__pie {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 66px;
+}
+.cat-letra__largo {
+  position: absolute;
+  top: -2px;
+  left: calc(var(--x) / 2);
+  translate: -50% 0;
+}
+/* Con una frase corta no cabe en el medio */
+.cat-letra[data-corta] .cat-letra__largo {
+  left: 0;
+  translate: none;
+}
+.cat-tope {
+  --en: 0px;
+  --raya: var(--linea-fuerte);
+  position: absolute;
+  top: calc(var(--fila) * 22px);
+  right: calc(100% - var(--en) - 0.5px);
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-1);
+  height: 22px;
+  padding: 0 14px 0 var(--esp-1);
+  border-radius: var(--r-mini);
+  font-size: var(--txt-etiqueta);
+  line-height: 22px;
+  white-space: nowrap;
+  color: var(--texto-3);
+}
+.cat-tope b {
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+.cat-tope::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  width: 9px;
+  height: calc(var(--fila) * 22px + 17px);
+  border: solid var(--raya);
+  border-width: 0 1px 1px 0;
+  pointer-events: none;
+}
+.cat-tope:is(:hover, [aria-pressed="true"]),
+.cat-tope:is(:hover, [aria-pressed="true"]) b {
+  color: var(--texto-1);
+}
+.cat-tope[aria-pressed="true"] {
+  --raya: var(--cursor);
+  z-index: 1;
+}
+.cat-letra__peso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: min(38%, 400px);
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.cat-letra[data-corta] .cat-letra__peso {
+  margin-left: auto;
+}
+.cat-letra__peso output {
+  min-width: 24px;
+  text-align: right;
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-1);
+}
+
+/* La escala, medida como una tabla: el ejemplo, dónde va y sus cuatro números */
+.cat-papel {
+  grid-template-columns: minmax(0, 1fr) 246px 146px repeat(4, 54px);
+  gap: 0 var(--esp-3-5);
+  padding: 13px 0;
+}
+.cat-papel + .cat-papel {
+  border-top: 1px solid var(--linea);
+}
+p.cat-papel {
+  padding: 0 0 var(--esp-2);
+}
+.cat-papel > code,
+.cat-papel > small {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.cat-papel > small {
+  line-height: 17px;
+}
+button.cat-papel > code {
+  font-family: var(--fuente-codigo);
+  font-size: 11.5px;
+}
+.cat-papel > i {
+  text-align: right;
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-2);
+}
+p.cat-papel > i {
+  justify-self: end;
+  white-space: nowrap;
+}
+p.cat-papel > :is(small, code, i) {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+/* Al señalarlo se pinta su renglón: lo que ocupa de verdad en la página */
+.cat-papel > span > span {
+  display: inline-block;
+}
+.cat-papel:is(:hover, :focus-visible) > span > span {
+  background: var(--acento-suave);
+}
+
+/* Los números, cada dígito en su casilla */
+.cat-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-5);
+}
+.cat-numero {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  text-align: left;
+}
+.cat-numero__muestra {
+  display: grid;
+  place-items: center;
+  height: 168px;
+  margin-bottom: var(--esp-3);
+  border-radius: var(--r-interno);
+}
+.cat-numero > b {
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-numero > small {
+  font-size: var(--txt-etiqueta);
+  line-height: 17px;
+  color: var(--texto-3);
+  text-wrap: balance;
+}
+.cat-numero > code {
+  margin-top: var(--esp-1);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--texto-3);
+}
+.cat-numero i {
+  display: inline-block;
+  box-shadow: 0 0 0 0.5px var(--acento-suave);
+  background: var(--acento-tenue);
+}
+.cat-numero:hover i {
+  background: var(--acento-suave);
+}
+.cat-numero__columna {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 var(--esp-6);
+  line-height: 28px;
+  color: var(--texto-3);
+}
+.cat-numero__columna > b {
+  text-align: right;
+  font-size: 19px;
+  font-weight: var(--peso-medio);
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-1);
+}
+.cat-numeros[data-espera] .cat-numero__columna > b {
+  font-feature-settings: normal;
+}
+.cat-numero__muestra > .ob-codigo {
+  font-size: 32px;
+  line-height: 44px;
+}
+
+/* ---------- Medidas ---------- */
+
+/*
+ * Las esquinas: seis piezas encajadas, a ocho veces su tamaño. Cada una va dentro de la anterior en
+ * el documento, así que correr una arrastra a las que tiene adentro: por eso al entrar se despliegan
+ * como un telescopio. Son del material del sistema y la luz del cursor las recorre.
+ */
+.cat-encaje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: var(--esp-8);
+}
+.cat-encaje__escena {
+  container-type: inline-size;
+  position: relative;
+  min-height: 338px;
+  overflow: hidden;
+}
+.cat-capa {
+  position: absolute;
+  inset: calc(var(--sale) - 1px) -1px -1px calc(var(--sale) - 1px);
+}
+.cat-encaje__escena > .cat-capa {
+  top: var(--sale);
+  left: var(--sale);
+}
+.cat-capa[data-capa="hoja"] {
+  --cara: var(--lienzo);
+  --canto-p: var(--canto-hoja);
+}
+.cat-capa[data-capa="tarjeta"] {
+  box-shadow: var(--sombra-tarjeta);
+}
+.cat-capa:is([data-capa="interno"], [data-capa="elemento"]) {
+  --cara: var(--carril);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  box-shadow: var(--sombra-hundido-fuerte);
+}
+.cat-capa:is([data-capa="control"], [data-capa="mini"]) {
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  box-shadow: var(--sombra-tecla);
+}
+.cat-capa[data-capa="mini"] {
+  --cara: var(--sup-1);
+}
+/* El espacio que se resta va pintado, igual que las separaciones de la pantalla de más abajo */
+.cat-capa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--acento-suave);
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-capa[data-espacio]::before {
+  opacity: 1;
+}
+.cat-encaje__escena > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.cat-encaje__escena > svg path {
+  fill: none;
+  stroke: var(--cursor);
+  stroke-width: 1.5;
+}
+.cat-encaje__escena > svg .cat-encaje__porcion {
+  fill: var(--acento-tenue);
+  stroke: none;
+}
+.cat-encaje__escena > svg .cat-encaje__canto {
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+.cat-encaje__escena > svg .cat-encaje__arco {
+  stroke-width: 2.5;
+}
+.cat-encaje__escena > svg circle {
+  fill: var(--cursor);
+}
+.cat-encaje__escena > svg text {
+  fill: var(--acento-texto);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+/* La cuenta: el de afuera, menos el espacio pintado, da el de adentro */
+.cat-encaje__cuenta {
+  position: absolute;
+  bottom: var(--esp-7);
+  left: clamp(172px, 27cqi, 216px);
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  font-size: clamp(40px, 7.1cqi, 56px); /* que nunca llegue a la pieza de la derecha */
+  line-height: 60px;
+  font-weight: var(--txt-portada-peso);
+  font-stretch: var(--ancho-cifra);
+  letter-spacing: -0.03em;
+  color: var(--texto-3);
+  pointer-events: none;
+}
+.cat-encaje__cuenta i {
+  font-weight: 400;
+  color: var(--texto-4);
+}
+.cat-encaje__cuenta mark {
+  padding: 0 0.12em;
+  background: var(--acento-suave);
+  color: var(--texto-1);
+}
+.cat-encaje__cuenta b {
+  font-weight: inherit;
+  color: var(--texto-1);
+}
+/* La pieza que la lleva, a su tamaño */
+.cat-encaje__piezas {
+  position: absolute;
+  right: var(--esp-7);
+  bottom: var(--esp-7);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  animation: ob-entrar-corto var(--t-vista) var(--curva) backwards;
+}
+.cat-encaje__piezas > .ob-dialogo {
+  width: auto;
+  padding: var(--esp-4) var(--esp-4) var(--esp-3-5);
+  gap: var(--esp-3);
+  box-shadow: var(--sombra-flotante);
+}
+.cat-encaje__piezas > .ob-tarjeta {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-3-5) var(--esp-4);
+  --cara: var(--sup-2);
+}
+.cat-encaje__piezas > .ob-tira {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  width: 208px;
+  overflow: visible;
+}
+.cat-encaje__piezas > .ob-selector__disparador {
+  width: 124px;
+}
+/* Mientras se despliegan sobran por la derecha y por abajo: así no se les ve el otro borde */
+.cat-encaje__escena[data-estrena] .cat-capa {
+  right: -40px;
+  bottom: -40px;
+}
+.cat-encaje__escena[data-estrena] .cat-capa .cat-capa {
+  animation: cat-desplegar 620ms var(--curva-morfo) backwards;
+}
+.cat-encaje__escena[data-estrena] .cat-capa[data-capa="interno"] { animation-delay: 70ms; }
+.cat-encaje__escena[data-estrena] .cat-capa[data-capa="control"] { animation-delay: 140ms; }
+.cat-encaje__escena[data-estrena] .cat-capa[data-capa="elemento"] { animation-delay: 210ms; }
+.cat-encaje__escena[data-estrena] .cat-capa[data-capa="mini"] { animation-delay: 280ms; }
+.cat-encaje__escena[data-estrena] > .cat-encaje__cuenta {
+  animation: ob-entrar 420ms var(--curva) 720ms backwards;
+}
+.cat-encaje__escena[data-estrena] > .cat-encaje__piezas {
+  animation: ob-entrar 420ms var(--curva) 820ms backwards;
+}
+.cat-encaje__escena[data-estrena] > svg,
+.cat-encaje__escena[data-estrena] .cat-capa::before {
+  animation: ob-aparecer 260ms var(--curva-suave) 600ms backwards;
+}
+@keyframes cat-desplegar {
+  from {
+    translate: calc(var(--sale) * -1) calc(var(--sale) * -1);
+  }
+}
+
+/* Una pantalla de verdad y, encima, lo que la separa */
+.cat-medida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: var(--esp-8);
+}
+.cat-medida__pantalla {
+  position: relative;
+  align-self: start;
+}
+.cat-medida__hoja {
+  isolation: isolate; /* la cabecera de la tabla es pegajosa: sin esto taparía lo pintado encima */
+  padding: var(--esp-7) var(--relleno-pagina) var(--esp-14);
+  border: 1px solid transparent;
+  border-radius: var(--r-hoja);
+  background:
+    var(--lienzo-luz) no-repeat padding-box,
+    linear-gradient(var(--lienzo), var(--lienzo)) padding-box,
+    var(--canto-hoja) border-box;
+  box-shadow: var(--sombra-hoja);
+}
+.cat-medida__cabeza {
+  margin-bottom: var(--esp-6);
+}
+.cat-medida__cabeza > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cat-medida__acciones {
+  display: flex;
+  gap: var(--esp-2);
+}
+.cat-medida__hoja > :is(.ob-tira, .ob-barra-herramientas) {
+  margin-bottom: var(--esp-4);
+}
+.cat-medida__hoja [data-paso] {
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-medida__bandas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cat-banda {
+  position: absolute;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-banda::before,
+.cat-banda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--acento-tenue);
+}
+.cat-medida[data-espera] .cat-banda::before,
+.cat-medida[data-espera] .cat-banda > span {
+  opacity: 0;
+}
+.cat-banda::after {
+  background: var(--acento-suave);
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-banda > span,
+.cat-medida__numero {
+  font-feature-settings: var(--rasgos-cifras);
+  font-size: var(--txt-mini);
+  line-height: 1;
+  font-weight: var(--txt-codigo-peso);
+  color: var(--acento-texto);
+}
+.cat-banda > span {
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+/* En lo que mide menos que su número, el número va afuera y solo sale al señalarlo */
+.cat-banda > [data-fuera] {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  opacity: 0;
+}
+.cat-banda[data-mirada]::after,
+.cat-banda[data-mirada] > span {
+  opacity: 1;
+}
+.cat-medida:is([data-mira-espacio], [data-mira-paso]) .cat-banda:not([data-mirada]) {
+  opacity: 0;
+}
+.cat-medida__numero {
+  position: absolute;
+  left: 1px;
+  display: grid;
+  width: calc(var(--relleno-pagina) - 1px);
+  place-items: center;
+  font-size: var(--txt-codigo);
+}
+.cat-medida__numero[data-mirada] {
+  font-weight: 700;
+}
+.cat-medida[data-mira-paso] :is(.cat-medida__hoja [data-paso], .cat-medida__numero):not([data-mirada]) {
+  opacity: 0.32;
+}
+.cat-medida__hoja [data-paso][data-mirada] {
+  border-radius: var(--r-tarjeta);
+  outline: 2px solid var(--cursor);
+  outline-offset: 5px;
+}
+.cat-medida__cabeza > [data-mirada] {
+  border-radius: var(--r-mini);
+  outline-offset: 2px;
+}
+.cat-medida__titulo {
+  margin-bottom: var(--esp-1);
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-pasos + .cat-medida__titulo {
+  margin-top: var(--esp-6);
+}
+.cat-paso {
+  grid-template-columns: 22px minmax(0, 1fr);
+  width: 100%;
+  padding: 4px 0 5px;
+}
+.cat-paso i {
+  font-style: normal;
+  font-feature-settings: var(--rasgos-cifras);
+  font-size: var(--txt-codigo);
+  color: var(--texto-3);
+}
+.cat-paso b {
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+.cat-paso small {
+  grid-column: 2;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-paso[data-mirada] i {
+  color: var(--acento-texto);
+}
+/* La escala de espacio va en un solo renglón por medida: así cabe entera al lado de la pantalla */
+.cat-tokens--espacio .cat-token {
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  padding: 4px 0;
+}
+.cat-tokens--espacio .cat-token code {
+  grid-area: 1 / 2;
+  line-height: 20px;
+}
+.cat-tokens--espacio .cat-token > span {
+  grid-area: 1 / 3;
+  align-self: baseline;
+  text-align: right;
+  font: inherit;
+  font-weight: var(--peso-fuerte);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-tokens__mas {
+  padding-top: var(--esp-2);
+  border-top: 1px solid var(--linea);
+  color: var(--texto-3);
+}
+.cat-tokens__mas button {
+  padding: 0 3px;
+  border-radius: var(--r-mini);
+  font-weight: var(--peso-fuerte);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.cat-tokens__mas button:hover {
+  background: var(--lavado-3);
+  color: var(--texto-1);
+}
+
+/*
+ * Las alturas, como en un plano: arriba la pieza de frente y abajo la misma de lado, sobre la línea
+ * de la hoja. De lado se ve por qué una sombra es más ancha que otra.
+ */
+.cat-alturas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cat-altura {
+  --alto: 0px; /* a qué altura va sobre la hoja */
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: max-content; /* el perfil mide lo mismo que la pieza de arriba */
+  grid-template-rows: 122px 96px auto auto;
+  text-align: left;
+}
+.cat-altura[data-sube="hundido"] { --alto: -6px; }
+.cat-altura[data-sube="tarjeta"] { --alto: 7px; }
+.cat-altura[data-sube="flotante"] { --alto: 22px; }
+.cat-altura[data-sube="ventana"] { --alto: 44px; }
+.cat-altura__pieza {
+  display: grid;
+  align-self: center;
+}
+.cat-altura__campo {
+  width: 148px;
+}
+.cat-altura__tarjeta {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-3-5) var(--esp-4);
+}
+.cat-altura .ob-menu {
+  min-width: 0;
+  width: 172px;
+  overflow: visible; /* no se desplaza: que no pida una capa para él */
+}
+.cat-altura__dialogo {
+  gap: var(--esp-3);
+  width: 184px;
+  padding: var(--esp-4);
+}
+.cat-altura__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+}
+/* De lado: la línea de la hoja, que no se corta de una pieza a otra, y la pieza encima */
+.cat-altura::after {
+  content: "";
+  position: absolute;
+  top: 196px;
+  right: 0;
+  left: 0;
+  z-index: -2;
+  height: 1px;
+  background: var(--linea-hover);
+}
+.cat-altura:first-child::after {
+  left: -10px; /* para que el hueco tenga hoja a los dos lados */
+}
+.cat-altura__perfil {
+  position: relative;
+}
+.cat-altura__perfil i {
+  position: absolute;
+  right: 0;
+  bottom: calc(22px + var(--alto));
+  left: 0;
+  height: 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--carril-indicador), var(--carril-indicador)) padding-box,
+    var(--canto-flotante) border-box;
+}
+.cat-altura__perfil::before {
+  content: "";
+  position: absolute;
+  right: calc(var(--alto) * -0.6);
+  bottom: calc(18px - var(--alto) * 0.14);
+  left: calc(var(--alto) * -0.3);
+  height: calc(7px + var(--alto) * 0.28);
+  background: radial-gradient(closest-side, var(--sombra-fija), transparent);
+}
+/* Al llegar, cada pieza se levanta de la hoja hasta su altura */
+.cat-altura__perfil i {
+  transition: translate 620ms var(--curva-morfo);
+}
+.cat-alturas[data-espera] .cat-altura__perfil i {
+  translate: 0 var(--alto);
+}
+/* Lo hundido es un hueco en la hoja: la luz le da en el fondo */
+.cat-altura[data-sube="hundido"] .cat-altura__perfil::before {
+  content: none;
+}
+.cat-altura[data-sube="hundido"] .cat-altura__perfil i {
+  bottom: 14px;
+  height: 8px;
+  border: solid var(--linea-hover);
+  border-width: 0 1px 1px;
+  border-radius: 0 0 2px 2px;
+  background: var(--campo);
+}
+.cat-altura b {
+  font-weight: var(--peso-fuerte);
+}
+.cat-altura code {
+  font-size: var(--txt-mini);
+  color: var(--texto-3);
+}
+
+.cat-densidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  align-items: start;
+  gap: var(--esp-5);
+  margin-bottom: var(--esp-4);
+}
+/* Tablas de muestra: no se desplazan, solo siguen la curva de su marco */
+:is(.cat-medida, .cat-densidades) .ob-tabla-marco {
+  overflow: clip;
+}
+:is(.cat-medida, .cat-densidades) th {
+  position: static;
+}
+.cat-densidades p {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-2);
+  font-size: 14px; /* el rótulo es del catálogo: mide igual en las tres */
+  line-height: 20px;
+  color: var(--texto-3);
+}
+.cat-densidades b {
+  color: var(--texto-1);
+}
+
+/* ---------- Iconos ---------- */
+.cat-iconos {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: var(--esp-8);
+}
+.cat-iconos__lado {
+  position: sticky;
+  top: var(--esp-5);
+  z-index: 1; /* se pinta de último: así lo que va después no necesita capas */
+  display: grid;
+  align-content: start;
+  align-self: start;
+  gap: var(--esp-2);
+}
+/* Los grupos: el control segmentado de pie y sin carril, como una lista. La tecla se desliza igual */
+.cat-grupos {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+}
+.cat-grupos > .ob-segmentado__opcion {
+  justify-content: space-between;
+  height: 26px; /* los dieciséis caben al lado del buscador en un portátil */
+  padding: 0 var(--esp-2-5);
+  color: var(--texto-2);
+}
+.cat-grupos b {
+  font-weight: inherit;
+}
+.cat-grupos [aria-checked="true"] {
+  color: var(--texto-1);
+}
+.cat-grupos [aria-checked="true"] b::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.09em;
+  background: var(--cursor);
+}
+.cat-grupos > button > span {
+  font-size: var(--txt-etiqueta);
+  font-weight: var(--peso-texto);
+  font-feature-settings: var(--rasgos-cifras);
+  color: var(--texto-3);
+}
+.cat-grupos [data-nada] {
+  opacity: 0.42;
+}
+.cat-iconos__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin-bottom: var(--esp-3);
+  color: var(--texto-3);
+}
+.cat-iconos__cabeza b {
+  margin-right: var(--esp-1);
+  color: var(--texto-1);
+}
+/* Todas las celdas miden lo mismo, y las que no se ven no se dibujan hasta que se llega a ellas */
+.cat-rejilla {
+  --lado: 24px;
+  /* Los indicadores dan vueltas sin parar: aquí solo lo hacen al señalarlos */
+  --ind-girar: none;
+  --ind-pulso: none;
+  --ind-aparecer: none;
+  --ind-trazo: none;
+  --ind-trazo-2: none;
+  --ind-trazo-3: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-auto-rows: 86px;
+  gap: 2px;
+  margin-inline: calc(var(--esp-2) * -1);
+}
+.cat-rejilla[data-tamano="16"] { --lado: 16px; }
+.cat-rejilla[data-tamano="20"] { --lado: 20px; }
+.cat-icono {
+  content-visibility: auto;
+  contain-intrinsic-size: 100px 86px;
+  display: block;
+  padding: calc(24px - var(--lado)) var(--esp-2) 0;
+  border-radius: var(--r-control);
+  text-align: left;
+  color: var(--texto-1);
+}
+.cat-icono svg {
+  width: var(--lado);
+  height: var(--lado);
+  margin-bottom: var(--esp-2);
+}
+.cat-icono > span {
+  display: block;
+  height: 28px; /* dos renglones siempre: así todos los dibujos quedan a la misma altura, aunque uno tenga tres */
+  font-family: var(--fuente-codigo);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--texto-3);
+}
+.cat-icono:is(:hover, :focus-visible) {
+  --ind-girar: initial;
+  --ind-pulso: initial;
+  --ind-aparecer: initial;
+  --ind-trazo: initial;
+  --ind-trazo-2: initial;
+  --ind-trazo-3: initial;
+  background: var(--lavado-3);
+}
+.cat-icono:is(:hover, :focus-visible) > span {
+  color: var(--texto-1);
+}
+.cat-icono:focus-visible {
+  outline-offset: -2px;
+}
+.cat-icono[data-copiado] > span {
+  color: var(--verde-texto);
+}
+
+/* Cada dibujo se posa en su bandeja: así todos empiezan en la misma línea */
+.cat-dibujos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: var(--esp-6) var(--esp-5);
+}
+.cat-dibujo {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  text-align: left;
+}
+.cat-dibujo svg {
+  width: 100%;
+  height: 142px;
+  margin-bottom: var(--esp-3);
+  padding: 10px 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-interno);
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    var(--canto-bandeja) border-box;
+}
+.cat-dibujo b {
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-dibujo small {
+  font-size: var(--txt-etiqueta);
+  line-height: 17px;
+  color: var(--texto-3);
+  text-wrap: balance;
+}
+.cat-dibujo:hover small {
+  color: var(--texto-2);
+}
+/* Se trazan al llegar a ellos, y al terminar no dejan nada puesto */
+.cat-dibujo .ob-ilustracion :is(.ob-il-t, .ob-il-a) {
+  animation-fill-mode: backwards;
+}
+.cat-dibujos[data-espera] .ob-ilustracion :is(.ob-il-t, .ob-il-a) {
+  animation: none;
+  opacity: 0;
+}
+
+/* ---------- Movimiento ---------- */
+.cat-curvas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--esp-7) var(--esp-8);
+}
+.cat-curva {
+  padding: 0;
+  text-align: left;
+}
+.cat-curva svg {
+  display: block;
+  width: 100%;
+  height: 118px;
+  overflow: visible;
+}
+.cat-curva path {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.cat-curva__base {
+  stroke: var(--linea-fuerte) !important;
+  stroke-width: 1 !important;
+}
+.cat-curva__pista {
+  position: relative;
+  display: block;
+  height: 12px;
+  margin: var(--esp-3) 0 var(--esp-2);
+  border-radius: 4px;
+  background: var(--carril);
+  box-shadow: var(--sombra-hundido);
+}
+.cat-curva__pista i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 24px;
+  border-radius: 3px;
+  background: var(--cursor);
+}
+.cat-curva b {
+  font-weight: var(--peso-fuerte);
+}
+.cat-curva small {
+  display: block;
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.cat-zona {
+  position: relative;
+  width: min(460px, 100%);
+  height: 206px;
+  padding: var(--esp-4);
+  border: 1px dashed var(--linea-hover);
+  border-radius: var(--r-interno);
+  color: var(--texto-3);
+}
+.cat-zona > .cat-estampa--contextual {
+  position: absolute;
+  top: 48px;
+  left: 176px;
+}
+
+@media (max-width: 1240px) {
+  .cat-alturas {
+    grid-template-columns: repeat(5, auto);
+  }
+  .cat-tonos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Ya no caben en fila sin pisarse: bajan de renglón, y se ven las cinco */
+@media (max-width: 940px) {
+  .cat-alturas {
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    row-gap: var(--esp-6);
+  }
+}
+@media (max-width: 1060px) {
+  .cat-series,
+  .cat-encaje,
+  .cat-medida {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-papel {
+    grid-template-columns: minmax(0, 1fr) 146px repeat(4, 50px);
+  }
+  .cat-papel > small {
+    grid-area: 2 / 1;
+  }
+  p.cat-papel > small {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .cat-iconos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* De escalera a cascada: cada plano se apoya en el de atrás, un poco más adentro */
+  .cat-planos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-escalon,
+  .cat-escalon + .cat-escalon {
+    height: auto;
+    margin: calc(var(--n) * -4px) 0 0 calc(var(--n) * 12px);
+    padding-right: var(--esp-4-5);
+  }
+  .cat-escalon:nth-child(1) {
+    padding-right: var(--esp-2-5);
+  }
+  .cat-escalon__pieza {
+    margin-bottom: var(--esp-4);
+  }
+  .cat-escalon:not(:last-child) {
+    padding-bottom: var(--esp-8);
+  }
+  .cat-tono:not(.cat-tono--tecla) {
+    grid-template: 64px / minmax(0, 1fr);
+  }
+  .cat-tono:not(.cat-tono--tecla) > .cat-tono__pieza {
+    grid-area: auto;
+    justify-content: flex-start;
+    min-height: 30px;
+  }
+  .cat-iconos {
+    gap: var(--esp-5);
+  }
+  .cat-iconos__lado {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-grupos {
+    flex-direction: row;
+    margin-inline: calc(var(--relleno-pagina) * -1) calc(var(--relleno-derecho, var(--relleno-pagina)) * -1);
+    padding: 2px var(--relleno-pagina);
+    overflow-x: auto;
+    background: var(--lienzo);
+    scrollbar-width: none;
+  }
+  .cat-grupos > .ob-segmentado__opcion {
+    flex: none;
+    gap: var(--esp-1-5);
+    height: 32px;
+  }
+}
+@media (max-width: 760px) {
+  .cat-contrastes__cabeza,
+  .cat-contrastes [data-cifras] {
+    grid-template-columns: 42px 42px;
+  }
+  .cat-contrastes:not(.cat-contrastes--series) button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--esp-3);
+  }
+  .cat-contrastes:not(.cat-contrastes--series) [data-cifras] {
+    grid-area: 1 / 2;
+  }
+  .cat-contrastes:not(.cat-contrastes--series) small {
+    grid-area: 2 / 1;
+  }
+  .cat-contrastes:not(.cat-contrastes--series) code {
+    grid-area: 2 / 2;
+    text-align: right;
+  }
+  .cat-contrastes b {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .cat-tono--tecla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-tono--tecla > .cat-tono__partes {
+    margin-top: var(--esp-2);
+  }
+  .cat-tono__partes button::before {
+    content: none;
+  }
+  .cat-tono--tecla > .cat-tono__pieza {
+    grid-area: auto;
+    justify-content: flex-start;
+  }
+
+  .cat-letra {
+    padding: var(--esp-4) var(--esp-4-5);
+  }
+  .cat-letra__pie {
+    height: auto;
+    padding-top: 80px;
+  }
+  .cat-letra__peso {
+    width: 100%;
+  }
+  .cat-letra[data-corta] .cat-letra__peso {
+    margin-left: 0;
+  }
+  /* El nombre de la clase y sus cuatro números, debajo del ejemplo */
+  .cat-papel {
+    grid-template-columns: minmax(0, 1fr) repeat(4, 46px);
+    gap: 2px var(--esp-1-5);
+    font-size: var(--txt-etiqueta);
+  }
+  .cat-papel > :is(span, small) {
+    grid-area: auto / 1 / auto / -1;
+  }
+  p.cat-papel > span {
+    display: none;
+  }
+  .cat-numeros {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-6);
+  }
+
+  .cat-encaje__escena {
+    min-height: 396px;
+  }
+  .cat-encaje__cuenta {
+    right: var(--esp-4);
+    bottom: 142px;
+    left: auto;
+    line-height: 44px;
+  }
+  .cat-encaje__piezas {
+    right: var(--esp-4);
+    bottom: var(--esp-4);
+  }
+  .cat-medida__cabeza > div {
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+  }
+  .cat-medida :is(th, td):last-child {
+    display: none;
+  }
+
+  .cat-dibujos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--esp-5) var(--esp-3);
+  }
+  .cat-dibujo svg {
+    height: 116px;
+  }
+}
+
+/*
+ * Con los colores del sistema operativo (contraste alto) las muestras conservan el suyo, porque el color
+ * es justo el dato, y lo que mide pasa al color con el que ese sistema señala.
+ */
+@media (forced-colors: active) {
+  .cat-letra .ob-deslizador,
+  .cat-escalon,
+  .cat-tono__color,
+  .cat-estado__caja,
+  .cat-series__barra,
+  .cat-contrastes--series i[data-serie] {
+    forced-color-adjust: none;
+  }
+  .cat-letra__cota,
+  .cat-letra__fin,
+  .cat-letra__linea::after {
+    background: Highlight;
+  }
+  .cat-letra__surco {
+    background: GrayText;
+  }
+  .cat-letra__ahorro,
+  .cat-banda[data-mirada] {
+    outline: 1px dashed Highlight;
+  }
+  .cat-encaje__cuenta mark {
+    outline: 2px solid Highlight;
+    background: Canvas;
+    color: CanvasText;
+  }
+  :is(.cat-token, .cat-paso)[data-mirada] {
+    outline: 1px solid Highlight;
+    outline-offset: 2px;
+  }
+}

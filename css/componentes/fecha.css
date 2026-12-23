@@ -1,14 +1,21 @@
 /*
- * Obsidiana · campo de fecha con calendario.
+ * Obsidiana · campo de fecha y rango de fechas con calendario.
  *
  *   <div class="ob-fecha" data-ob-fecha data-valor="2026-11-14">
  *     <input class="ob-entrada" name="entrega" placeholder="dd/mm/aaaa" aria-label="Fecha de entrega">
  *   </div>
  *
+ *   <div class="ob-fecha" data-ob-fecha="rango" data-desde="2026-11-01" data-hasta="2026-11-14">
+ *     <input class="ob-entrada" aria-label="Periodo" readonly>
+ *   </div>
+ *
+ *   A la vista, sin campo: <div class="ob-fecha" data-ob-fecha data-en-linea data-valor="…" aria-label="Fecha"></div>
+ *
  * El JS añade el botón del calendario y el calendario flotante. Se escribe dd/mm/aaaa (también
  * d/m/aa o aaaa-mm-dd); el valor se publica en data-valor (aaaa-mm-dd) y con el evento "ob:cambio".
+ * En un rango se publican data-desde y data-hasta, y hay periodos listos a la izquierda.
  * Calendario: flechas (día), RePág/AvPág (mes), Inicio/Fin (semana), Enter elige, Escape cierra.
- * Lunes primero. Hoy con un punto; el día elegido en acento.
+ * Lunes primero. Hoy lleva el cursor debajo; el día elegido, en acento.
  */
 .ob-fecha {
   position: relative;
@@ -17,18 +24,86 @@
   width: 100%;
   min-width: 0;
 }
+.ob-fecha[data-en-linea] {
+  width: max-content;
+  max-width: 100%;
+}
 .ob-fecha > .ob-entrada {
-  padding-right: 36px;
+  padding-right: 38px;
   font-feature-settings: var(--rasgos-cifras);
+}
+/* Rango: el campo es un disparador, no se escribe en él */
+.ob-fecha[data-ob-fecha="rango"] > .ob-entrada {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  color: var(--texto-1);
+  box-shadow: var(--sombra-campo-reposo);
+  cursor: pointer;
+}
+.ob-fecha[data-ob-fecha="rango"] > .ob-entrada:is(:focus, [aria-expanded="true"]) {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
 }
 .ob-fecha__boton {
   position: absolute;
-  right: 2px;
+  right: 3px;
 }
 
 .ob-calendario-flotante {
   width: var(--ancho-calendario);
   padding: var(--esp-3);
+  border-radius: var(--r-tarjeta);
+}
+.ob-calendario-flotante--rango {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  width: calc(var(--ancho-calendario) + 172px);
+  padding: 0;
+}
+/* Con poco alto (zoom del 150 o 200 %) el guion le pone un tope: lo de adentro se desplaza en vez de salirse */
+.ob-calendario-flotante:not([data-estatico])[style*="max-height"] {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ob-calendario-flotante--rango[hidden] {
+  display: none;
+}
+.ob-calendario-flotante--rango > .ob-calendario {
+  padding: var(--esp-3);
+}
+.ob-calendario__periodos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--esp-2);
+  border-right: 1px solid var(--linea);
+  border-radius: var(--r-tarjeta) 0 0 var(--r-tarjeta);
+  background: var(--carril);
+}
+.ob-calendario__periodo {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 var(--esp-2-5);
+  border-radius: var(--r-elemento);
+  text-align: left;
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-2);
+}
+.ob-calendario__periodo:hover {
+  background: var(--lavado-3);
+  color: var(--texto-1);
+}
+.ob-calendario__periodo[aria-pressed="true"] {
+  color: var(--texto-1);
+  font-weight: var(--peso-medio);
+}
+.ob-calendario__periodo[aria-pressed="true"]::after {
+  content: "";
+  width: 6px;
+  height: 2px;
+  margin: 7px 0 0 2px;
+  background: var(--cursor);
 }
 .ob-calendario {
   display: flex;
@@ -42,7 +117,9 @@
   padding-left: var(--esp-1);
 }
 .ob-calendario__mes {
-  font-weight: 600;
+  font-size: var(--txt-titulo-tarjeta);
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
   color: var(--texto-1);
 }
 .ob-calendario__navegar {
@@ -52,11 +129,11 @@
 .ob-calendario__rejilla {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: 2px 0;
 }
 .ob-calendario__dia-semana {
   display: grid;
-  height: 28px;
+  height: 26px;
   place-items: center;
   font-size: var(--txt-mini);
   line-height: var(--txt-mini-alto);
@@ -65,59 +142,101 @@
 .ob-calendario__dia {
   position: relative;
   display: grid;
-  height: 32px;
+  height: 34px;
   place-items: center;
   border-radius: var(--r-elemento);
-  font-size: var(--txt-etiqueta);
   color: var(--texto-1);
   font-feature-settings: var(--rasgos-cifras);
-  transition: background-color var(--t-hover) ease;
 }
 .ob-calendario__dia:hover {
-  background: var(--lavado-2);
+  background: var(--lavado-3);
 }
 .ob-calendario__dia:focus-visible {
+  z-index: 1;
   outline-offset: 0;
 }
 .ob-calendario__dia[data-fuera] {
+  color: var(--texto-3);
+}
+.ob-calendario__dia:disabled {
   color: var(--texto-4);
+  text-decoration: line-through;
+  pointer-events: none;
 }
 .ob-calendario__dia[data-hoy] {
-  font-weight: 600;
-  color: var(--acento-texto);
+  font-weight: var(--peso-fuerte);
 }
+/* Hoy: el cursor bajo el número */
 .ob-calendario__dia[data-hoy]::after {
   content: "";
   position: absolute;
-  bottom: 4px;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--acento);
+  bottom: 5px;
+  width: 9px;
+  height: 2px;
+  background: var(--cursor);
 }
-.ob-calendario__dia[aria-pressed="true"] {
+.ob-calendario__dia[data-en-rango] {
+  border-radius: 0;
+  background: var(--acento-suave);
+}
+.ob-calendario__dia[data-en-rango]:nth-child(7n + 1) {
+  border-radius: var(--r-elemento) 0 0 var(--r-elemento);
+}
+.ob-calendario__dia[data-en-rango]:nth-child(7n) {
+  border-radius: 0 var(--r-elemento) var(--r-elemento) 0;
+}
+.ob-calendario__dia:is([aria-pressed="true"], [data-inicio], [data-fin]) {
   background: var(--acento-relleno);
   color: var(--sobre-acento);
-  font-weight: 600;
+  font-weight: var(--peso-fuerte);
 }
-.ob-calendario__dia[aria-pressed="true"]::after {
+.ob-calendario__dia[data-inicio]:not([data-fin]) {
+  border-radius: var(--r-elemento) 0 0 var(--r-elemento);
+}
+.ob-calendario__dia[data-fin]:not([data-inicio]) {
+  border-radius: 0 var(--r-elemento) var(--r-elemento) 0;
+}
+.ob-calendario__dia:is([aria-pressed="true"], [data-inicio], [data-fin])::after {
   background: var(--sobre-acento);
 }
 .ob-calendario__pie {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding-top: var(--esp-2);
+  gap: var(--esp-2);
+  padding: var(--esp-2) 4px 0;
   border-top: 1px solid var(--linea);
 }
+.ob-calendario__resumen {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
 .ob-calendario__hoy {
+  margin-inline: -6px;
   padding: 0 6px;
   border-radius: var(--r-elemento);
   font-size: var(--txt-etiqueta);
-  line-height: 24px;
-  font-weight: 500;
+  line-height: 26px;
+  font-weight: var(--peso-medio);
   color: var(--acento-texto);
-  transition: background-color var(--t-hover) ease;
 }
 .ob-calendario__hoy:hover {
   background: var(--lavado-2);
+}
+@media (max-width: 560px) {
+  .ob-calendario-flotante--rango {
+    grid-template-columns: minmax(0, 1fr);
+    width: var(--ancho-calendario);
+  }
+  .ob-calendario__periodos {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: var(--r-tarjeta) var(--r-tarjeta) 0 0;
+  }
+  .ob-calendario__periodo {
+    flex: none;
+  }
 }

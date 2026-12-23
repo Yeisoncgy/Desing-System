@@ -1,0 +1,232 @@
+<!--{ "id": "instalar", "titulo": "Instalar", "grupo": "Empezar", "icono": "terminal", "claves": "empezar enlaces react tailwind descargar usar plantilla agente revisar", "contexto": "Dos enlaces y funciona sin conexión. Cada código va con lo que sale al lado" }-->
+<nav class="ob-subnav" aria-label="Secciones de Instalar" data-ob-secciones>
+  <a class="ob-subnav__enlace" href="#instalar-plantilla">Plantilla</a>
+  <a class="ob-subnav__enlace" href="#instalar-pagina">Una página</a>
+  <a class="ob-subnav__enlace" href="#instalar-comportamiento">Comportamiento</a>
+  <a class="ob-subnav__enlace" href="#instalar-react">React</a>
+  <a class="ob-subnav__enlace" href="#instalar-revisar">Revisar</a>
+  <a class="ob-subnav__enlace" href="#instalar-agente">Agente</a>
+  <a class="ob-subnav__enlace" href="#instalar-navegadores">Navegadores</a>
+</nav>
+
+<div class="cat-empezar" data-cat-empezar>
+  <div class="cat-empezar__texto">
+    <parte id="instalar-plantilla" titulo="Empieza por la plantilla" texto="Una página entera para copiar: barra lateral, búsqueda, los dos temas, una lista y un formulario."/>
+    <ol class="ob-pasos ob-pasos--vertical" aria-label="Empezar una herramienta">
+      <li class="ob-paso"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Copia la carpeta <code class="ob-codigo-linea">dist</code></span><span class="ob-paso__descripcion">Trae la hoja, el guion y las letras. No se instala nada</span></span></li>
+      <li class="ob-paso"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Pon <code class="ob-codigo-linea">herramienta.html</code> al lado</span><span class="ob-paso__descripcion">Adentro, cambia «../dist/» por «dist/»</span></span></li>
+      <li class="ob-paso"><span class="ob-paso__marca"></span><span class="ob-paso__texto"><span class="ob-paso__titulo">Ponle tu color</span><span class="cat-empezar__marcas" role="radiogroup" aria-label="Probar un color en la plantilla" data-empezar-marcas></span><code class="ob-codigo-linea" data-empezar-color>--marca: #4884ba</code></span></li>
+    </ol>
+    <a class="ob-boton ob-boton--primario" href="plantillas/herramienta.html">Abrir la plantilla{i:flecha-derecha}</a>
+  </div>
+  <a class="cat-maqueta" href="plantillas/herramienta.html" tabindex="-1" aria-hidden="true" data-empezar-maqueta><template>
+    <div class="cat-maqueta__app" data-marca="cliente" inert>
+      <div class="cat-maqueta__lateral">
+        <div class="ob-lateral__marca"><span class="ob-lateral__logo">Mi herramienta</span><span class="ob-lateral__plegar">{i:lateral}</span></div>
+        <div class="ob-lateral__grupo">
+          <span class="ob-lateral__enlace" aria-current="page"><span class="ob-lateral__icono">{i:inventario}</span><span class="ob-lateral__texto">Pedidos</span></span>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:usuarios}</span><span class="ob-lateral__texto">Clientes</span></span>
+        </div>
+        <div class="ob-lateral__grupo">
+          <div class="ob-lateral__grupo-titulo">Sistema</div>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:ajustes}</span><span class="ob-lateral__texto">Ajustes</span></span>
+        </div>
+      </div>
+      <div class="cat-maqueta__superior">
+        <span class="ob-miga__actual">Pedidos</span>
+        <span class="ob-buscador">{i:buscar}<span class="ob-buscador__texto">Buscar o ir a…</span><span class="ob-buscador__atajo"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span></span>
+        <span class="ob-tema"><span class="ob-tema__opcion" data-de="claro">{i:sol:14}</span><span class="ob-tema__opcion" data-de="oscuro">{i:luna:14}</span></span>
+      </div>
+      <div class="cat-maqueta__hoja">
+        <div class="cat-maqueta__cabeza">
+          <p class="ob-t-titulo">Pedidos</p><p class="ob-pagina__contexto">5 pedidos · 3 sin entregar</p>
+          <span class="ob-selector__disparador" data-vacio>{i:buscar}<span class="ob-selector__valor">Pedido o cliente</span></span>
+          <span class="ob-boton ob-boton--secundario">{i:exportar}Exportar</span><span class="ob-boton ob-boton--primario">{i:nuevo}Nuevo pedido</span>
+        </div>
+        <div class="ob-tira" style="--columnas: 4">
+          <div class="ob-tira__elemento" aria-pressed="true"><span class="ob-tira__etiqueta">Todos</span><span class="ob-tira__valor"><span class="ob-tira__numero">5</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="cursor" style="--ob-glifo: var(--cursor)"></span>En curso</span><span class="ob-tira__valor"><span class="ob-tira__numero">2</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="anillo" style="--ob-glifo: var(--ambar)"></span>Pendientes</span><span class="ob-tira__valor"><span class="ob-tira__numero">1</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="lleno" style="--ob-glifo: var(--verde)"></span>Completados</span><span class="ob-tira__valor"><span class="ob-tira__numero">2</span></span></div>
+        </div>
+        <div class="ob-tabla-marco">
+          <table class="ob-tabla"><colgroup><col style="width: 46px"><col style="width: 100px"><col><col style="width: 160px"><col style="width: 130px"><col style="width: 140px"></colgroup>
+            <thead><tr><th data-elegir><span class="ob-casilla"><input type="checkbox"></span></th><th>Pedido</th><th>Cliente</th><th>Estado</th><th data-alineacion="derecha">Valor USD</th><th>Entrega</th></tr></thead>
+            <tbody>
+            <tr><td data-elegir><span class="ob-casilla"><input type="checkbox"></span></td><td data-codigo>PE-105</td><td>Lumen Andino</td><td><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></td><td data-alineacion="derecha">17.305</td><td data-tono="secundario">12 dic 2026</td></tr>
+            <tr><td data-elegir><span class="ob-casilla"><input type="checkbox"></span></td><td data-codigo>PE-104</td><td>Brisa Textil</td><td><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></td><td data-alineacion="derecha">12.600</td><td data-tono="secundario">29 dic 2026</td></tr>
+            <tr><td data-elegir><span class="ob-casilla"><input type="checkbox"></span></td><td data-codigo>PE-103</td><td>Arco Norte</td><td><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></td><td data-alineacion="derecha">8.940</td><td data-tono="secundario">—</td></tr>
+            <tr><td data-elegir><span class="ob-casilla"><input type="checkbox"></span></td><td data-codigo>PE-102</td><td>Nordika</td><td><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></td><td data-alineacion="derecha">21.248</td><td data-tono="secundario">18 dic 2026</td></tr>
+            <tr><td data-elegir><span class="ob-casilla"><input type="checkbox"></span></td><td data-codigo>PE-101</td><td>Altamira</td><td><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></td><td data-alineacion="derecha">30.168</td><td data-tono="secundario">23 dic 2026</td></tr>
+            </tbody>
+          </table>
+          <table class="ob-tabla"><colgroup><col style="width: 46px"><col style="width: 100px"><col><col style="width: 160px"><col style="width: 130px"><col style="width: 140px"></colgroup>
+            <tfoot><tr><td data-elegir></td><td colspan="2"><b>5</b> pedidos</td><td></td><td data-alineacion="derecha"><b>90.261</b></td><td></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template></a>
+</div>
+
+<parte id="instalar-pagina" titulo="En una página" texto="Copia la carpeta <code class='ob-codigo-linea'>dist</code> a tu proyecto y enlaza dos archivos."/>
+<div class="cat-probar" style="--alto: 482px">
+<codigo-html>
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="dist/obsidiana.css">
+    <script src="dist/obsidiana.js" defer></script>
+  </head>
+  <body>
+    <button class="ob-boton ob-boton--primario" id="guardar">Guardar</button>
+
+    <!-- Lo tuyo va en un module: corre cuando Obsidiana ya cargó -->
+    <script type="module">
+      const boton = document.getElementById("guardar");
+      // En su lugar va tu petición
+      const enviar = () => new Promise((listo) => setTimeout(listo, 900));
+      boton.addEventListener("click", () => Obsidiana.boton.guardar(boton, enviar));
+    </script>
+  </body>
+</html>
+</codigo-html>
+<div class="cat-bandeja cat-probar__sale"><button type="button" class="ob-boton ob-boton--primario" data-cat-guardar>Guardar</button></div>
+</div>
+
+<parte id="instalar-comportamiento" titulo="Con comportamiento" texto="Lo que se mueve se declara en el HTML con <code class='ob-codigo-linea'>data-ob-*</code>. Lo que llega después, por una petición o una plantilla, arranca solo. Lo tuyo va en un <code class='ob-codigo-linea'>&lt;script type=&quot;module&quot;&gt;</code>: así corre cuando el sistema ya cargó."/>
+<div class="cat-probar" style="--alto: 672px">
+<codigo-js>
+// Un aviso
+Obsidiana.aviso({ titulo: "Pedido guardado", tono: "exito" });
+</codigo-js>
+<div class="cat-bandeja cat-probar__sale"><button type="button" class="ob-boton ob-boton--secundario" data-instalar-prueba="aviso">Guardar pedido</button></div>
+<codigo-js>
+// Un proceso que se desprende del botón y trabaja abajo
+const p = Obsidiana.proceso({
+  titulo: "Exportando 48 pedidos",
+  desde: boton,
+  pasos: ["Reunir los datos", "Armar el archivo"]
+});
+p.avanzar();
+p.listo("Pedidos.xlsx", { texto: "Abrir", hacer: abrir });
+</codigo-js>
+<div class="cat-bandeja cat-probar__sale"><button type="button" class="ob-boton ob-boton--secundario" data-instalar-prueba="proceso">{i:exportar}Exportar</button></div>
+<codigo-js>
+// Preguntar antes de algo que no tiene vuelta atrás
+const si = await Obsidiana.confirmar({
+  titulo: "¿Eliminar el pedido?",
+  textoConfirmar: "Eliminar pedido",
+  peligro: true
+});
+if (si) eliminar();
+</codigo-js>
+<div class="cat-bandeja cat-probar__sale"><button type="button" class="ob-boton ob-boton--secundario" data-instalar-prueba="pregunta">Eliminar pedido</button></div>
+<codigo-js>
+// Una celda que se edita: <td data-editable="numero">
+document.addEventListener("ob:editar", (e) => {
+  const { id, columna, numero, esperar } = e.detail; // valor es lo que se lee, «9.100»
+  esperar(guardar(id, columna, numero)); // la celda dice si sube, si quedó o si falló
+});
+</codigo-js>
+<div class="cat-bandeja cat-probar__sale" data-instalar-celdas><template>
+  <div class="ob-tabla-marco" data-ob-tabla>
+    <div class="ob-tabla-desplazable"><table class="ob-tabla" aria-label="Pedidos que se editan">
+      <thead><tr><th scope="col">Cliente</th><th scope="col" data-id="valor" data-alineacion="derecha">Valor USD</th></tr></thead>
+      <tbody>
+        <tr data-fila data-id="PE-26014"><td>Altamira</td><td data-alineacion="derecha" data-editable="numero">12.480</td></tr>
+        <tr data-fila data-id="PE-26015"><td>Nordika</td><td data-alineacion="derecha" data-editable="numero">8.315</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <output class="cat-probar__dato" data-instalar-dato>Escribe otro valor</output>
+</template></div>
+</div>
+
+<parte id="instalar-react" titulo="En React" texto="En la carpeta <code class='ob-codigo-linea'>react/</code> están las mismas piezas en TypeScript, con Tailwind 4, y una herramienta de muestra. Copia <code class='ob-codigo-linea'>src/obsidiana</code> y <code class='ob-codigo-linea'>src/estilos</code> a tu proyecto."/>
+<div class="cat-probar" style="--alto: 454px">
+<codigo-js>
+import { Boton, EncabezadoPagina, Pagina,
+  TablaDatos, useAccion } from "./obsidiana";
+
+const COLUMNAS = [
+  { id: "cliente", encabezado: "Cliente", valor: (p) => p.cliente },
+  { id: "valor", encabezado: "Valor USD", valor: (p) => p.valor,
+    tipo: "numero", editable: "numero" }
+];
+
+export function Pedidos({ filas, cambiar, enviar }) {
+  const [estado, guardar] = useAccion(() => enviar(filas));
+  return (
+    <Pagina>
+      <EncabezadoPagina titulo="Pedidos" contexto="Diciembre de 2026" acciones={
+        <Boton variante="primario" estado={estado} onClick={guardar}>Guardar</Boton>
+      } />
+      <TablaDatos etiqueta="Pedidos" filas={filas} columnas={COLUMNAS}
+        idFila={(p) => p.id} onEditar={cambiar} />
+    </Pagina>
+  );
+}
+</codigo-js>
+<div class="cat-probar__sale cat-probar__sale--hoja" data-instalar-react><template>
+  <div class="cat-probar__cabeza"><div><p class="ob-t-titulo">Pedidos</p><p class="ob-pagina__contexto">Diciembre de 2026</p></div><button type="button" class="ob-boton ob-boton--primario" data-cat-guardar>Guardar</button></div>
+  <div class="ob-tabla-marco" data-ob-tabla>
+    <div class="ob-tabla-desplazable"><table class="ob-tabla" aria-label="Pedidos">
+      <thead><tr><th scope="col">Cliente</th><th scope="col" data-alineacion="derecha">Valor USD</th></tr></thead>
+      <tbody data-instalar-filas></tbody>
+    </table></div>
+  </div>
+</template></div>
+</div>
+
+<parte id="instalar-revisar" titulo="Revisar lo hecho" texto="Busca en la carpeta de tu herramienta lo que se sale del sistema y dice el archivo, la línea y qué usar en su lugar."/>
+<div class="cat-probar" style="--alto: 263px">
+  <div class="ob-bloque-codigo cat-bloque-codigo cat-consola"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm ob-bloque-codigo__copiar" data-ob-copiar data-texto="node herramientas/revisar.mjs ../mi-herramienta">Copiar</button><pre class="ob-bloque-codigo__pre" tabindex="0"><code><b>node herramientas/revisar.mjs ../mi-herramienta</b>
+
+<b>Color a mano (2)</b> · usa un token: --acento, --texto-2, --sup-1, --rojo…
+  <i>pagos.css:3</i>  #1d4ed8
+  <i>pagos.css:4</i>  rgb(20, 20, 20)
+
+<b>Clase ob- que no existe (1)</b> · busca la pieza en PIEZAS.md
+  <i>pagos.html:3</i>  ob-card
+
+<b>3 cosas se salen del sistema</b></code></pre></div>
+  <ul class="cat-reglas">
+    <li>Colores escritos a mano</li>
+    <li>Colores de Tailwind que no son del sistema</li>
+    <li>Variables y clases que no existen</li>
+    <li>Letras ajenas</li>
+    <li>Cursivas y mayúsculas de adorno</li>
+    <li>Animar todas las propiedades</li>
+    <li>Desenfoques de fondo</li>
+    <li>Emojis</li>
+    <li>Lo que frena a Windows</li>
+  </ul>
+</div>
+
+<parte id="instalar-agente" titulo="Con un agente" texto="Pone <code class='ob-codigo-linea'>AGENTE.md</code> en las instrucciones de tu proyecto. Encuentra el código de cada pieza en <code class='ob-codigo-linea'>PIEZAS.md</code> y revisa su propio trabajo."/>
+<div class="cat-probar" style="--alto: 166px">
+  <div class="cat-pedirlo">
+    <div class="ob-bloque-codigo cat-bloque-codigo"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm ob-bloque-codigo__copiar" data-ob-copiar>Copiar</button><pre class="ob-bloque-codigo__pre" tabindex="0"><code>node herramientas/agente.mjs ../mi-herramienta</code></pre></div>
+    <p class="ob-texto-3">Una sola vez. Después basta con pedirlo:</p>
+    <p class="cat-pedirlo__mensaje">Haz la pantalla de clientes, con búsqueda y filtro por ciudad</p>
+  </div>
+  <div class="cat-bandeja cat-probar__sale" data-instalar-agente>
+    <ol class="ob-registro">
+      <li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span><span>Leer el criterio</span><span class="ob-registro__dato">GUIA.md</span></li>
+      <li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span><span>Buscar la tabla y los filtros</span><span class="ob-registro__dato">PIEZAS.md</span></li>
+      <li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span><span>Escribir la pantalla</span><span class="ob-registro__dato">clientes.html</span></li>
+      <li class="ob-registro__paso" data-estado="hecho"><span class="ob-registro__marca"></span><span>Revisar lo hecho</span><span class="ob-registro__dato">0 fallas</span></li>
+    </ol>
+  </div>
+</div>
+
+<parte id="instalar-navegadores" titulo="Dónde funciona" texto="Las letras, los iconos y el guion van en la carpeta: abre sin conexión y hasta con doble clic."/>
+<dl class="cat-navegadores">
+  <div><dt>Chrome y Edge</dt><dd><b>125</b> o más nuevo</dd></div>
+  <div><dt>Safari, iPhone y iPad</dt><dd><b>18</b> o más nuevo</dd></div>
+  <div><dt>Firefox</dt><dd><b>128</b> o más nuevo</dd></div>
+</dl>

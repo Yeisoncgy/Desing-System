@@ -1,0 +1,31 @@
+<!--{ "id": "fechas", "titulo": "Fechas", "grupo": "Piezas", "icono": "calendario", "claves": "calendario periodo rango entrega dia semana mes", "contexto": "Se escriben o se eligen. Lunes primero, y hoy siempre lleva el cursor debajo" }-->
+<muestra titulo="Una fecha y un periodo" texto="El campo dice lo que marca su calendario. El periodo se pinta hasta donde llega el cursor." escena="capa fechas" ancha>
+  <div class="ob-campo" style="width: 200px"><label class="ob-etiqueta" for="fe-entrega">Entrega</label><div class="ob-fecha" data-ob-fecha data-valor="2026-12-23"><input class="ob-entrada" id="fe-entrega" placeholder="dd/mm/aaaa"></div></div>
+  <div class="ob-campo" style="width: 280px"><label class="ob-etiqueta" for="fe-periodo">Periodo</label><div class="ob-fecha" data-ob-fecha="rango" data-desde="2026-12-07" data-hasta="2026-12-18"><input class="ob-entrada" id="fe-periodo" readonly></div></div>
+  <guion>
+const [entrega, periodo] = ["fe-entrega", "fe-periodo"].map((id) => document.getElementById(id).closest("[data-ob-fecha]"));
+entrega.addEventListener("ob:cambio", (e) => console.log(e.detail.valor)); // "2026-12-23"
+periodo.addEventListener("ob:cambio", (e) => console.log(e.detail.desde, e.detail.hasta));
+  </guion>
+</muestra>
+<muestra titulo="Escribirla" media texto="El campo entiende el día como se dice. Toca una frase y mira cómo queda." escena="tarjeta col escribir">
+  <div class="ob-campo"><label class="ob-etiqueta" for="fe-escribir">Entrega</label><div class="ob-fecha" data-ob-fecha data-valor="2027-01-15"><input class="ob-entrada" id="fe-escribir" placeholder="dd/mm/aaaa"></div></div>
+</muestra>
+<muestra titulo="A la vista" media texto="Cuando la fecha es lo principal de la pantalla. El mismo calendario, sin campo." escena="bandeja centro">
+  <div class="ob-fecha" data-ob-fecha="rango" data-en-linea data-desde="2026-12-07" data-hasta="2026-12-18" aria-label="Periodo del informe"></div>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | La fecha completa en tablas: 23 dic 2026
+Sí | «Hace 3 días» solo donde la fecha exacta está al pasar el cursor
+No | Fechas con el mes en número en un texto: 03/04 no se sabe cuál es
+</uso>
+<teclas>
+← | día anterior
+→ | día siguiente
+RePág | mes anterior
+AvPág | mes siguiente
+Inicio | lunes de esa semana
+Enter | elige
+</teclas>
+</div>

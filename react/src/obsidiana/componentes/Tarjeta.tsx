@@ -1,120 +1,174 @@
+import { Slot } from 'radix-ui';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { cn } from '../lib/cn';
-import type { ComponentProps, PointerEvent, ReactNode } from 'react';
 
 /*
- * Tarjeta: la receta de superficie de Obsidiana (sup-1 + degradado vertical casi imperceptible +
- * borde de 1 px + realce interior en el canto superior; en claro, sombra suave). Radio 14.
- * `filo` enciende el filo de luz (seleccionada, enfocada o activa).
+ * Tarjeta: un objeto que se abre, se elige o se lee solo. Para separar secciones basta el espacio,
+ * y una tarjeta nunca va dentro de otra: adentro se divide con una línea. La luz la pone el motor.
+ *
+ *   <Tarjeta>
+ *     <EncabezadoTarjeta titulo="Salen hoy" meta="3 de 8" />
+ *     <CuerpoTarjeta>…</CuerpoTarjeta>
+ *     <PieTarjeta>748 unidades</PieTarjeta>
+ *   </Tarjeta>
+ *
+ *   Que se abre: toda la tarjeta es el enlace.
+ *   <Tarjeta asChild interactiva>
+ *     <a href="/reportes/ventas">
+ *       <CuerpoTarjeta>
+ *         <IconoTarjeta><IconoGraficaBarras tamano={20} /></IconoTarjeta>
+ *         <TituloTarjeta>Ventas por cliente</TituloTarjeta>
+ *         <SubtituloTarjeta>Cada lunes a las 7</SubtituloTarjeta>
+ *       </CuerpoTarjeta>
+ *     </a>
+ *   </Tarjeta>
+ *
+ *   Que se elige: por dentro es un radio (o una casilla) y viaja en el formulario.
+ *   <Rejilla role="radiogroup" aria-label="Forma de pago" columnas={3} minimo={190}>
+ *     <TarjetaElegible name="pago" value="contado" checked={pago === 'contado'} onElegir={setPago}>
+ *       <SubtituloTarjeta>De contado</SubtituloTarjeta>
+ *       <span className="ob-t-cifra-2">USD 12.106</span>
+ *     </TarjetaElegible>
+ *   </Rejilla>
  */
-
 export interface PropsTarjeta extends ComponentProps<'section'> {
+  /** Filo encendido: está en uso. */
   filo?: boolean;
-  /** Reacciona al cursor (tarjetas que se pueden abrir). */
+  /** Se pulsa entera: sube al acercarse la mano y se asienta al pulsar. */
   interactiva?: boolean;
+  /** Pinta la tarjeta sobre su único hijo: un enlace o un botón. */
+  asChild?: boolean;
 }
 
-/*
- * Luz que sigue al cursor por el canto de la tarjeta interactiva (receta .luz-cursor de base.css).
- * La posición se escribe solo en esa tarjeta, como mucho una vez por fotograma; solo con puntero
- * fino y sin movimiento reducido.
- */
-function seguirCursor(e: PointerEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  if (
-    e.pointerType === 'touch' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.documentElement.dataset.movimiento === 'reducido'
-  ) {
-    delete el.dataset.luz;
-    return;
-  }
-  const { clientX, clientY } = e;
-  requestAnimationFrame(() => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--ob-luz-x', `${Math.round(clientX - r.left + 1)}px`);
-    el.style.setProperty('--ob-luz-y', `${Math.round(clientY - r.top + 1)}px`);
-    el.dataset.luz = '';
-  });
-}
-
-export function Tarjeta({
-  className,
-  filo,
-  interactiva,
-  onPointerMove,
-  onPointerLeave,
-  ...props
-}: PropsTarjeta) {
+export function Tarjeta({ filo, interactiva, asChild, className, ...props }: PropsTarjeta) {
+  const Pieza = asChild ? Slot.Root : 'section';
   return (
-    <section
+    <Pieza
+      className={cn('ob-tarjeta', interactiva && 'ob-tarjeta--interactiva', className)}
       data-filo={filo ? 'encendido' : undefined}
-      onPointerMove={
-        interactiva
-          ? (e) => {
-              seguirCursor(e);
-              onPointerMove?.(e);
-            }
-          : onPointerMove
-      }
-      onPointerLeave={
-        interactiva
-          ? (e) => {
-              delete e.currentTarget.dataset.luz;
-              onPointerLeave?.(e);
-            }
-          : onPointerLeave
-      }
-      className={cn(
-        'superficie filo-luz relative min-w-0',
-        interactiva &&
-          'luz-cursor transition-[border-color] duration-(--t-hover) ease-suave hover:border-linea-fuerte',
-        className,
-      )}
       {...props}
     />
+  );
+}
+
+export interface PropsTarjetaElegible
+  extends Omit<ComponentProps<'input'>, 'type' | 'size' | 'children'> {
+  /** `casilla` si se pueden elegir varias. */
+  tipo?: 'radio' | 'casilla';
+  /** El valor de la que se eligió, o de la que cambió si es casilla. */
+  onElegir?: (valor: string, elegida: boolean) => void;
+  children: ReactNode;
+}
+
+export function TarjetaElegible({
+  tipo = 'radio',
+  onElegir,
+  onChange,
+  className,
+  style,
+  children,
+  ...props
+}: PropsTarjetaElegible) {
+  return (
+    <label className={cn('ob-tarjeta ob-tarjeta--interactiva', className)} style={style}>
+      <input
+        {...props}
+        type={tipo === 'radio' ? 'radio' : 'checkbox'}
+        className="ob-solo-lector"
+        onChange={(e) => {
+          onChange?.(e);
+          onElegir?.(e.target.value, e.target.checked);
+        }}
+      />
+      <span className="ob-tarjeta__cuerpo">{children}</span>
+    </label>
   );
 }
 
 export interface PropsEncabezadoTarjeta {
   titulo: ReactNode;
   icono?: ReactNode;
-  /** Texto atenuado a la derecha ("6 travesías"). */
+  /** Pegado al título: la <Leyenda> de una gráfica. */
+  children?: ReactNode;
+  /** Un dato a la derecha: «12 esta semana». Cede antes que el título. */
   meta?: ReactNode;
-  /** Controles a la derecha (botones, segmentado). */
   acciones?: ReactNode;
+  /** Nivel del título en la página. */
+  nivel?: 2 | 3 | 4;
+  /** Sin raya debajo, cuando lo que sigue ya se separa solo. */
+  sinLinea?: boolean;
   className?: string;
-  /** Nivel del título para la jerarquía del documento. */
-  nivel?: 2 | 3;
 }
 
 export function EncabezadoTarjeta({
   titulo,
   icono,
+  children,
   meta,
   acciones,
-  className,
   nivel = 2,
+  sinLinea,
+  className,
 }: PropsEncabezadoTarjeta) {
-  const Titulo = nivel === 2 ? 'h2' : 'h3';
   return (
     <header
       className={cn(
-        'flex h-12 flex-none items-center gap-2.5 border-b border-linea px-4.5',
+        'ob-tarjeta__encabezado',
+        sinLinea && 'ob-tarjeta__encabezado--sin-linea',
         className,
       )}
     >
-      {icono ? <span className="flex text-texto-3">{icono}</span> : null}
-      <Titulo className="truncate text-titulo-tarjeta text-texto-1">{titulo}</Titulo>
-      {meta || acciones ? (
-        <div className="ml-auto flex items-center gap-3 text-etiqueta text-texto-3">
-          {meta ? <span className="cifras whitespace-nowrap">{meta}</span> : null}
-          {acciones}
-        </div>
-      ) : null}
+      {icono ? <span className="ob-tarjeta__icono">{icono}</span> : null}
+      <TituloTarjeta nivel={nivel}>{titulo}</TituloTarjeta>
+      {children}
+      {meta ? <span className="ob-tarjeta__meta">{meta}</span> : null}
+      {acciones ? <div className="ob-tarjeta__acciones">{acciones}</div> : null}
     </header>
   );
 }
 
 export function CuerpoTarjeta({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('p-4.5', className)} {...props} />;
+  return <div className={cn('ob-tarjeta__cuerpo', className)} {...props} />;
+}
+
+/** Varias partes divididas por una línea: al lado si caben y, si no, una bajo otra. */
+export function PartesTarjeta({
+  minimo,
+  className,
+  style,
+  ...props
+}: ComponentProps<'div'> & {
+  /** Lo más angosta que puede quedar una parte, en píxeles. Sin decirlo, 220. */
+  minimo?: number;
+}) {
+  return (
+    <div
+      className={cn('ob-tarjeta__partes', className)}
+      style={minimo ? ({ '--parte-min': `${minimo}px`, ...style } as CSSProperties) : style}
+      {...props}
+    />
+  );
+}
+
+export function PieTarjeta({ className, ...props }: ComponentProps<'footer'>) {
+  return <footer className={cn('ob-tarjeta__pie', className)} {...props} />;
+}
+
+/* Lo que lleva adentro una tarjeta que se abre o se elige: icono, nombre y una línea más */
+
+export function IconoTarjeta({ className, ...props }: ComponentProps<'span'>) {
+  return <span className={cn('ob-tarjeta__icono', className)} {...props} />;
+}
+
+export function TituloTarjeta({
+  nivel = 3,
+  className,
+  ...props
+}: ComponentProps<'h3'> & { nivel?: 2 | 3 | 4 }) {
+  const Titulo = `h${nivel}` as const;
+  return <Titulo className={cn('ob-tarjeta__titulo', className)} {...props} />;
+}
+
+export function SubtituloTarjeta({ className, ...props }: ComponentProps<'span'>) {
+  return <span className={cn('ob-tarjeta__subtitulo', className)} {...props} />;
 }

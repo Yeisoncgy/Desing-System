@@ -1,13 +1,13 @@
 /*
  * Obsidiana · avisos (toasts) y aviso en línea (banner).
  *
- * Avisos: se crean con JS, abajo a la derecha, como mucho 4 visibles.
+ * Avisos: se crean con JS, abajo a la derecha.
  *   Obsidiana.aviso({ titulo: "Pedido guardado", tono: "exito" })
- *   const a = Obsidiana.aviso({ titulo: "Exportando…", tono: "cargando", progreso: 0 });
+ *   const a = Obsidiana.aviso({ titulo: "Exportando", tono: "cargando", progreso: 0 });
  *   a.actualizar({ progreso: 0.6 });  a.actualizar({ titulo: "Exportado", tono: "exito" });
- * Entran desde abajo con fundido y 8 px (transición, no fotogramas: se pueden disparar seguidos)
- * y salen por el mismo sitio. La barra inferior muestra el tiempo que le queda (se detiene al
- * pasar el cursor) o el progreso de una operación larga.
+ * El más nuevo va delante y los anteriores quedan detrás, en profundidad. Al pasar el cursor o
+ * entrar con el teclado la pila se abre y se detiene el tiempo. Mientras algo corre (tono
+ * "cargando") el cursor parpadea en el sitio del icono; la barra de abajo es su avance.
  *
  * Banner:
  *   <div class="ob-banner" data-tono="ambar" role="status">
@@ -20,43 +20,87 @@
 .ob-avisos {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: max(20px, var(--ob-sube, 0px)); /* el guion los sube por encima del pie de una ventana */
   z-index: var(--z-avisos);
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--esp-2);
   width: var(--ancho-aviso);
   max-width: calc(100vw - 40px);
+  /* alto de la pila abierta: lo escribe el JS; así el cursor no se sale al recorrerla */
+  height: var(--ob-alto-pila, auto);
   pointer-events: none;
 }
 .ob-aviso {
-  position: relative;
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  /* posición en la pila (0 es el de delante) y distancia cuando está abierta: las escribe el JS */
+  --ob-puesto: 0;
+  --ob-altura: 0px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: calc(20 - var(--ob-puesto));
   display: flex;
   align-items: flex-start;
   gap: var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
-  overflow: hidden;
-  border: 1px solid var(--linea-fuerte);
-  border-radius: var(--r-interno);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
+  border-radius: var(--r-tarjeta);
   box-shadow: var(--sombra-flotante);
   color: var(--texto-1);
   pointer-events: auto;
   opacity: 0;
-  transform: translateY(8px) scale(0.98);
+  transform: translateY(calc(100% + 24px));
+  transform-origin: 50% 100%;
+  height: var(--ob-alto, auto);
   transition:
     opacity var(--t-aviso) var(--curva),
-    transform var(--t-aviso) var(--curva);
+    transform var(--t-morfo) var(--curva-morfo),
+    height var(--t-morfo) var(--curva-morfo);
 }
-.ob-aviso[data-estado="visible"] {
+/* Cerrada: cada aviso anterior asoma 9 px por encima y un poco más pequeño */
+.ob-aviso:is([data-estado="visible"], [data-estado="recogiendo"]) {
+  opacity: 1;
+  transform: translateY(calc(var(--ob-puesto) * -9px)) scale(calc(1 - var(--ob-puesto) * 0.05));
+}
+/* En el flujo (documentación): sin pila ni posición */
+.ob-aviso[data-estatico] {
+  position: relative;
+  height: auto;
+  z-index: auto;
   opacity: 1;
   transform: none;
 }
+.ob-aviso[data-estado="visible"][data-hundido] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* El contenido de los de atrás no se lee a medias: se funde hasta que la pila se abre. Y todos
+   toman el alto del de delante, para que solo asome el canto */
+.ob-aviso[data-detras] > * {
+  opacity: 0;
+}
+.ob-avisos:not([data-abierta]) .ob-aviso[data-detras] {
+  height: var(--ob-alto-frente, auto);
+  overflow: hidden;
+}
+.ob-aviso > * {
+  transition: opacity var(--t-hover) var(--curva-suave);
+}
+.ob-avisos[data-abierta] {
+  pointer-events: auto;
+}
+.ob-avisos[data-abierta] .ob-aviso[data-estado="visible"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(calc(var(--ob-altura) * -1));
+}
+.ob-avisos[data-abierta] .ob-aviso > * {
+  opacity: 1;
+}
 .ob-aviso[data-estado="saliendo"] {
   opacity: 0;
-  transform: translateY(8px) scale(0.98);
-  transition-duration: 180ms;
+  transform: translateY(calc(var(--ob-altura) * -1 + 12px)) scale(0.97);
+  transition-duration: var(--t-salida);
+  pointer-events: none;
 }
 .ob-aviso__icono {
   display: flex;
@@ -64,7 +108,7 @@
   align-items: center;
   justify-content: center;
   width: 16px;
-  height: 20px;
+  height: var(--txt-cuerpo-alto);
 }
 .ob-aviso[data-tono="exito"] .ob-aviso__icono {
   color: var(--verde-texto);
@@ -81,6 +125,13 @@
 .ob-aviso[data-tono="cargando"] .ob-aviso__icono {
   color: var(--texto-2);
 }
+/* El guion se apoya en la línea del texto: centrado se leería como un signo menos */
+.ob-aviso__icono > .ob-cursor {
+  width: 10px;
+  height: 3px;
+  margin: 0;
+  translate: 0 5px;
+}
 .ob-aviso__cuerpo {
   display: flex;
   flex: 1;
@@ -88,13 +139,13 @@
   min-width: 0;
 }
 .ob-aviso__titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-aviso__descripcion {
   margin-top: 2px;
   font-size: var(--txt-etiqueta);
-  line-height: var(--txt-etiqueta-alto);
+  line-height: 18px;
   color: var(--texto-2);
 }
 .ob-aviso__acciones {
@@ -106,15 +157,16 @@
 }
 .ob-aviso__progreso {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--lavado-2);
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--r-tarjeta) - 1px);
+  pointer-events: none;
 }
 .ob-aviso__progreso-barra {
-  height: 100%;
-  background: var(--acento);
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--cursor);
   transform-origin: left;
   transform: scaleX(var(--ob-progreso, 0));
   transition: transform var(--t-estado) var(--curva);
@@ -125,18 +177,33 @@
 .ob-aviso[data-tono="error"] .ob-aviso__progreso-barra {
   background: var(--rojo);
 }
-/* Cuenta atrás: la barra se vacía de forma lineal durante la duración del aviso */
+/* Cuenta atrás: el tiempo corre en silencio (sin barra que distraiga); la animación marca el final */
+.ob-aviso__progreso[data-cuenta] {
+  visibility: hidden;
+}
 .ob-aviso__progreso[data-cuenta] .ob-aviso__progreso-barra {
-  background: var(--linea-hover);
   transform: scaleX(1);
   animation: ob-cuenta var(--ob-duracion, 5000ms) linear forwards;
+  /* no es movimiento sino un reloj: con movimiento reducido dura lo mismo */
+  --ob-reducido: var(--ob-duracion, 5000ms);
 }
-.ob-aviso:hover .ob-aviso__progreso[data-cuenta] .ob-aviso__progreso-barra {
+:is(.ob-avisos:is([data-abierta], [data-pausa]) .ob-aviso, .ob-aviso:hover, .ob-aviso:focus-within)
+  .ob-aviso__progreso[data-cuenta]
+  .ob-aviso__progreso-barra {
   animation-play-state: paused;
 }
 @keyframes ob-cuenta {
   to {
     transform: scaleX(0);
+  }
+}
+@media (max-width: 640px) {
+  .ob-avisos {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom), var(--ob-sube, 0px));
+    left: 12px;
+    width: auto;
+    max-width: none;
   }
 }
 
@@ -146,47 +213,49 @@
 .ob-banner {
   --ob-tono: var(--acento);
   --ob-tono-texto: var(--acento-texto);
-  --ob-tono-fondo: var(--acento-tenue);
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
-  border: 1px solid color-mix(in oklab, var(--ob-tono) 22%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ob-tono) 24%, transparent);
   border-radius: var(--r-interno);
-  background: var(--ob-tono-fondo);
+  /* El tinte va sobre la superficie, no sobre la hoja: en claro el ámbar no se vuelve crema */
+  background:
+    linear-gradient(color-mix(in oklab, var(--ob-tono) 8%, transparent), color-mix(in oklab, var(--ob-tono) 8%, transparent)),
+    var(--sup-1);
   color: var(--texto-1);
 }
 .ob-banner[data-tono="vivo"] {
   --ob-tono: var(--vivo);
   --ob-tono-texto: var(--vivo-texto);
-  --ob-tono-fondo: color-mix(in oklab, var(--vivo) 7%, transparent);
 }
 .ob-banner[data-tono="ambar"] {
   --ob-tono: var(--ambar);
   --ob-tono-texto: var(--ambar-texto);
-  --ob-tono-fondo: color-mix(in oklab, var(--ambar) 7%, transparent);
+}
+/* De día, un ámbar tan claro se ve crema: ahí el color va en el borde y la cara queda blanca */
+[data-theme="claro"] .ob-banner[data-tono="ambar"] {
+  border-color: color-mix(in oklab, var(--ambar) 55%, transparent);
+  background: var(--sup-1);
 }
 .ob-banner[data-tono="rojo"] {
   --ob-tono: var(--rojo);
   --ob-tono-texto: var(--rojo-texto);
-  --ob-tono-fondo: color-mix(in oklab, var(--rojo) 7%, transparent);
 }
 .ob-banner[data-tono="verde"] {
   --ob-tono: var(--verde);
   --ob-tono-texto: var(--verde-texto);
-  --ob-tono-fondo: color-mix(in oklab, var(--verde) 7%, transparent);
 }
 .ob-banner[data-tono="gris"] {
   --ob-tono: var(--gris-estado);
   --ob-tono-texto: var(--gris-texto);
-  --ob-tono-fondo: var(--lavado);
 }
 .ob-banner__icono {
   display: flex;
   flex: none;
   align-items: center;
-  height: 20px;
+  height: var(--txt-cuerpo-alto);
   color: var(--ob-tono-texto);
 }
 .ob-banner__cuerpo {
@@ -197,7 +266,7 @@
   min-width: 0;
 }
 .ob-banner__titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-banner__texto {
@@ -209,4 +278,72 @@
   align-items: center;
   gap: var(--esp-2);
   margin: -2px -4px -2px 0;
+}
+@media (max-width: 640px) {
+  .ob-banner {
+    flex-wrap: wrap;
+  }
+  .ob-banner__acciones {
+    flex: 1 1 100%;
+    margin: 0 0 0 28px;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* La campana: <button class="ob-boton ob-boton--icono" data-ob-bandeja>                         */
+/* Lo que terminó y dejó algo por abrir o por deshacer se recoge aquí en vez de desvanecerse.   */
+/* El guion de abajo parpadea mientras algo trabaja y queda quieto si hay algo sin ver.         */
+/* ------------------------------------------------------------------------------------------ */
+[data-ob-bandeja] {
+  position: relative;
+}
+[data-ob-bandeja] > .ob-cursor {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 10px;
+  height: 3px;
+  margin: 0;
+  opacity: 0;
+  translate: -50% 0;
+}
+[data-ob-bandeja]:is([data-bandeja="nuevo"], [data-bandeja="trabajando"]) > .ob-cursor {
+  opacity: 1;
+}
+.ob-bandeja {
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  max-height: min(460px, calc(100dvh - 96px));
+  padding: var(--esp-3) var(--esp-2) var(--esp-2);
+  /* obsidiana-permitir: se desplaza solo si no cabe */
+  overflow-y: auto;
+}
+.ob-bandeja__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 0 var(--esp-1) var(--esp-1) var(--esp-3);
+}
+.ob-bandeja__vacia {
+  padding: var(--esp-2) var(--esp-3) var(--esp-4);
+  color: var(--texto-3);
+}
+.ob-bandeja .ob-lista__icono[data-tono="exito"] {
+  color: var(--verde);
+}
+.ob-bandeja .ob-lista__icono[data-tono="error"] {
+  color: var(--rojo);
+}
+.ob-bandeja .ob-lista__icono[data-tono="alerta"] {
+  color: var(--ambar);
+}
+.ob-bandeja .ob-lista__elemento[data-nuevo]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  background: var(--cursor);
 }

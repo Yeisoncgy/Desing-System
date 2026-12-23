@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Lo arma herramientas/catalogo.mjs con catalogo/plantilla.html y catalogo/vistas/. No lo edites a mano. -->
+<html lang="es" data-theme="oscuro" data-marca="subproceso">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Obsidiana · Sistema de diseño</title>
+    <meta name="description" content="Obsidiana: sistema de diseño para herramientas de trabajo. HTML, CSS y JavaScript sin dependencias, y un kit de React.">
+    <link rel="icon" href="marcas/subproceso/subproceso-icono.svg" type="image/svg+xml">
+    <!-- El tema antes del primer pintado: la página nunca parpadea -->
+    <script>
+      try {
+        document.documentElement.setAttribute("data-theme", localStorage.getItem("obsidiana:tema") === "claro" ? "claro" : "oscuro");
+      } catch (e) {}
+    </script>
+    <!-- Lo mismo que se copia a un proyecto: una hoja y un guion -->
+    <link rel="stylesheet" href="dist/obsidiana.css">
+    <link rel="stylesheet" href="catalogo/catalogo.css">
+  </head>
+  <body>
+    <p class="ob-falta">Se abrió un solo archivo. Descomprime la carpeta completa y ábrelo desde ahí.</p>
+    <a class="ob-saltar" href="#contenido">Saltar al contenido</a>
+
+    <div class="ob-app" data-ob-app>
+      <aside class="ob-lateral" aria-label="Navegación principal">
+        <div class="ob-lateral__marca">
+          <a class="ob-lateral__logo" href="#inicio" aria-label="Subproceso, ir al inicio">
+            <span class="ob-lateral__simbolo cat-simbolo" data-solo="plegada"><img src="marcas/subproceso/subproceso-icono.svg" alt="" width="30" height="30"></span>
+            <span class="ob-lateral__logo-texto cat-logo">
+              <img class="cat-logo__oscuro" src="marcas/subproceso/subproceso-nombre-para-fondo-oscuro.svg" alt="Subproceso" width="132" height="20">
+              <img class="cat-logo__claro" src="marcas/subproceso/subproceso-nombre-para-fondo-claro.svg" alt="Subproceso" width="132" height="20">
+            </span>
+          </a>
+          <button type="button" class="ob-lateral__plegar" data-ob-plegar data-solo="desplegada" aria-label="Plegar barra lateral" data-ob-pista="Plegar" data-pista-atajo="Ctrl B" data-pista-lado="right">{i:lateral}</button>
+        </div>
+
+        <nav class="ob-lateral__nav" aria-label="Secciones del catálogo" data-cat-solo="catalogo">
+          <!--NAV-->
+        </nav>
+        <!-- Las cuatro pantallas de ejemplo van en su propio armazón, como en una herramienta de verdad -->
+        <nav class="ob-lateral__nav" aria-label="Secciones de la herramienta" data-cat-solo="herramienta">
+          <div class="ob-lateral__grupo">
+            <a class="ob-lateral__enlace cat-volver" href="#inicio" data-cat-volver data-ob-pista="Volver al catálogo" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono">{i:flecha-izquierda}</span><span class="ob-lateral__texto">Catálogo</span></a>
+          </div>
+          <div class="ob-lateral__grupo">
+            <a class="ob-lateral__enlace" href="#pantalla-panel" data-ob-pista="Panel" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono">{i:panel}</span><span class="ob-lateral__texto">Panel</span></a>
+            <a class="ob-lateral__enlace" href="#pantalla-pedidos" data-ob-pista="Pedidos" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono">{i:inventario}</span><span class="ob-lateral__texto">Pedidos</span><span class="ob-lateral__contador" data-cat-cuenta="pedidos"></span></a>
+            <a class="ob-lateral__enlace" href="#pantalla-despachos" data-ob-pista="Despachos" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono">{i:camion}</span><span class="ob-lateral__texto">Despachos</span><span class="ob-lateral__contador" data-cat-cuenta="despachos"></span></a>
+            <a class="ob-lateral__enlace" href="#pantalla-asistente" data-ob-pista="Asistente" data-pista-solo="plegada" data-pista-lado="right"><span class="ob-lateral__icono">{i:comentario}</span><span class="ob-lateral__texto">Asistente</span><span class="ob-lateral__contador" data-cat-cuenta="asistente"></span></a>
+          </div>
+        </nav>
+
+        <div class="ob-lateral__pie">
+          <button type="button" class="ob-lateral__plegar" data-ob-plegar data-solo="plegada" aria-label="Desplegar barra lateral" data-ob-pista="Desplegar" data-pista-atajo="Ctrl B" data-pista-lado="right">{i:lateral}</button>
+          <div class="cat-persona" data-cat-solo="herramienta"><span class="ob-avatar">AN</span><span class="ob-lateral__accion-texto">Ana Navarro<small>Operaciones</small></span></div>
+          <button type="button" class="ob-lateral__accion" data-cat-solo="catalogo" data-cat-reducir data-ob-pista="Reducir movimiento" data-pista-solo="plegada" data-pista-lado="right">{i:rayo}<span class="ob-lateral__accion-texto">Reducir movimiento</span></button>
+          <p class="cat-version ob-lateral__nota-cuerpo" data-cat-solo="catalogo">Obsidiana 2.0 · 23 dic 2026</p>
+        </div>
+      </aside>
+
+      <div class="ob-app__principal">
+        <header class="ob-superior">
+          <nav class="ob-miga" aria-label="Ubicación">
+            <ol>
+              <li><a class="ob-miga__enlace" href="#inicio" data-cat-solo="catalogo">Obsidiana</a><a class="ob-miga__enlace" href="#pantalla-panel" data-cat-solo="herramienta">Subproceso</a></li>
+              <li class="ob-miga__sep" aria-hidden="true">{i:chevron-derecha:14}</li>
+              <li><span class="ob-miga__actual" aria-current="page" data-ob-miga-actual>Inicio</span></li>
+            </ol>
+          </nav>
+
+          <button type="button" class="ob-buscador" data-ob-paleta-abrir aria-label="Buscar o ir a… (Ctrl K)" aria-keyshortcuts="Control+K">
+            {i:buscar}
+            <span class="ob-buscador__texto" data-cat-solo="catalogo">Buscar piezas, tokens o iconos</span><span class="ob-buscador__texto" data-cat-solo="herramienta">Buscar pedido, cliente o pantalla</span>
+            <span class="ob-buscador__atajo"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span>
+          </button>
+
+          <div class="ob-superior__acciones">
+            <button type="button" class="ob-boton ob-boton--icono" data-ob-bandeja data-ob-pista="Pendientes" data-pista-lado="bottom" aria-label="Pendientes">{i:campana}</button>
+            <button type="button" class="ob-boton ob-boton--fantasma cat-marca-activa" data-cat-solo="catalogo" data-ob-popover="cat-marcas" aria-label="Cambiar la marca del catálogo">
+              <span class="cat-muestra-color" aria-hidden="true"></span><span data-cat-marca-nombre>Subproceso</span>{i:chevron-abajo:14}
+            </button>
+            <div class="ob-popover ob-popover--sin-relleno cat-marcas" id="cat-marcas" data-alinear="end" aria-label="Marca del catálogo" hidden>
+              <div class="cat-marcas__lista" data-cat-marcas></div>
+              <a class="cat-marcas__taller" href="#taller">Hacer la mía{i:flecha-derecha:14}</a>
+            </div>
+            <span class="ob-superior__divisor" aria-hidden="true"></span>
+            <div class="ob-tema" role="group" aria-label="Tema" data-ob-tema>
+              <button type="button" class="ob-tema__opcion" data-tema="claro" aria-label="Tema claro" data-ob-pista="Tema claro" data-pista-lado="bottom">{i:sol:14}</button>
+              <button type="button" class="ob-tema__opcion" data-tema="oscuro" aria-label="Tema oscuro" data-ob-pista="Tema oscuro" data-pista-lado="bottom">{i:luna:14}</button>
+            </div>
+          </div>
+        </header>
+
+        <main class="ob-app__contenido" id="contenido" tabindex="-1">
+          <div data-ob-vistas="Obsidiana">
+            <!--VISTAS-->
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="dist/obsidiana.js"></script>
+    <script src="js/piezas/color.js"></script>
+    <script>window.CATALOGO_INDICE = /*INDICE*/; window.CATALOGO_TOKENS = /*TOKENS*/;</script>
+    <script src="catalogo/datos.js"></script>
+    <script src="catalogo/catalogo.js"></script>
+  </body>
+</html>

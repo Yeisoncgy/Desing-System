@@ -8,123 +8,101 @@
  *       <span class="ob-tarjeta__meta">12 esta semana</span>
  *       <div class="ob-tarjeta__acciones">…</div>
  *     </header>
- *     <div class="ob-tarjeta__cuerpo">…</div>
+ *     <div class="ob-tarjeta__cuerpo">…</div>      (o .ob-tarjeta__partes: varias, divididas con una línea)
  *     <footer class="ob-tarjeta__pie">…</footer>
  *   </section>
  *
- * Filo de luz: data-filo="encendido" (seleccionada, activa) o al recibir foco visible.
- * Interactiva: --interactiva. Al pasar el cursor el borde gana presencia y un filo de luz sigue al
- *   cursor por el canto de 1 px (el JS escribe --ob-luz-x / --ob-luz-y solo en esa tarjeta; con
- *   puntero fino y sin movimiento reducido). Si es un enlace o un botón, cede un poco al pulsar.
- * Elemento interno elevado: .ob-tarjeta-interna (sup-2, radio 12).
+ * El material (cara, canto y luz del cursor) lo pone luz.css. Úsala para lo que se mueve, se elige
+ * o es un objeto por sí mismo; para separar secciones basta el espacio.
+ *
+ * Filo encendido: data-filo="encendido" (activa) o al recibir foco visible.
+ * Interactiva: --interactiva, en un <a>, un <button> o un <label>. Se levanta un poco al pasar el
+ * cursor y cede al pulsar.
+ * Que se elige: <label class="ob-tarjeta ob-tarjeta--interactiva"> con un radio o una casilla
+ * .ob-solo-lector como primer hijo. La elegida enciende su filo sola, sin JavaScript.
+ * Elemento interno elevado: .ob-tarjeta-interna (sup-2, --r-interno).
  */
-
-/* Posición de la luz del cursor: registradas para que no se hereden (mover el cursor no recalcula
-   el estilo de lo que hay dentro de la tarjeta). */
-@property --ob-luz-x {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --ob-luz-y {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 .ob-tarjeta {
+  --ob-superficie: var(--sup-1);
   position: relative;
   min-width: 0;
-  background-color: var(--sup-1);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea);
   border-radius: var(--r-tarjeta);
   box-shadow: var(--sombra-tarjeta);
 }
-/* Filo de luz (receta de base.css, integrada para no exigir dos clases) */
+/* Elemento elevado dentro de una tarjeta: un escalón más de superficie */
+.ob-tarjeta-interna {
+  --cara: var(--sup-2);
+  position: relative;
+  min-width: 0;
+  border-radius: var(--r-interno);
+}
+/* Filo encendido (receta de luz.css, integrada para no exigir dos clases) */
 .ob-tarjeta::before,
 .ob-tarjeta-interna::before {
   content: "";
   position: absolute;
   inset: -1px;
   z-index: 1;
-  padding: 1px;
+  border: 2px solid transparent; /* un borde cae en píxeles enteros en cualquier escala; un relleno de 1,5 no */
   border-radius: inherit;
   pointer-events: none;
-  background: var(--filo-luz);
+  background: var(--filo-luz) border-box;
   -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0) padding-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask:
-    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0) padding-box exclude,
     linear-gradient(#000 0 0);
   opacity: 0;
   transition: opacity var(--t-estado) var(--curva);
 }
 :is(.ob-tarjeta, .ob-tarjeta-interna)[data-filo="encendido"]::before,
+label:is(.ob-tarjeta, .ob-tarjeta-interna):has(> .ob-solo-lector:checked)::before,
 :is(.ob-tarjeta, .ob-tarjeta-interna):focus-visible::before {
   opacity: 1;
 }
 :is(.ob-tarjeta, .ob-tarjeta-interna):focus-visible {
   outline: none;
 }
+/* Aquí el filo ya dice cuál está elegida: el foco va por fuera. Solo en un <label> que se elige:
+   un campo suelto dentro de una tarjeta cualquiera no la enciende ni la apaga */
+label:is(.ob-tarjeta, .ob-tarjeta-interna):has(> .ob-solo-lector:focus-visible) {
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: 3px;
+}
+label:is(.ob-tarjeta, .ob-tarjeta-interna):has(> .ob-solo-lector:disabled) {
+  opacity: 0.5;
+  pointer-events: none;
+}
 
-/* --- Interactiva --- */
+/* --- Interactiva: sube al acercarse la mano y se asienta al pulsar --- */
 .ob-tarjeta--interactiva {
   transition:
-    border-color var(--t-hover) var(--curva-suave),
-    scale var(--t-pulsar) var(--curva);
-}
-/* Luz que sigue al cursor: un degradado radial recortado al canto de 1 px */
-.ob-tarjeta--interactiva::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    circle var(--luz-cursor-radio) at var(--ob-luz-x) var(--ob-luz-y),
-    var(--luz-cursor),
-    transparent
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  opacity: 0;
-  transition: opacity var(--t-estado) var(--curva-suave);
+    --cara var(--t-hover) var(--curva-suave),
+    translate var(--t-estado) var(--curva),
+    box-shadow var(--t-estado) var(--curva);
 }
 @media (hover: hover) {
   .ob-tarjeta--interactiva:hover {
-    border-color: var(--linea-fuerte);
+    --cara: color-mix(in oklab, var(--sup-1) 50%, var(--sup-2));
+    translate: 0 -2px;
+    box-shadow: var(--sombra-flotante);
   }
 }
-@media (hover: hover) and (pointer: fine) {
-  .ob-tarjeta--interactiva[data-luz]::after {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ob-tarjeta--interactiva::after {
-    display: none;
-  }
-}
-[data-movimiento="reducido"] .ob-tarjeta--interactiva::after {
-  display: none;
-}
-:is(a, button).ob-tarjeta--interactiva {
+:is(a, button, label).ob-tarjeta--interactiva {
   display: block;
   width: 100%;
   text-align: left;
 }
-:is(a, button).ob-tarjeta--interactiva:active {
-  scale: var(--escala-pulsar-tarjeta);
+label.ob-tarjeta--interactiva {
+  cursor: pointer;
+  user-select: none;
+}
+:is(a, button, label).ob-tarjeta--interactiva:active {
+  translate: 0 0;
+  box-shadow: var(--sombra-tarjeta);
+  transition-duration: var(--t-hover), var(--t-pulsar), var(--t-pulsar);
 }
 
 /* --- Partes --- */
@@ -140,6 +118,10 @@
 .ob-tarjeta__encabezado--sin-linea {
   border-bottom: 0;
 }
+/* Al lado de una leyenda cede ella, que puede pasar a otro renglón: el título se lee entero */
+.ob-tarjeta__encabezado:has(> .ob-leyenda) > .ob-tarjeta__titulo {
+  flex: none;
+}
 .ob-tarjeta__icono {
   display: flex;
   flex: none;
@@ -153,6 +135,7 @@
   font-size: var(--txt-titulo-tarjeta);
   line-height: var(--txt-titulo-tarjeta-alto);
   font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-tarjeta-espacio);
   color: var(--texto-1);
 }
@@ -160,6 +143,18 @@
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
+}
+/* Si el dato va solo a la derecha y no cabe, baja a su propio renglón: ninguno de los dos se corta */
+.ob-tarjeta__encabezado:has(> .ob-tarjeta__meta:last-child) {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block: var(--esp-2);
+}
+.ob-tarjeta__encabezado:has(> .ob-tarjeta__meta:last-child) > .ob-tarjeta__titulo {
+  margin-right: auto;
+}
+.ob-tarjeta__encabezado > .ob-tarjeta__meta:last-child {
+  margin-left: 0;
 }
 /* El dato de la derecha cede antes que el título, y nunca empuja las acciones fuera */
 .ob-tarjeta__meta {
@@ -184,8 +179,56 @@
 .ob-tarjeta__meta + .ob-tarjeta__acciones {
   margin-left: var(--esp-3);
 }
+/* Un botón de solo icono, o uno fantasma, llega al margen con su dibujo, no con su caja invisible */
+.ob-tarjeta__encabezado .ob-boton--icono:not(.ob-boton--borde):last-child {
+  margin-right: -8px;
+}
+.ob-tarjeta__pie > .ob-boton:last-child {
+  margin-left: auto; /* la acción de una tarjeta va a la derecha */
+}
+/* Un botón con cara llega hasta donde llega lo demás; uno sin cara, hasta donde llega su palabra */
+.ob-tarjeta__pie > .ob-boton:last-child:not(.ob-boton--fantasma) {
+  margin-right: calc(var(--esp-4-5) - var(--esp-3));
+}
+.ob-tarjeta__pie > .ob-boton--fantasma:last-child {
+  margin-right: -5px;
+}
+.ob-tarjeta__pie > .ob-acciones:last-child {
+  margin: 0 calc(var(--esp-4-5) - var(--esp-3)) 0 auto;
+}
 .ob-tarjeta__cuerpo {
   padding: var(--esp-4-5);
+}
+/* La que se abre o se elige se lee de arriba abajo: icono, nombre y una línea más */
+.ob-tarjeta--interactiva > .ob-tarjeta__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ob-tarjeta--interactiva .ob-tarjeta__icono {
+  margin-bottom: var(--esp-3);
+  transition: color var(--t-hover) var(--curva-suave);
+}
+.ob-tarjeta--interactiva:hover .ob-tarjeta__icono {
+  color: var(--texto-1);
+}
+/* Las filas con línea ya traen su propio aire */
+.ob-tarjeta__cuerpo:has(> :is(.ob-lista--lineas, .ob-descripcion--filas):only-child) {
+  padding-block: var(--esp-1-5);
+}
+/* Partes: se dividen con una línea, al lado o una bajo otra según quepan. Las líneas de afuera
+   quedan recortadas, así que da igual en cuántas filas caigan. */
+.ob-tarjeta__partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--parte-min, 220px)), 1fr));
+  overflow: clip;
+}
+.ob-tarjeta__partes > * {
+  min-width: 0;
+  padding: var(--esp-4-5);
+  box-shadow:
+    -1px 0 0 var(--linea),
+    0 -1px 0 var(--linea);
 }
 .ob-tarjeta__pie {
   display: flex;
@@ -197,14 +240,4 @@
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
-}
-
-/* Elemento elevado dentro de una tarjeta: un escalón más de superficie, con su canto de luz */
-.ob-tarjeta-interna {
-  position: relative;
-  min-width: 0;
-  background-color: var(--sup-2);
-  border: 1px solid var(--linea);
-  border-radius: var(--r-interno);
-  box-shadow: inset 0 1px 0 var(--realce);
 }

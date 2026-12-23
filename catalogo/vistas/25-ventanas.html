@@ -1,0 +1,173 @@
+<!--{ "id": "ventanas", "titulo": "Ventanas", "grupo": "Piezas", "icono": "pantalla-completa", "claves": "modal dialogo alerta cajon panel lateral confirmar detalle crear guardar fila", "contexto": "Crecen desde lo que las abrió y al cerrar vuelven ahí. Un solo velo, un solo desenfoque" }-->
+<muestra titulo="Ventana de detalle" texto="Un objeto completo sin perder la lista de atrás. Sale de su fila y al cerrar vuelve a ella: tócala." escena="capa ventana" ancha>
+  <estampa forma="fondo"><div data-cat-fondo="13"></div></estampa>
+  <button type="button" class="ob-boton ob-boton--secundario cat-capa__fila" data-ob-abrir="ventana-ejemplo">Abrir el pedido PE-26014</button>
+  <div class="ob-ventana" id="ventana-ejemplo" hidden>
+    <div class="ob-ventana__encabezado">
+      <div class="ob-ventana__titulos">
+        <div class="ob-ventana__antetitulo"><span class="ob-codigo">PE-26014</span><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></div>
+        <h2 class="ob-ventana__titulo">Altamira, paneles acústicos</h2>
+      </div>
+      <div class="ob-ventana__acciones">
+        <button type="button" class="ob-boton ob-boton--icono" aria-label="Más opciones">{i:mas-opciones}</button>
+        <button type="button" class="ob-boton ob-boton--icono" aria-label="Cerrar" data-ob-cerrar>{i:cerrar}</button>
+      </div>
+    </div>
+    <div class="ob-ventana__cuerpo">
+      <div class="ob-ventana__carril">
+        <div class="ob-ventana__pestanas" role="tablist" aria-label="Secciones" data-ob-pestanas>
+          <button type="button" class="ob-ventana__pestana" role="tab" aria-selected="true" aria-controls="ve-general">{i:documento}General</button>
+          <button type="button" class="ob-ventana__pestana" role="tab" aria-selected="false" aria-controls="ve-entrega">{i:camion}Entrega</button>
+          <button type="button" class="ob-ventana__pestana" role="tab" aria-selected="false" aria-controls="ve-adjuntos">{i:adjunto}Adjuntos<span class="ob-ventana__cuenta">3/7</span></button>
+        </div>
+        <dl class="ob-ventana__resumen"><div><dt>Cantidad</dt><dd>412 unidades</dd></div><div><dt>Valor</dt><dd>USD 12.480</dd></div><div><dt>Entrega</dt><dd>23 dic 2026</dd></div></dl>
+      </div>
+      <div class="ob-ventana__contenido">
+        <div class="ob-ventana__panel" id="ve-general">
+          <div class="ob-formulario" style="--columnas: 2">
+            <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="ve-cliente">Cliente</label><input class="ob-entrada" id="ve-cliente" value="Altamira"></div>
+            <div class="ob-campo"><label class="ob-etiqueta" for="ve-producto">Producto</label><input class="ob-entrada" id="ve-producto" value="Paneles acústicos"></div>
+            <div class="ob-campo"><label class="ob-etiqueta" for="ve-cantidad">Cantidad</label><div class="ob-entrada-caja"><input class="ob-entrada ob-entrada--cifras" id="ve-cantidad" value="412"><span class="ob-entrada-caja__sufijo">u</span></div></div>
+            <div class="ob-campo"><label class="ob-etiqueta" for="ve-orden">Orden de compra</label><input class="ob-entrada ob-entrada--codigo" id="ve-orden" value="OC-7731"></div>
+            <div class="ob-campo"><label class="ob-etiqueta" for="ve-responsable">Responsable</label><input class="ob-entrada" id="ve-responsable" value="Ana Navarro"></div>
+            <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="ve-nota">Nota para bodega</label><textarea class="ob-area" id="ve-nota" rows="3">Entregar por la portería de la calle 80, en la mañana.</textarea></div>
+          </div>
+        </div>
+        <div class="ob-ventana__panel" id="ve-entrega" hidden>
+          <ol class="ob-linea-tiempo">
+            <li class="ob-hito" data-tono="verde"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Pedido confirmado</p><p class="ob-hito__meta">2 nov 2026 · 9:14</p></div></li>
+            <li class="ob-hito" data-tono="vivo" data-vivo><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">En fabricación</p><p class="ob-hito__meta">Desde el 6 nov</p></div></li>
+            <li class="ob-hito" data-previsto><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Entrega prevista</p><p class="ob-hito__meta">23 dic 2026</p></div></li>
+          </ol>
+        </div>
+        <div class="ob-ventana__panel" id="ve-adjuntos" hidden><p class="ob-texto-2">Han llegado 3 de los 7 documentos.</p></div>
+      </div>
+    </div>
+    <div class="ob-ventana__pie">
+      <span class="ob-ventana__nota"><kbd class="ob-tecla ob-tecla--sm">Esc</kbd>cierra</span>
+      <div class="ob-ventana__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="button" class="ob-boton ob-boton--primario" data-ob-cerrar>Guardar cambios</button></div>
+    </div>
+  </div>
+  <estampa de="ventana-ejemplo" toca="[data-ob-abrir]" forma="capa"/>
+</muestra>
+<muestra titulo="Diálogo" texto="Una sola tarea corta, de 480 px. Al publicar, la nota cae en la lista." escena="capa dialogo" media>
+  <estampa forma="fondo">
+    <div class="cat-capa__hoja">
+      <p class="ob-t-titulo-tarjeta">Notas</p>
+      <ul class="ob-lista ob-lista--lineas" data-cat-notas>
+        <li><div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--sm" data-tono="3">CR</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Llegaron 120 de 412 unidades</p><p class="ob-lista__subtitulo">Carla Ríos · ayer, 16:05</p></div></div></li>
+        <li><div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--sm" data-tono="2">BS</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">El cliente pidió empaque sin marca</p><p class="ob-lista__subtitulo">Bruno Salas · 18 dic</p></div></div></li>
+        <li><div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--sm" data-tono="4">DM</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">El camión sale a las 6 de la mañana</p><p class="ob-lista__subtitulo">Diego Mora · 17 dic</p></div></div></li>
+        <li><div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--sm">AN</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Aprobado el presupuesto</p><p class="ob-lista__subtitulo">Ana Navarro · 2 nov</p></div></div></li>
+        <li><div class="ob-lista__elemento"><span class="ob-avatar ob-avatar--sm">AN</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Llegó la orden de compra OC-7731</p><p class="ob-lista__subtitulo">Ana Navarro · 2 nov</p></div></div></li>
+      </ul>
+    </div>
+  </estampa>
+  <button type="button" class="ob-boton ob-boton--secundario cat-capa__boton" data-ob-abrir="dialogo-nota">{i:comentario}Nueva nota</button>
+  <div class="ob-dialogo" id="dialogo-nota" hidden>
+    <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nueva nota</h2><p class="ob-dialogo__descripcion">La verán todas las personas del pedido.</p></div>
+    <div class="ob-dialogo__cuerpo"><div class="ob-campo"><label class="ob-etiqueta" for="dn-texto">Nota</label><textarea class="ob-area" id="dn-texto" rows="3"></textarea></div></div>
+    <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="button" class="ob-boton ob-boton--primario" data-ob-cerrar data-cat-publicar>Publicar nota</button></div></div>
+    <button type="button" class="ob-boton ob-boton--icono ob-boton--sm ob-dialogo__cerrar" aria-label="Cerrar" data-ob-cerrar>{i:cerrar}</button>
+  </div>
+  <estampa de="dialogo-nota" toca="[data-ob-abrir]" forma="capa"/>
+</muestra>
+<muestra titulo="Antes de algo sin vuelta atrás" texto="Dice qué va a pasar y a quién afecta. No se cierra tocando afuera." escena="capa dialogo" media>
+  <estampa forma="fondo">
+    <div class="cat-capa__hoja">
+      <p class="ob-t-titulo-tarjeta">Pedido PE-26014</p>
+      <dl class="ob-descripcion ob-descripcion--filas">
+        <div class="ob-descripcion__par"><dt>Estado</dt><dd><span class="ob-estado" data-estado="en-curso" data-cat-estado-pedido><span class="ob-glifo"></span>En curso</span></dd></div>
+        <div class="ob-descripcion__par"><dt>Cliente</dt><dd>Altamira</dd></div>
+        <div class="ob-descripcion__par"><dt>Producto</dt><dd>Paneles acústicos</dd></div>
+        <div class="ob-descripcion__par"><dt>Cantidad</dt><dd data-cifras>412 unidades</dd></div>
+        <div class="ob-descripcion__par"><dt>Valor</dt><dd data-cifras>USD 12.480</dd></div>
+        <div class="ob-descripcion__par"><dt>Entrega</dt><dd data-cifras>23 dic 2026</dd></div>
+        <div class="ob-descripcion__par"><dt>Responsable</dt><dd>Ana Navarro</dd></div>
+      </dl>
+    </div>
+  </estampa>
+  <button type="button" class="ob-boton ob-boton--destructivo-suave cat-capa__boton" id="vc-eliminar" data-cat-anular>Eliminar pedido</button>
+  <estampa toca="[data-cat-anular]" forma="capa">
+    <div class="ob-dialogo ob-dialogo--alerta ob-dialogo--peligro" data-estatico>
+      <div class="ob-dialogo__encabezado"><span class="ob-dialogo__icono">{i:alerta:18}</span><div class="ob-dialogo__textos"><p class="ob-dialogo__titulo">¿Eliminar el pedido PE-26014?</p><p class="ob-dialogo__descripcion">Se borra con sus 3 documentos y Altamira deja de verlo. No&nbsp;se&nbsp;puede recuperar.</p></div></div>
+      <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario">Dejarlo como está</button><button type="button" class="ob-boton ob-boton--destructivo">Eliminar pedido</button></div></div>
+    </div>
+  </estampa>
+  <guion>
+const boton = document.getElementById("vc-eliminar");
+boton.addEventListener("click", async () => {
+  const si = await Obsidiana.confirmar({
+    titulo: "¿Eliminar el pedido PE-26014?",
+    descripcion: "Se borra con sus 3 documentos y Altamira deja de verlo. No se puede recuperar.",
+    textoConfirmar: "Eliminar pedido",
+    textoCancelar: "Dejarlo como está",
+    peligro: true,
+    desde: boton
+  });
+  if (si) Obsidiana.aviso({ titulo: "Pedido PE-26014 eliminado" });
+});
+  </guion>
+</muestra>
+<muestra titulo="Lo que se crea" texto="Al guardar, la ventana no se cierra: se vuelve la fila nueva y las demás le abren campo. Pruébalo con «Nuevo pedido»." escena="capa creada" ancha>
+  <estampa forma="fondo">
+    <div class="cat-capa__barra"><p class="ob-t-titulo-ventana">Pedidos</p><p class="ob-texto-3">diciembre de 2026</p></div>
+    <div data-cat-fondo="7"></div>
+  </estampa>
+  <button type="button" class="ob-boton ob-boton--primario cat-capa__boton" data-ob-abrir="dialogo-crear">{i:nuevo}Nuevo pedido</button>
+  <div class="ob-dialogo" id="dialogo-crear" hidden>
+    <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nuevo pedido</h2><p class="ob-dialogo__descripcion">Lo demás se llena después, en la misma fila.</p></div>
+    <div class="ob-dialogo__cuerpo"><div class="ob-formulario" style="--columnas: 2">
+      <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="dc-cliente">Cliente</label><div class="ob-selector-caja"><select class="ob-selector" id="dc-cliente" data-ob-selector><option>Altamira</option><option>Brisa Textil</option><option>Corvel Industrial</option><option selected>Nordika</option><option>Tessera Diseño</option></select></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="dc-cantidad">Cantidad</label><div class="ob-numero" data-ob-numero><input class="ob-entrada" id="dc-cantidad" type="number" value="120" min="1" step="10" required data-error="Pon al menos una"></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="dc-entrega">Entrega</label><div class="ob-fecha" data-ob-fecha data-valor="2027-01-15"><input class="ob-entrada" id="dc-entrega" placeholder="dd/mm/aaaa" required data-error="Ponle una fecha de entrega"></div></div>
+    </div></div>
+    <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="button" class="ob-boton ob-boton--primario" id="crear">Crear pedido</button></div></div>
+  </div>
+  <estampa de="dialogo-crear" toca="[data-ob-abrir]" forma="capa"/>
+  <guion>
+/** La tuya: pone el pedido en su sitio de la lista y devuelve la fila. */
+const agregarFila = (cliente) => {
+  const fila = Object.assign(document.createElement("div"), { className: "ob-lista__elemento", textContent: cliente });
+  document.querySelector('[data-ob-abrir="dialogo-crear"]').after(fila);
+  return fila;
+};
+document.getElementById("crear").addEventListener("click", () => {
+  const fila = agregarFila(document.getElementById("dc-cliente").value);
+  Obsidiana.modal.cerrar("dialogo-crear", { hacia: fila }); // la ventana se convierte en ella
+});
+  </guion>
+</muestra>
+<muestra titulo="Panel lateral" texto="Para consultar algo de al lado sin soltar lo que se está haciendo. Entra por el borde y sale por el mismo sitio." escena="capa cajon" ancha>
+  <estampa forma="fondo">
+    <div class="cat-capa__barra"></div>
+    <div data-cat-fondo="10"></div>
+  </estampa>
+  <button type="button" class="ob-boton ob-boton--secundario cat-capa__boton cat-capa__boton--izquierda" data-ob-abrir="cajon-actividad">{i:historial}Actividad</button>
+  <div class="ob-cajon" id="cajon-actividad" hidden>
+    <div class="ob-cajon__encabezado"><div class="ob-cajon__titulos"><h2 class="ob-cajon__titulo">Actividad</h2><p class="ob-cajon__descripcion">Últimos cambios del pedido PE-26014</p></div><button type="button" class="ob-boton ob-boton--icono" aria-label="Cerrar" data-ob-cerrar>{i:cerrar}</button></div>
+    <div class="ob-cajon__cuerpo">
+      <ol class="ob-linea-tiempo">
+        <li class="ob-hito" data-tono="acento"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Ana Navarro aprobó el presupuesto</p><p class="ob-hito__meta">Hoy · 10:42</p></div></li>
+        <li class="ob-hito" data-tono="verde"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Llegó la entrega parcial</p><p class="ob-hito__meta">Ayer · 16:05</p><p class="ob-hito__texto">120 de 412 unidades.</p></div></li>
+        <li class="ob-hito ob-hito--plegado"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__meta">4 cambios automáticos</p></div></li>
+        <li class="ob-hito"><span class="ob-hito__punto"></span><div class="ob-hito__cuerpo"><p class="ob-hito__titulo">Pedido creado</p><p class="ob-hito__meta">2 nov 2026</p></div></li>
+      </ol>
+    </div>
+    <div class="ob-cajon__pie"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cerrar</button></div>
+  </div>
+  <estampa de="cajon-actividad" toca="[data-ob-abrir]" forma="capa"/>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | El botón que confirma repite la acción: «Eliminar pedido»
+Sí | Guardar lo escrito si se cierra sin querer
+No | Una ventana encima de otra
+No | Preguntar «¿Está seguro?» por algo que se puede deshacer: hazlo y ofrece «Deshacer»
+</uso>
+<teclas>
+Escape | cierra y vuelve a donde estabas
+Tab | recorre lo de adentro, sin salirse
+Enter | en una alerta, «Dejarlo como está»: nunca el botón rojo
+</teclas>
+</div>

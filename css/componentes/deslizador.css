@@ -6,75 +6,96 @@
  *     <output class="ob-deslizador-caja__salida" id="salida">40</output>
  *   </div>
  *
- * El JS pinta el tramo recorrido (--ob-valor) y actualiza la salida enlazada. Sin JS funciona igual,
- * con el carril sin colorear en Chrome y Safari (Firefox lo colorea siempre).
+ * Un surco hundido con el tramo recorrido lleno de acento y un pulgar que sobresale. El JS pinta el
+ * tramo (--ob-valor) y actualiza la salida enlazada. Sin JS funciona igual, con el surco sin
+ * colorear en Chrome y Safari (Firefox lo colorea siempre).
  */
 .ob-deslizador {
   --ob-valor: 0%;
+  --ob-surco: linear-gradient(
+    90deg,
+    var(--acento-relleno) 0 var(--ob-valor),
+    var(--interruptor-carril) var(--ob-valor) 100%
+  );
   width: 100%;
-  height: 20px;
+  height: 24px;
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
   cursor: pointer;
 }
+/* Con los temas de contraste de Windows se borran los degradados: sin esto no quedan ni surco ni pulgar */
+@media (forced-colors: active) {
+  .ob-deslizador {
+    forced-color-adjust: none;
+  }
+}
 .ob-deslizador::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 6px;
   border-radius: var(--r-pildora);
-  background: linear-gradient(
-    90deg,
-    var(--acento-relleno) 0 var(--ob-valor),
-    var(--lavado-3) var(--ob-valor) 100%
-  );
+  background: var(--ob-surco);
+  box-shadow:
+    var(--sombra-hundido-fuerte),
+    0 1px 0 var(--linea);
 }
 .ob-deslizador::-moz-range-track {
-  height: 4px;
+  height: 6px;
   border-radius: var(--r-pildora);
-  background: var(--lavado-3);
+  background: var(--interruptor-carril);
+  box-shadow: var(--sombra-hundido-fuerte);
 }
 .ob-deslizador::-moz-range-progress {
-  height: 4px;
+  height: 6px;
   border-radius: var(--r-pildora);
   background: var(--acento-relleno);
 }
 .ob-deslizador::-webkit-slider-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin-top: -6px;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--linea-fuerte);
+  border: 0;
   border-radius: 50%;
   background: var(--interruptor-pulgar);
-  box-shadow: var(--sombra-control);
-  transition: transform var(--t-hover) var(--curva);
+  box-shadow: var(--sombra-pulgar-reposo);
+  transition:
+    box-shadow var(--t-menu) var(--curva),
+    scale var(--t-menu) var(--curva);
 }
 .ob-deslizador::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--linea-fuerte);
+  width: 18px;
+  height: 18px;
+  border: 0;
   border-radius: 50%;
   background: var(--interruptor-pulgar);
-  box-shadow: var(--sombra-control);
+  box-shadow: var(--sombra-pulgar-reposo);
+  transition: box-shadow var(--t-menu) var(--curva);
 }
-.ob-deslizador:active::-webkit-slider-thumb {
-  transform: scale(1.1);
+.ob-deslizador:is(:hover, :active, :focus-visible):not(:disabled)::-webkit-slider-thumb {
+  box-shadow: var(--sombra-pulgar-activo);
+}
+.ob-deslizador:is(:hover, :active, :focus-visible):not(:disabled)::-moz-range-thumb {
+  box-shadow: var(--sombra-pulgar-activo);
+}
+.ob-deslizador:active:not(:disabled)::-webkit-slider-thumb {
+  scale: 0.92;
 }
 .ob-deslizador:focus-visible {
   outline: none;
 }
 .ob-deslizador:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: 1px;
 }
 .ob-deslizador:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  outline: var(--foco-grosor) solid var(--acento-fuerte);
+  outline-offset: 1px;
 }
 .ob-deslizador:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.42;
 }
 .ob-deslizador-caja {
   display: flex;
@@ -84,7 +105,7 @@
 .ob-deslizador-caja__salida {
   min-width: 40px;
   text-align: right;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
   font-feature-settings: var(--rasgos-cifras);
 }

@@ -1,0 +1,101 @@
+<!--{ "id": "campos", "titulo": "Campos", "grupo": "Piezas", "icono": "editar", "claves": "entrada texto formulario numero codigo etiquetas archivo busqueda error", "contexto": "Un hueco en la superficie: ahí se escribe. Al enfocarlo, el borde entero toma el acento" }-->
+<muestra titulo="Formulario" texto="Etiqueta arriba, ayuda abajo. El error dice qué pasó y cómo arreglarlo. Sale al dejar el campo y se va en cuanto se corrige." escena="libre">
+  <form class="ob-tarjeta" novalidate>
+    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Entrega del PE-26014</h2><span class="ob-tarjeta__meta">Altamira, 23 dic 2026</span></header>
+    <div class="ob-tarjeta__cuerpo ob-formulario" style="--columnas: 2">
+      <div class="ob-campo"><label class="ob-etiqueta" for="fc-responsable">Responsable</label><input class="ob-entrada" id="fc-responsable" value="Ana Navarro" autocomplete="off"></div>
+      <div class="ob-campo"><div class="ob-campo__cabeza"><label class="ob-etiqueta" for="fc-ref">Referencia del cliente</label><span class="ob-campo__marca">Opcional</span></div><input class="ob-entrada ob-entrada--codigo" id="fc-ref" placeholder="OC-0000" autocomplete="off"></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="fc-valor">Valor</label><div class="ob-entrada-caja"><span class="ob-entrada-caja__prefijo">USD</span><input class="ob-entrada ob-entrada--cifras" id="fc-valor" inputmode="decimal" value="12.480" autocomplete="off"></div><p class="ob-campo__ayuda">Sin impuestos</p></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="fc-correo">Correo de contacto</label><input class="ob-entrada" id="fc-correo" type="email" required pattern=".+@.+\..{2,}" value="compras@altamira" autocomplete="off" data-error="Falta la terminación, por ejemplo .com" aria-describedby="fc-correo-nota"><p class="ob-campo__ayuda" id="fc-correo-nota">Ahí llegan los avisos de la entrega</p></div>
+      <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="fc-nota">Nota para bodega</label><textarea class="ob-area" id="fc-nota" rows="2">Entregar por la portería de la calle 80.</textarea></div>
+    </div>
+    <footer class="ob-tarjeta__pie"><span>Sin guardar</span><div class="ob-acciones"><button type="reset" class="ob-boton ob-boton--fantasma ob-boton--sm">Cancelar</button><button type="submit" class="ob-boton ob-boton--primario ob-boton--sm" data-texto-cargando="Guardando" data-texto-listo="Guardada">Guardar entrega</button></div></footer>
+  </form>
+  <guion>
+const forma = document.querySelector("form");
+const guardar = (datos) => new Promise((listo) => setTimeout(listo, 900)); // aquí va tu petición
+forma.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!Obsidiana.campo.revisar(forma)) return; // enseña lo que falta y lleva el foco al primero
+  Obsidiana.boton.guardar(e.submitter, guardar(new FormData(forma)));
+});
+  </guion>
+</muestra>
+<muestra titulo="Estados" ancha texto="El hueco dice que ahí se escribe. Un valor calculado va plano: se lee y se copia, no se cambia." escena="tarjeta">
+  <div class="ob-formulario" style="--columnas: 3">
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-vacio">Vacío</label><input class="ob-entrada" id="ce-vacio" placeholder="Quién recibe" autocomplete="off"><p class="ob-campo__ayuda">Dice qué va, no cómo se llama</p></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-foco">Con el foco</label><input class="ob-entrada" id="ce-foco" value="Laura Mén" autocomplete="off"><p class="ob-campo__ayuda">El borde entero toma el acento</p></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-lleno">Lleno</label><input class="ob-entrada" id="ce-lleno" value="Laura Méndez" autocomplete="off"><p class="ob-campo__ayuda">Como sale en su documento</p></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-error">Con error</label><input class="ob-entrada" id="ce-error" value="31/02/2027" autocomplete="off" aria-invalid="true" aria-describedby="ce-error-nota"><p class="ob-campo__error" id="ce-error-nota">Febrero llega hasta el 28</p></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-calculado">Calculado</label><input class="ob-entrada ob-entrada--cifras" id="ce-calculado" value="14.851,20" readonly><p class="ob-campo__ayuda">12.480 más 19 % de IVA</p></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="ce-apagado">Apagado</label><input class="ob-entrada" id="ce-apagado" value="Sin descuento" disabled><p class="ob-campo__ayuda">Solo con permiso de ventas</p></div>
+  </div>
+</muestra>
+<muestra titulo="Búsqueda y acción" media texto="La búsqueda dice cuántos quedan. Con la tecla <kbd class='ob-tecla ob-tecla--sm'>/</kbd> se llega a ella desde cualquier parte." escena="tarjeta col">
+  <div class="ob-campo"><label class="ob-etiqueta" for="cb-buscar">Buscar pedido</label><div class="ob-entrada-caja"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" id="cb-buscar" placeholder="Cliente, ciudad o referencia" autocomplete="off" data-ob-atajo="/"><span class="ob-entrada-caja__sufijo" role="status">48</span></div></div>
+  <div class="ob-campo"><label class="ob-etiqueta" for="cb-enlace">Enlace del pedido</label><div class="ob-entrada-caja"><input class="ob-entrada ob-entrada--codigo" id="cb-enlace" value="obsidiana.local/p/PE-26014" readonly><span class="ob-entrada-caja__accion"><button type="button" class="ob-boton ob-boton--icono ob-boton--sm" aria-label="Copiar enlace" data-ob-copiar data-texto="obsidiana.local/p/PE-26014">{i:copiar}</button></span></div></div>
+</muestra>
+<muestra titulo="Número" media texto="Se escribe, se usa con las flechas o se deja pulsado. Con Mayús va de diez en diez." escena="tarjeta fila">
+  <div class="ob-campo"><label class="ob-etiqueta" for="cn-cajas">Cajas de 36</label><div class="ob-numero" data-ob-numero><input class="ob-entrada" type="number" id="cn-cajas" value="12" min="0" max="240"></div></div>
+  <div class="ob-cifra__valor" style="margin-left: auto"><span class="ob-cifra__numero" id="cn-unidades" data-ob-cifra="432">432</span><span class="ob-cifra__unidad">unidades</span></div>
+  <guion>
+const cajas = document.getElementById("cn-cajas");
+cajas.addEventListener("input", () => Obsidiana.cifra("cn-unidades", cajas.value * 36));
+  </guion>
+</muestra>
+<muestra titulo="Código de verificación" media texto="Se pegan los seis de una vez. El cursor dice en cuál casilla vas." escena="tarjeta pie">
+  <div class="ob-campo"><label class="ob-etiqueta" for="cp-codigo">Lo enviamos a compras@altamira.example</label><div class="ob-codigo-pin" data-ob-pin="6"><input name="codigo" id="cp-codigo" autocomplete="one-time-code" aria-describedby="cp-nota"></div><p class="ob-campo__ayuda" id="cp-nota">Vence en 10 minutos</p></div>
+  <guion>
+const pin = document.querySelector("[data-ob-pin]");
+const verificar = async (codigo) => codigo === "482016"; // en su lugar contesta tu servidor
+pin.addEventListener("ob:completo", async (e) => {
+  const bien = await verificar(e.detail.valor);
+  Obsidiana.pin.estado(pin, bien ? "listo" : "error");
+});
+  </guion>
+</muestra>
+<muestra titulo="Etiquetas" media texto="Coma o Enter agregan. Si ya está puesta, se enciende la que hay en vez de repetirla." escena="tarjeta pie">
+  <div class="ob-campo"><label class="ob-etiqueta" for="ct-etiquetas">Etiquetas del pedido</label>
+    <div class="ob-etiquetas" data-ob-etiquetas data-sugerencias="urgente,exportación,sin factura,frágil,refrigerado">
+      <span class="ob-ficha">urgente<button type="button" class="ob-ficha__cerrar" aria-label="Quitar urgente">{i:cerrar:12}</button></span>
+      <span class="ob-ficha">exportación<button type="button" class="ob-ficha__cerrar" aria-label="Quitar exportación">{i:cerrar:12}</button></span>
+      <input class="ob-etiquetas__entrada" id="ct-etiquetas" placeholder="Agregar">
+    </div>
+    <p class="ob-campo__ayuda">Pegar una lista con comas las agrega todas</p>
+  </div>
+</muestra>
+<muestra titulo="Archivo" media texto="Suelta un archivo encima: el hueco se ilumina y la pieza del centro sube a recibirlo." escena="tarjeta col">
+  <label class="ob-archivo" data-ob-archivo data-tope="20">
+    <input type="file" class="ob-solo-lector" accept=".xlsx,.csv" multiple>
+    <span class="ob-archivo__icono">{i:subir:20}</span>
+    <span class="ob-archivo__titulo">Arrastra el archivo aquí o <span class="ob-archivo__enlace">elígelo</span></span>
+    <span class="ob-archivo__ayuda">Excel o CSV, hasta 20 MB</span>
+  </label>
+  <ul class="ob-archivo__lista"></ul>
+</muestra>
+<muestra titulo="Compactos" media texto="Para una barra de herramientas o para escribir dentro de una fila." escena="tarjeta col">
+  <div class="ob-acciones">
+    <input class="ob-entrada ob-entrada--sm" style="width: 168px" value="Factura de diciembre" aria-label="Concepto">
+    <div class="ob-selector-caja ob-selector-caja--sm" style="width: 110px"><select class="ob-selector" data-ob-selector aria-label="Moneda"><option value="USD" selected>Dólar</option><option value="COP">Peso</option><option value="EUR">Euro</option></select></div>
+    <button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" style="margin-left: auto">Agregar fila</button>
+  </div>
+  <div class="ob-lista ob-lista--lineas">
+    <label class="ob-lista__elemento"><span class="ob-lista__cuerpo">Altamira, paneles acústicos</span><input class="ob-entrada ob-entrada--sm ob-entrada--cifras" style="width: 96px" inputmode="decimal" value="12.480"></label>
+    <label class="ob-lista__elemento"><span class="ob-lista__cuerpo">Nordika, luminarias LED</span><input class="ob-entrada ob-entrada--sm ob-entrada--cifras" style="width: 96px" inputmode="decimal" value="8.315"></label>
+    <div class="ob-lista__elemento"><span class="ob-lista__cuerpo ob-lista__titulo">Total</span><output class="ob-lista__titulo" style="padding-right: calc(var(--esp-2-5) + 1px)">USD 20.795</output></div>
+  </div>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Guardar lo escrito aunque haya un error
+Sí | Marcar lo opcional, no lo obligatorio
+No | El texto de ejemplo en lugar de la etiqueta: al escribir desaparece
+No | Avisar del error mientras la persona todavía escribe
+</uso>
+<teclas>
+↑ | sube uno en un campo de número
+Mayús+↑ | sube diez
+Retroceso | quita la última etiqueta si el campo está vacío
+/ | lleva el foco a la búsqueda
+</teclas>
+</div>

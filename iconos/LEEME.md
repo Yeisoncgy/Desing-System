@@ -1,8 +1,8 @@
 # Obsidiana · iconos e ilustraciones
 
-158 iconos (135 con microanimación al pasar el cursor), 5 indicadores animados, 8 glifos de estado y 12 ilustraciones de estado vacío. Todo sale de una sola fuente y se regenera con un script de Node sin dependencias.
+157 iconos (134 se mueven al pasar el cursor y 5 son indicadores, que se mueven solos), 7 glifos de estado y 12 ilustraciones de estado vacío. Todo sale de una sola fuente y se regenera con un script de Node sin dependencias.
 
-Para ver el juego completo, abre `index.html` (funciona con doble clic, desde `file://`).
+Para ver el juego completo, con buscador, abre el catálogo: `../index.html#iconos`.
 
 ## Estructura
 
@@ -13,13 +13,12 @@ iconos/
     ilustraciones.mjs   fuente única de las ilustraciones              ← y aquí
     generar.mjs         genera todo lo demás
   svg/<nombre>.svg      iconos sueltos (24 × 24)
-  glifos/<forma>.svg    glifos de estado (10 × 10)
+  glifos/<forma>.svg    glifos de estado (12 × 12)
   sprite.svg            <symbol id="ob-<nombre>"> y <symbol id="ob-glifo-<forma>">
   iconos.css            keyframes y disparadores de las animaciones
   iconos.js             script clásico: Obsidiana.icono(), hidratación de data-icono
   iconos.json           catálogo (nombre, categoría, etiquetas, animado)
   react/                Icono.tsx, index.tsx, glifos.tsx, ilustraciones.tsx
-  index.html            galería
 ilustraciones/
   <nombre>.svg          ilustraciones sueltas (160 × 120)
   ilustraciones.js      script clásico: Obsidiana.ilustracion(), data-ilustracion
@@ -32,6 +31,7 @@ Todo lo que no está en `fuente/` es generado: no lo edites a mano.
 ### HTML sin compilación
 
 ```html
+<!-- dist/ ya los trae. Sueltos, van así: -->
 <link rel="stylesheet" href="tokens/tokens.css">
 <link rel="stylesheet" href="iconos/iconos.css">
 <script src="iconos/iconos.js"></script>
@@ -55,7 +55,7 @@ Los dos scripts añaden sus funciones a `window.Obsidiana` con `Object.assign`, 
 | `Obsidiana.iconos` | `{ nombre: { categoria, etiquetas, animado } }` |
 | `Obsidiana.icono(nombre, { tamano = 16, titulo, clase, progreso })` | cadena SVG |
 | `Obsidiana.glifos` | `{ forma: { etiquetas } }` |
-| `Obsidiana.glifo(forma, { tamano = 10, titulo, clase })` | cadena SVG |
+| `Obsidiana.glifo(forma, { tamano = 12, titulo, clase })` | cadena SVG |
 | `Obsidiana.hidratarIconos(raiz = document)` | sustituye `data-icono` y `data-glifo` |
 | `Obsidiana.reproducirIcono(elemento)` | reproduce una vez las animaciones de los iconos internos |
 | `Obsidiana.ilustraciones` | `{ nombre: { titulo, uso } }` |
@@ -79,9 +79,7 @@ const Icono = ICONOS['chevron-derecha'];   // por nombre
 <Ilustracion nombre="sin-resultados" />
 ```
 
-La API es la misma que en IBC CORE 2.0: `tamano` (12, 14, 16, 18, 20, 24, 32, 48), `titulo`, `crearIcono(nombre, contenido)`, `RELLENO`, `anim(nombre, origen)` y los tipos `ComponenteIcono`, `PropsIcono`, `TamanoIcono`. Se añaden `ICONOS`, `NombreIcono` y `CATALOGO_ICONOS` con etiquetas. Importa `iconos.css` una vez en la aplicación para las animaciones. Compila con TypeScript estricto y React 19.
-
-Diferencia con la app: `data-icono` y `nombreIcono` ahora son el nombre en kebab-case (`mas-opciones`), no en PascalCase (`MasOpciones`).
+`tamano` (12, 14, 16, 18, 20, 24, 32, 48), `titulo`, `crearIcono(nombre, contenido)`, `RELLENO`, `anim(nombre, origen)` y los tipos `ComponenteIcono`, `PropsIcono`, `TamanoIcono`. Además, `ICONOS`, `NombreIcono` y `CATALOGO_ICONOS` con etiquetas. Importa `iconos.css` una vez en la aplicación para las animaciones. Compila con TypeScript estricto y React 19.
 
 ### Sprite
 
@@ -121,8 +119,8 @@ Indicadores (fuera del hover): `cargando` (el único bucle junto con `en-curso`)
      <path d="M8 12h8" ${t('trazo-1')}/>`);
    ```
 
-2. Ejecuta `node docs/design-system/iconos/fuente/generar.mjs`.
-3. Revísalo en `index.html` a 16 px y a 24 px, en los dos temas, y con el cursor encima.
+2. Ejecuta `node iconos/fuente/generar.mjs` y después `node herramientas/revisar.mjs`, que lo lleva a `dist/`, al catálogo y a React.
+3. Revísalo en el catálogo a 16 px y a 24 px, en los dos temas, y con el cursor encima.
 
 ### Reglas de dibujo
 

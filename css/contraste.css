@@ -1,0 +1,128 @@
+/*
+ * Obsidiana · contraste. Dos preferencias del sistema que cambian cómo se dice todo:
+ *
+ *   prefers-contrast: more   más contraste, con los colores de siempre
+ *   forced-colors: active    los temas de contraste de Windows: el navegador pone sus colores y borra
+ *                            degradados y sombras, así que el relieve vuelve a ser un borde
+ */
+
+/* Cantos rectos y visibles, y ningún texto tenue */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme] {
+    --canto: linear-gradient(var(--campo-borde), var(--campo-borde));
+    --canto-tecla: linear-gradient(var(--campo-borde), var(--campo-borde));
+    --canto-hundido: linear-gradient(var(--campo-borde-hover), var(--campo-borde-hover));
+    --canto-flotante: linear-gradient(var(--campo-borde-hover), var(--campo-borde-hover));
+    --texto-3: var(--texto-2);
+    --texto-4: var(--texto-3);
+  }
+}
+
+@media (forced-colors: active) {
+  /* El navegador fuerza sus colores y la lámpara los lee: pintaría blanco macizo encima del texto */
+  .ob-lampara {
+    display: none;
+  }
+  .ob-paleta__titulo mark {
+    forced-color-adjust: none;
+    color: inherit;
+  }
+  :where(.ob-material, .ob-tarjeta, .ob-tira, .ob-tabla-marco, .ob-cronograma, .ob-boton, .ob-entrada, .ob-area, .ob-selector__disparador, .ob-buscador, .ob-segmentado, .ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-ventana, .ob-dialogo, .ob-cajon, .ob-paleta, .ob-aviso, .ob-proceso, .ob-lote, .ob-eleccion, .ob-ficha-kanban) {
+    border-color: CanvasText;
+  }
+  /* La cara de lo que flota era un degradado: sin ella se vería lo de abajo a través */
+  :where(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-tarjeta-emergente, .ob-pista, .ob-ventana, .ob-dialogo, .ob-cajon, .ob-paleta, .ob-aviso, .ob-proceso, .ob-lote, .ob-ficha-kanban, .ob-atajos__tecla) {
+    background-color: Canvas;
+  }
+  .ob-app__principal::before,
+  .ob-app__contenido {
+    background-image: none;
+  }
+  .ob-app__contenido {
+    outline: 1px solid CanvasText;
+  }
+
+  /* El guion se dibuja con un fondo, y los fondos se borran: aquí se pide que no */
+  .ob-cursor,
+  .ob-lateral__enlace[aria-current="page"] .ob-lateral__texto::after,
+  .ob-paginacion__boton[aria-current="page"]::after,
+  .ob-paso[data-estado="actual"] .ob-paso__titulo::after,
+  .ob-lista__elemento:is([aria-current="true"], [aria-selected="true"], [data-nuevo])::before,
+  :is(.ob-pestanas__indicador, .ob-subnav__indicador) {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  /* Lo que está bajo la mano y lo elegido: el color de selección del sistema, entero */
+  .ob-boton--primario:not(:disabled),
+  :is(.ob-menu__elemento, .ob-opcion):is(:hover, :focus-visible, [data-activo]),
+  .ob-paleta__elemento[aria-selected="true"],
+  .ob-calendario__dia:is([aria-pressed="true"], [data-inicio], [data-fin]),
+  .ob-tabla tr[aria-selected="true"] > td {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+  :is(.ob-menu__elemento, .ob-opcion):is(:hover, :focus-visible, [data-activo]) *,
+  .ob-paleta__elemento[aria-selected="true"] *,
+  .ob-tabla tr[aria-selected="true"] > td * {
+    color: inherit;
+  }
+  :is(.ob-segmentado__indicador, .ob-tira__indicador, .ob-tema__pulgar, .ob-ventana__indicador, .ob-lateral__indicador),
+  :is(.ob-tarjeta, .ob-eleccion):has(> .ob-solo-lector:checked, > :first-child > :checked) {
+    border: 2px solid Highlight;
+  }
+
+  /* Marcado o sin marcar: el punto, el pulgar y el visto se dibujan con fondos y trazos propios */
+  .ob-radio__punto,
+  .ob-interruptor__pulgar {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  :is(.ob-radio, .ob-interruptor, .ob-casilla) > input:is(:checked, :indeterminate) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    box-shadow: none;
+  }
+  :is(.ob-radio, .ob-interruptor) > input:checked + span {
+    background: HighlightText;
+  }
+  .ob-casilla > input:is(:checked, :indeterminate) + svg {
+    forced-color-adjust: none;
+    stroke: HighlightText;
+  }
+
+  /* Dónde está el foco: el anillo del campo era una sombra, y las sombras se borran */
+  :is(.ob-entrada, .ob-area):focus,
+  :is(.ob-selector__disparador, .ob-ficha-kanban, .ob-tarjeta):is(:focus-visible, [aria-expanded="true"]) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+  .ob-tabla tfoot td {
+    border-top: 1px solid CanvasText; /* la raya de los totales era un degradado */
+  }
+  .ob-tabla tr[data-fila]:focus-visible > td {
+    border-block: 2px solid Highlight;
+  }
+  .ob-paleta__elemento:not([aria-selected="true"]) {
+    border-color: Canvas;
+  }
+  .ob-calendario__dia[data-en-rango] {
+    border-block: 2px solid Highlight;
+  }
+
+  /* Las gráficas, las barras y las formas de estado dicen algo con su color */
+  .ob-grafica,
+  .ob-glifo,
+  .ob-hito__punto,
+  .ob-progreso,
+  .ob-progreso__barra,
+  .ob-indicador,
+  .ob-esqueleto,
+  .ob-cronograma__barra,
+  .ob-leyenda__muestra {
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,187 @@
+/*
+ * Obsidiana · la luz y el material.
+ *
+ * Todas las piezas son del mismo material y las ilumina una sola luz, que viene de arriba a la
+ * izquierda. La regla es una y se aplica igual a una tarjeta, un botón o un campo:
+ *
+ *   sobresale  → brilla el canto de arriba   (--canto, --canto-tecla, --canto-flotante)
+ *   se hunde   → brilla el labio de abajo    (--canto-hundido)
+ *
+ * Una pieza se arma con tres capas de fondo, sin elementos de más:
+ *   --cara     el color de la cara (registrado: pasa de un color a otro con una transición)
+ *   --piel-p   un velo casi imperceptible que cae desde arriba
+ *   --canto-p  el filo de 1 px, en degradado, pintado en el borde transparente
+ *
+ * La luz del cursor es una lámpara: un lienzo pequeño (.ob-lampara) que viaja con él y dibuja encima
+ * los cantos de lo que tiene cerca. Las piezas no se repintan, así que cuesta lo mismo con diez que
+ * con doscientas. Sin JS, con el dedo o con movimiento reducido no existe: queda la luz de arriba.
+ *
+ * Para que una pieza propia sea de este material: class="ob-material" y, si hace falta,
+ * style="--cara: var(--sup-2)".
+ */
+
+@property --cara {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+:where(
+    .ob-material,
+    .ob-superficie,
+    .ob-superficie-2,
+    .ob-flotante,
+    .ob-tarjeta,
+    .ob-tarjeta-interna,
+    .ob-grupo-cifras,
+    .ob-tira,
+    .ob-tira__indicador,
+    .ob-ventana__indicador,
+    .ob-tabla-marco,
+    .ob-cronograma,
+    .ob-boton,
+    .ob-entrada,
+    .ob-area,
+    .ob-selector__disparador,
+    select.ob-selector,
+    .ob-buscador,
+    .ob-segmentado,
+    .ob-segmentado__indicador,
+    .ob-tecla,
+    .ob-menu,
+    .ob-popover,
+    .ob-lista-flotante,
+    .ob-calendario-flotante,
+    .ob-ventana,
+    .ob-dialogo,
+    .ob-cajon,
+    .ob-paleta,
+    .ob-aviso,
+    .ob-pista,
+    .ob-ficha,
+    .ob-archivo__icono,
+    .ob-archivo__elemento,
+    .ob-bloque-codigo,
+    .ob-codigo-pin__casilla,
+    .ob-lateral__indicador,
+    .ob-lateral__nota,
+    .ob-proceso,
+    .ob-lote,
+    .ob-ficha-kanban,
+    .ob-tarjeta-emergente,
+    .ob-etiquetas,
+    .ob-permiso,
+    .ob-redactor
+  ) {
+  --cara: var(--sup-1);
+  --canto-p: var(--canto);
+  --piel-p: var(--piel);
+  border: 1px solid transparent;
+  background:
+    var(--piel-p) padding-box,
+    linear-gradient(var(--cara), var(--cara)) padding-box,
+    var(--canto-p) border-box;
+}
+
+/* Elemento elevado dentro de una tarjeta */
+.ob-superficie-2 {
+  --cara: var(--sup-2);
+  border-radius: var(--r-interno);
+}
+.ob-superficie {
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+/* Hundido: carriles, zonas de soltar, consolas */
+.ob-hundido {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  box-shadow: var(--sombra-hundido);
+}
+/* Flotantes: menús, popovers, ventanas, paleta */
+.ob-flotante {
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  box-shadow: var(--sombra-flotante);
+}
+
+/* La lámpara. Los colores los lee el guion de aquí: color para los cantos, outline para la cara */
+.ob-lampara {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-lampara);
+  max-width: none; /* en una ventana angosta el lienzo es más ancho que la página */
+  outline-color: var(--luz-piel);
+  color: var(--luz-canto);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform; /* solo se mueve: la página de abajo no se entera */
+  transition: opacity 70ms linear;
+}
+.ob-lampara[data-encendida] {
+  opacity: 1;
+  transition: opacity var(--t-luz) var(--curva-suave);
+}
+
+/*
+ * Filo encendido: lo elegido o activo recibe el canto entero de acento, no un borde de color.
+ * Se enciende con data-filo="encendido" o al recibir foco visible. Hereda el radio de la pieza.
+ */
+.ob-filo {
+  position: relative;
+}
+.ob-filo::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border: 2px solid transparent; /* un borde cae en píxeles enteros en cualquier escala; un relleno de 1,5 no */
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--filo-luz) border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity var(--t-estado) var(--curva);
+}
+.ob-filo[data-filo="encendido"]::before,
+.ob-filo:focus-visible::before,
+.ob-filo:has(> :focus-visible)::before {
+  opacity: 1;
+}
+.ob-filo:focus-visible {
+  outline: none;
+}
+
+/*
+ * El cursor: el guion bajo del logo. Dice «estás aquí» (quieto) o «está pasando algo» (parpadea).
+ * Mide lo mismo que en el logo respecto a la letra, así que sirve a cualquier tamaño.
+ *
+ *   <h1>Pedidos<span class="ob-cursor"></span></h1>
+ *   <span class="ob-cursor" data-vivo></span>      parpadea mientras dure el proceso
+ */
+.ob-cursor {
+  display: inline-block;
+  flex: none;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.07em;
+  background: var(--cursor);
+  vertical-align: baseline;
+}
+.ob-cursor[data-vivo] {
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+/* Parpadea sin borrarse: una mirada en cualquier instante lo encuentra */
+@keyframes ob-cursor {
+  50% {
+    opacity: 0.38;
+  }
+}

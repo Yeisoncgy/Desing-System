@@ -4,6 +4,9 @@
  *   <input class="ob-entrada" placeholder="Número de pedido">
  *   <textarea class="ob-area" rows="4"></textarea>
  *
+ * Un campo está hundido: el labio de abajo es el que brilla (3:1 contra el fondo, así se reconoce
+ * sin necesidad de un borde duro alrededor). Al enfocarlo, el canto entero toma el acento.
+ *
  * Con icono, prefijo, sufijo o acción, se envuelve en .ob-entrada-caja:
  *   <div class="ob-entrada-caja">
  *     <span class="ob-entrada-caja__icono" data-icono="buscar"></span>
@@ -11,8 +14,11 @@
  *     <span class="ob-entrada-caja__sufijo">USD</span>
  *   </div>
  *
- * Estados: :hover · :focus (anillo de 3 px acento-suave) · aria-invalid="true" · :disabled ·
- * readonly (borde discontinuo: valor calculado). Compacta: --sm. Cifras a la derecha: --cifras.
+ * Número con pasos:   <div class="ob-numero" data-ob-numero><input class="ob-entrada" type="number" …></div>
+ * Código de seis:     <div class="ob-codigo-pin" data-ob-pin="6"><input name="codigo"></div>
+ *
+ * Estados: :hover · :focus · aria-invalid="true" · :disabled · readonly (valor calculado: sin
+ * hundir). Compacta: --sm. Cifras a la derecha: --cifras. Referencias: --codigo.
  */
 
 /* Receta de campo compartida: entrada, área y disparadores con aspecto de campo */
@@ -20,73 +26,74 @@
 .ob-area,
 .ob-selector__disparador,
 select.ob-selector {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
   display: block;
   width: 100%;
   min-width: 0;
   height: var(--alto-control);
   padding: 0 var(--esp-2-5);
-  border: 1px solid var(--linea-fuerte);
   border-radius: var(--r-control);
-  background-color: var(--campo);
   color: var(--texto-1);
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  box-shadow: var(--sombra-campo);
+  box-shadow: var(--sombra-campo-reposo);
   transition:
-    border-color var(--t-hover) var(--curva),
-    box-shadow var(--t-hover) var(--curva),
-    background-color var(--t-hover) var(--curva);
+    --cara var(--t-hover) var(--curva-suave),
+    box-shadow var(--t-foco) var(--curva);
 }
-.ob-entrada:hover:not(:disabled),
-.ob-area:hover:not(:disabled),
-.ob-selector__disparador:hover:not(:disabled),
-select.ob-selector:hover:not(:disabled) {
-  border-color: var(--linea-hover);
-  background-color: var(--campo-hover);
+.ob-entrada:hover:not(:disabled, [aria-invalid="true"]),
+.ob-area:hover:not(:disabled, [aria-invalid="true"]),
+.ob-selector__disparador:hover:not(:disabled, [aria-invalid="true"]),
+select.ob-selector:hover:not(:disabled, [aria-invalid="true"]) {
+  --cara: var(--campo-hover);
+  --canto-p: var(--canto-hundido-hover);
 }
-.ob-entrada:focus,
-.ob-area:focus,
+.ob-entrada:focus:not(:read-only:not(.ob-fecha *)),
+.ob-area:focus:not(:read-only),
 .ob-selector__disparador:focus-visible,
 .ob-selector__disparador[aria-expanded="true"],
 select.ob-selector:focus-visible {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
   outline: none;
-  border-color: var(--acento);
-  box-shadow:
-    var(--sombra-campo),
-    0 0 0 3px var(--acento-suave);
+  box-shadow: var(--sombra-campo-foco);
 }
 .ob-entrada[aria-invalid="true"],
 .ob-area[aria-invalid="true"],
 .ob-selector__disparador[aria-invalid="true"],
 select.ob-selector[aria-invalid="true"] {
-  border-color: var(--rojo);
+  --canto-p: linear-gradient(var(--rojo), var(--rojo));
 }
-.ob-entrada[aria-invalid="true"]:focus,
-.ob-area[aria-invalid="true"]:focus,
+.ob-entrada[aria-invalid="true"]:focus:not(:read-only:not(.ob-fecha *)),
+.ob-area[aria-invalid="true"]:focus:not(:read-only),
 .ob-selector__disparador[aria-invalid="true"]:focus-visible {
-  box-shadow:
-    var(--sombra-campo),
-    0 0 0 3px var(--anillo-error);
+  --canto-p: linear-gradient(var(--rojo), var(--rojo));
+  box-shadow: var(--sombra-campo-error);
 }
 .ob-entrada:disabled,
 .ob-area:disabled,
 .ob-selector__disparador:disabled,
 select.ob-selector:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
 }
-/* Solo lectura: valor calculado */
-.ob-entrada:read-only:not(:disabled),
+/* Solo lectura: valor calculado. No está hundido porque ahí no se escribe. */
+.ob-entrada:read-only:not(:disabled, .ob-fecha *),
 .ob-area:read-only:not(:disabled) {
-  border-style: dashed;
-  background-color: transparent;
+  border-color: var(--linea-fuerte);
+  background: none;
   color: var(--texto-2);
   box-shadow: none;
 }
-.ob-entrada:read-only:focus,
+.ob-entrada:read-only:not(.ob-fecha *):focus,
 .ob-area:read-only:focus {
   border-color: var(--linea-hover);
-  box-shadow: none;
+  outline: none;
+}
+.ob-entrada:read-only:not(.ob-fecha *):focus-visible,
+.ob-area:read-only:focus-visible {
+  border-color: var(--acento);
 }
 
 .ob-entrada--sm {
@@ -100,15 +107,23 @@ select.ob-selector:disabled {
 .ob-entrada--codigo {
   font-family: var(--fuente-codigo);
   font-size: var(--txt-codigo);
-  font-feature-settings: normal;
+  font-weight: var(--txt-codigo-peso);
 }
 
+/* El área crece con lo que se escribe (donde el navegador lo permite) */
 .ob-area {
   height: auto;
-  min-height: 80px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  min-height: 84px;
+  max-height: 320px;
+  padding-top: 7px;
+  padding-bottom: 7px;
   resize: vertical;
+}
+@supports (field-sizing: content) {
+  .ob-area {
+    resize: none; /* ya crece sola: el tirador del navegador sobra */
+    field-sizing: content;
+  }
 }
 
 /* Caja con icono, prefijo, sufijo o acción */
@@ -121,10 +136,14 @@ select.ob-selector:disabled {
 }
 .ob-entrada-caja__icono {
   position: absolute;
+  z-index: 1;
   left: var(--esp-2-5);
   display: flex;
   color: var(--texto-3);
   pointer-events: none;
+}
+.ob-entrada-caja:focus-within .ob-entrada-caja__icono {
+  color: var(--texto-1);
 }
 .ob-entrada-caja__prefijo,
 .ob-entrada-caja__sufijo {
@@ -143,11 +162,11 @@ select.ob-selector:disabled {
 }
 .ob-entrada-caja__accion {
   position: absolute;
-  right: 2px;
+  right: 3px;
   display: flex;
 }
 .ob-entrada-caja:has(.ob-entrada-caja__icono) .ob-entrada {
-  padding-left: var(--esp-8);
+  padding-left: 34px;
 }
 .ob-entrada-caja:has(.ob-entrada-caja__prefijo) .ob-entrada {
   padding-left: 44px;
@@ -157,4 +176,118 @@ select.ob-selector:disabled {
 }
 .ob-entrada-caja:has(.ob-entrada:disabled) :is(.ob-entrada-caja__icono, .ob-entrada-caja__sufijo) {
   opacity: 0.5;
+}
+
+/* Número con botones de menos y más (los añade el JS). Flechas y rueda funcionan igual. */
+.ob-numero {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 148px;
+}
+.ob-formulario .ob-numero {
+  width: 100%;
+}
+.ob-numero > .ob-entrada {
+  padding-inline: calc(var(--alto-control) + 2px);
+  text-align: center;
+  font-feature-settings: var(--rasgos-cifras);
+}
+/* Quieto, los miles llevan su punto y los decimales su coma; al enfocarlo queda el número que se escribe */
+@media not (forced-colors: active) {
+  .ob-numero[data-escrito]:not(:focus-within) > .ob-entrada {
+    color: transparent;
+  }
+  .ob-numero[data-escrito]:not(:focus-within)::after {
+    content: attr(data-escrito);
+    content: attr(data-escrito) / "";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-feature-settings: var(--rasgos-cifras);
+    pointer-events: none;
+  }
+  .ob-numero[data-escrito]:has(> .ob-entrada:disabled)::after {
+    opacity: 0.45;
+  }
+}
+.ob-numero__paso {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  display: grid;
+  width: calc(var(--alto-control) - 6px);
+  place-items: center;
+  border-radius: calc(var(--r-control) - 2px);
+  color: var(--texto-2);
+  transition:
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
+}
+.ob-numero__paso:first-of-type {
+  left: 3px;
+}
+.ob-numero__paso:last-of-type {
+  right: 3px;
+}
+.ob-numero__paso:hover:not(:disabled) {
+  background: var(--lavado-3);
+  color: var(--texto-1);
+}
+.ob-numero__paso:active:not(:disabled) {
+  background: var(--lavado);
+}
+.ob-numero__paso:disabled {
+  color: var(--texto-4);
+}
+
+/* Código de verificación: una casilla por carácter, con el cursor del sistema en la activa */
+.ob-codigo-pin {
+  position: relative;
+  display: inline-flex;
+  gap: var(--esp-2);
+}
+.ob-codigo-pin > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.ob-codigo-pin__casilla {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 50px;
+  place-items: center;
+  border-radius: var(--r-control);
+  box-shadow: var(--sombra-campo-reposo);
+  font-size: var(--txt-cifra-2);
+  font-weight: var(--txt-cifra-2-peso);
+  font-stretch: var(--ancho-cifra);
+  font-feature-settings: var(--rasgos-cifras);
+  transition: box-shadow var(--t-foco) var(--curva);
+}
+.ob-codigo-pin__casilla[data-activa] {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
+}
+.ob-codigo-pin__casilla[data-activa]:empty::after {
+  content: "";
+  width: 14px;
+  height: 3px;
+  margin-top: 14px;
+  background: var(--cursor);
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+.ob-codigo-pin[data-estado="error"] .ob-codigo-pin__casilla {
+  --canto-p: linear-gradient(var(--rojo), var(--rojo));
+}
+.ob-codigo-pin[data-estado="listo"] .ob-codigo-pin__casilla {
+  --canto-p: linear-gradient(var(--verde), var(--verde));
 }

@@ -1,67 +1,84 @@
-import { cn } from '../lib/cn';
 import { Tooltip } from 'radix-ui';
-import type { ComponentProps, ReactNode } from 'react';
-import { Tecla } from './tecla';
+import { createContext, isValidElement, type ReactNode, use, useRef, useState } from 'react';
+import { Teclas } from './tecla';
 
 /*
- * Pista (tooltip). Un único proveedor en el armazón fija el retardo; las pistas siguientes
- * aparecen al instante mientras se recorre una barra de iconos.
+ * Pista: qué hace un botón de solo icono y con qué tecla. Espera 450 ms; al recorrer una fila de
+ * botones, las siguientes salen al instante.
+ *
+ *   <Pista contenido="Actualizar">
+ *     <BotonIcono etiqueta="Actualizar" atajo="U"><IconoActualizar /></BotonIcono>
+ *   </Pista>
+ *
+ * La tecla la toma del botón: se escribe una sola vez.
  */
 
+const ContextoProveedor = createContext(false);
+
+/** Uno en la raíz de la aplicación, para que las pistas vecinas se den el relevo sin espera. */
 export function ProveedorPistas({ children }: { children: ReactNode }) {
   return (
-    <Tooltip.Provider delayDuration={450} skipDelayDuration={250}>
-      {children}
-    </Tooltip.Provider>
+    <ContextoProveedor value>
+      <Tooltip.Provider delayDuration={450} skipDelayDuration={250} disableHoverableContent>
+        {children}
+      </Tooltip.Provider>
+    </ContextoProveedor>
   );
 }
 
 export interface PropsPista {
   contenido: ReactNode;
-  /** Atajo de teclado que se muestra junto al texto, por ejemplo ['Ctrl', 'K']. */
+  /** Un dato más apagado, después del texto. */
+  secundario?: ReactNode;
+  /** Las teclas, si el botón no lleva su `atajo`. Se escriben con «Ctrl»: en un Mac se leen con ⌘. */
   atajo?: readonly string[];
-  lado?: ComponentProps<typeof Tooltip.Content>['side'];
-  alineacion?: ComponentProps<typeof Tooltip.Content>['align'];
-  /** Si es false, la pista no se muestra (útil para mostrarla solo con la barra plegada). */
+  lado?: 'top' | 'right' | 'bottom' | 'left';
+  alineacion?: 'start' | 'center' | 'end';
+  /** Con false no sale: el elemento sigue igual. */
   activa?: boolean;
+  /** Un solo elemento que pueda recibir el foco. */
   children: ReactNode;
 }
 
 export function Pista({
   contenido,
+  secundario,
   atajo,
   lado = 'top',
   alineacion = 'center',
   activa = true,
   children,
 }: PropsPista) {
-  if (!activa) return <>{children}</>;
-  return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
+  const conProveedor = use(ContextoProveedor);
+  const delBoton = isValidElement<{ atajo?: unknown }>(children) ? children.props.atajo : undefined;
+  const teclas = atajo ?? (typeof delBoton === 'string' ? delBoton.split(/\s+/) : undefined);
+  // Siempre controlada: encenderla o apagarla no vuelve a crear lo que lleva dentro
+  const [abierta, setAbierta] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  const cambiar = (si: boolean) => {
+    // Con su menú o su popover abierto, el botón ya se explicó: la pista lo taparía
+    setAbierta(si && !boton.current?.matches('[aria-haspopup][aria-expanded="true"]'));
+  };
+  const pista = (
+    <Tooltip.Root open={activa && Boolean(contenido) && abierta} onOpenChange={cambiar}>
+      <Tooltip.Trigger ref={boton} asChild>
+        {children}
+      </Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Content
+          className="ob-pista"
+          data-estado="abierto"
           side={lado}
           align={alineacion}
           sideOffset={8}
           collisionPadding={8}
-          className={cn(
-            'flotante anim-flotante z-60 flex items-center gap-2 rounded-control px-2 py-1',
-            'text-etiqueta font-medium text-texto-1',
-          )}
         >
           {contenido}
-          {atajo ? (
-            <span className="flex gap-0.5">
-              {atajo.map((t) => (
-                <Tecla key={t} tamano="sm">
-                  {t}
-                </Tecla>
-              ))}
-            </span>
-          ) : null}
+          {secundario ? <span className="ob-pista__secundario">{secundario}</span> : null}
+          {teclas?.length ? <Teclas teclas={teclas} /> : null}
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );
+  return conProveedor ? pista : <ProveedorPistas>{pista}</ProveedorPistas>;
 }

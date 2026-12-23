@@ -1,0 +1,384 @@
+/*
+ * Obsidiana · tablero: columnas hundidas y fichas que se levantan para cambiar de sitio.
+ *
+ *   <div class="ob-tablero" data-ob-tablero aria-label="Despachos">
+ *     <section class="ob-columna" data-columna="por-hacer" data-tope="5">
+ *       <header class="ob-columna__cabeza"><h3 class="ob-columna__titulo">Por hacer</h3>
+ *         <span class="ob-columna__cuenta">3</span></header>
+ *       <ul class="ob-columna__lista" data-vacio="Suelta aquí lo que falta">
+ *         <li class="ob-ficha-kanban" data-id="D-201" tabindex="0">
+ *           <p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-201</span>Nordika</p>
+ *           <p class="ob-ficha-kanban__titulo">…</p><div class="ob-ficha-kanban__pie">…</div></li>
+ *       </ul>
+ *     </section> …
+ *   </div>
+ *
+ * Con data-lleno ocupa el alto que le den y las columnas se desplazan por dentro.
+ * data-tope: cuántas fichas admite una columna. La cuenta trae un guion por puesto: lleno, libre o de más.
+ * --ob-avance (0 a 1) en una ficha pinta en su borde de abajo lo que va hecho.
+ *
+ * Con el ratón se arrastra, y con el dedo se mantiene pulsada; el hueco enseña dónde va a caer. Con el
+ * teclado: el Tab entra a una ficha y las flechas pasan a la de al lado; Espacio la levanta, las flechas la
+ * llevan, Espacio la suelta y Escape la devuelve. Con clic derecho o el botón de la ficha hay un menú
+ * «Mover a» (no hace falta arrastrar). Lo que pasa se anuncia en
+ * voz alta. Evento "ob:mover" con { id, de, a, puesto, devolver() }: con preventDefault() la ficha
+ * vuelve a su sitio. Clic o Enter: "ob:abrir" con { id }. Al abrir el menú, "ob:menu" con { id, acciones }.
+ */
+.ob-tablero {
+  display: grid;
+  grid-auto-columns: minmax(226px, 1fr); /* cuatro columnas caben en un portátil */
+  grid-auto-flow: column;
+  gap: var(--esp-3);
+  align-items: stretch; /* todas llegan abajo: al pasar una ficha las cajas no saltan, y hay más dónde soltar */
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.ob-tablero[data-lleno] {
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.ob-columna {
+  --ob-aire: 6px; /* entre la columna y sus fichas, y entre una ficha y otra */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: var(--ob-alto-tablero, none);
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--ob-fondo-columna, var(--carril)), var(--ob-fondo-columna, var(--carril))) padding-box,
+    var(--canto-hundido) border-box;
+  box-shadow: var(--sombra-hundido);
+}
+.ob-columna[data-destino] {
+  box-shadow:
+    var(--sombra-hundido),
+    inset 0 0 0 1px var(--borde-acento);
+}
+.ob-columna__cabeza {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 var(--esp-2) 0 calc(var(--ob-aire) + var(--esp-3));
+}
+.ob-columna__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+  color: var(--texto-1);
+}
+.ob-columna__cuenta {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  white-space: nowrap;
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-columna__cuenta[data-exceso] {
+  color: var(--ambar-texto);
+  font-weight: var(--peso-fuerte);
+}
+/* El tope, a la vista: un guion por puesto */
+.ob-columna__puestos {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  padding: 0 calc(var(--ob-aire) + var(--esp-1)) 0 var(--esp-2);
+}
+.ob-columna__puestos > i {
+  width: 9px;
+  height: 3px;
+  background: var(--linea-hover);
+}
+.ob-columna__puestos > [data-ocupado] {
+  background: var(--texto-3);
+}
+.ob-columna__puestos > [data-sobra] {
+  background: var(--ambar);
+}
+.ob-columna__lista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ob-aire);
+  min-height: 72px;
+  /* El borde de la columna (1), el margen (2) y el relleno suman el aire. A la derecha se descuenta la barra
+     de desplazamiento, que siempre tiene su sitio: al aparecer no angosta las fichas */
+  overflow-y: scroll;
+  margin: 0 clamp(0px, calc(var(--ob-aire) - 1px - var(--ob-barra, 0px)), 2px) 2px 2px;
+  padding: 2px max(0px, calc(var(--ob-aire) - 3px - var(--ob-barra, 0px))) calc(var(--ob-aire) - 3px) calc(var(--ob-aire) - 3px);
+  border-radius: calc(var(--r-tarjeta) - 3px);
+  background-color: var(--ob-fondo-columna, var(--carril));
+}
+.ob-columna__lista::-webkit-scrollbar {
+  width: 6px;
+}
+.ob-columna__lista::-webkit-scrollbar-thumb {
+  border-width: 1px;
+}
+/* Cuatro barras a la vez serían cuatro rayas: la ficha cortada ya dice que hay más, y la barra se aclara al llegar */
+.ob-columna:not(:hover, :focus-within) > .ob-columna__lista::-webkit-scrollbar-thumb {
+  background-color: var(--linea-fuerte);
+}
+/* Una columna vacía deja ver el puesto de la primera ficha: data-vacio="Suelta aquí lo que ya salió" */
+.ob-columna__lista[data-vacio]:not(:has(.ob-ficha-kanban:not([data-arrastrada]), .ob-hueco))::before {
+  content: attr(data-vacio);
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 84px;
+  padding: var(--esp-3);
+  border: 1px dashed var(--linea-hover);
+  border-radius: calc(var(--r-tarjeta) - var(--ob-aire));
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+
+.ob-ficha-kanban {
+  --cara: var(--ficha);
+  --canto-p: var(--canto-tecla);
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--esp-2-5) var(--esp-3);
+  border-radius: calc(var(--r-tarjeta) - var(--ob-aire, 6px)); /* la esquina de adentro es la de afuera menos el aire */
+  box-shadow: var(--sombra-tecla);
+  cursor: grab;
+  touch-action: manipulation; /* deslizar pasa de columna; mantener pulsado la levanta */
+  user-select: none;
+  outline: none;
+  /* La cara cambia de una: la luz ya llega suave, y cruzar un tablero lleno no repinta siete veces cada ficha */
+  transition:
+    opacity var(--t-estado) var(--curva-suave),
+    box-shadow var(--t-estado) var(--curva);
+}
+.ob-ficha-kanban:hover {
+  --cara: var(--ficha-hover);
+}
+.ob-ficha-kanban:focus-visible {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow:
+    var(--sombra-tecla),
+    0 0 0 var(--anillo-campo) var(--acento-suave);
+}
+/* Lo que un filtro deja por fuera sigue en su sitio, más tenue */
+.ob-ficha-kanban[data-apagada] {
+  opacity: 0.32;
+}
+.ob-ficha-kanban[data-apagada]:is(:hover, :focus-visible) {
+  opacity: 0.75;
+}
+.ob-ficha-kanban__antetitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+  padding-right: 22px; /* el sitio del menú */
+  white-space: nowrap;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.ob-ficha-kanban__antetitulo > .ob-codigo {
+  line-height: inherit;
+}
+.ob-ficha-kanban__titulo {
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+  text-wrap: pretty;
+}
+.ob-ficha-kanban__pie {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-ficha-kanban__pie > :last-child {
+  margin-left: auto;
+}
+/* Lo que va hecho, en el borde de abajo: la misma parte llena que lleva su barra en el cronograma */
+.ob-ficha-kanban::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ob-tono, var(--cursor)) calc(var(--ob-avance, 0) * 100%), transparent 0);
+  clip-path: inset(-20px 0 0 round 0 0 calc(var(--r-tarjeta) - var(--ob-aire, 6px) - 1px) calc(var(--r-tarjeta) - var(--ob-aire, 6px) - 1px));
+}
+.ob-ficha-kanban__menu {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  opacity: 0;
+}
+.ob-ficha-kanban:is(:hover, :focus-within) .ob-ficha-kanban__menu,
+.ob-ficha-kanban__menu[aria-expanded="true"] {
+  opacity: 1;
+}
+
+/* Se puede escribir ahí mismo, con un campo de texto en lugar del título (o del nombre, en el cronograma). El guion
+   que cayó del botón se queda parpadeando como cursor, y mientras tanto la ficha no se mueve */
+.ob-ficha-kanban:has(> input[type="text"]) {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow:
+    var(--sombra-tecla),
+    0 0 0 var(--anillo-campo) var(--acento-suave);
+  cursor: default;
+}
+.ob-ficha-kanban:has(> input[type="text"]) > .ob-ficha-kanban__menu {
+  display: none;
+}
+:is(.ob-ficha-kanban, .ob-cronograma__nombre) > input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: var(--txt-cuerpo-alto);
+  padding: 0;
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+  outline: none;
+  caret-color: var(--cursor);
+  caret-shape: underscore;
+}
+
+/* Al entrar, la ola pasa de una columna a la siguiente (.ob-escalonar, en movimiento.css) */
+.ob-columna__lista.ob-escalonar > * {
+  animation-delay: calc((min(var(--ob-i, 0), var(--escalonado-pasos) - 1) + var(--ob-ola, 0)) * var(--escalonado));
+}
+.ob-columna:nth-child(2) {
+  --ob-ola: 1;
+}
+.ob-columna:nth-child(3) {
+  --ob-ola: 2;
+}
+.ob-columna:nth-child(n + 4) {
+  --ob-ola: 3;
+}
+
+/* La ficha que va en la mano: sobresale más que nada en la pantalla. En su propia capa, así moverla no repinta */
+.ob-ficha-kanban[data-arrastrada] {
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-flotante);
+  margin: 0;
+  box-shadow: var(--sombra-flotante);
+  pointer-events: none;
+  transition: none;
+  will-change: translate;
+}
+/* Con una en la mano, las demás no responden al paso del cursor */
+.ob-tablero[data-en-mano] {
+  cursor: grabbing;
+}
+.ob-tablero[data-en-mano] .ob-ficha-kanban {
+  pointer-events: none;
+}
+.ob-ficha-kanban[data-levantada] {
+  --cara: var(--sup-3);
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  z-index: 2;
+  box-shadow:
+    var(--sombra-flotante),
+    0 0 0 var(--anillo-campo) var(--acento-suave);
+}
+/* El hueco donde va a caer. En una columna que ya está llena avisa antes de soltar */
+.ob-hueco {
+  --ob-tono: var(--acento);
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: calc(var(--r-tarjeta) - var(--ob-aire, 6px));
+  background:
+    linear-gradient(color-mix(in oklab, var(--ob-tono) 10%, transparent), color-mix(in oklab, var(--ob-tono) 10%, transparent)) padding-box,
+    linear-gradient(color-mix(in oklab, var(--ob-tono) 34%, transparent), color-mix(in oklab, var(--ob-tono) 34%, transparent)) border-box;
+  box-shadow: var(--sombra-hundido);
+}
+.ob-columna[data-exceso] .ob-hueco {
+  --ob-tono: var(--ambar);
+}
+/* Al caer, un anillo que se apaga: dice cuál fue */
+.ob-ficha-kanban[data-aterrizada]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--acento-suave);
+  opacity: 0;
+  pointer-events: none;
+  animation: ob-aterrizar 720ms var(--curva-suave);
+}
+@keyframes ob-aterrizar {
+  25% {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .ob-ficha-kanban__menu {
+    opacity: 1;
+  }
+  /* Cada deslizamiento termina en una columna; con una ficha en la mano, el tablero corre libre */
+  .ob-tablero:not([data-en-mano]) {
+    scroll-snap-type: x proximity;
+  }
+  .ob-columna {
+    scroll-snap-align: start;
+  }
+}
+@media (forced-colors: active) {
+  .ob-columna,
+  .ob-ficha-kanban,
+  .ob-hueco {
+    border-color: CanvasText;
+  }
+  .ob-columna__puestos > i {
+    border: 1px solid CanvasText;
+  }
+  .ob-columna__puestos > :is([data-ocupado], [data-sobra]) {
+    background: CanvasText;
+  }
+}
+/* En papel no se desplaza nada: las columnas salen enteras y se reparten el ancho de la hoja */
+@media print {
+  .ob-tablero,
+  .ob-tablero[data-lleno] {
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--esp-2);
+    height: auto;
+    overflow: visible;
+  }
+  .ob-ficha-kanban > * {
+    flex-wrap: wrap;
+  }
+  .ob-columna {
+    max-height: none;
+  }
+  .ob-columna__lista {
+    overflow: visible;
+  }
+  .ob-ficha-kanban {
+    break-inside: avoid;
+  }
+  .ob-ficha-kanban__pie {
+    flex-wrap: wrap;
+  }
+  .ob-ficha-kanban__menu {
+    display: none;
+  }
+}

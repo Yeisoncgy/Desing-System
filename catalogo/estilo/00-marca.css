@@ -1,0 +1,98 @@
+/* ---------- Marca de la casa ---------- */
+.cat-logo {
+  display: flex;
+  align-items: center;
+}
+.cat-logo img {
+  display: block;
+  width: 126px;
+  height: auto;
+}
+[data-theme="oscuro"] .cat-logo__claro,
+[data-theme="claro"] .cat-logo__oscuro {
+  display: none !important;
+}
+/* Con un tema de contraste de Windows manda el fondo de Windows, no el de la herramienta */
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .cat-logo .cat-logo__claro {
+    display: block !important;
+  }
+  .cat-logo .cat-logo__oscuro {
+    display: none !important;
+  }
+}
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .cat-logo .cat-logo__claro {
+    display: none !important;
+  }
+  .cat-logo .cat-logo__oscuro {
+    display: block !important;
+  }
+}
+.cat-simbolo img {
+  display: block;
+  border-radius: 7px;
+}
+.cat-version {
+  padding: 2px var(--esp-2-5) 0;
+  font-size: var(--txt-mini);
+  color: var(--lateral-texto-3);
+}
+.cat-muestra-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--marca);
+  box-shadow: inset 0 1px 0 var(--linea-hover);
+}
+.cat-marca-activa {
+  gap: 7px;
+}
+.cat-marcas {
+  width: 220px;
+}
+.cat-marcas__lista {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+.cat-marcas__taller {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--esp-2-5) var(--esp-4);
+  border-top: 1px solid var(--linea);
+  color: var(--acento-texto);
+  font-weight: var(--peso-medio);
+}
+.cat-marcas__taller:hover {
+  background: var(--lavado);
+}
+
+/* En el celular ese sitio es del título: la marca se cambia en Inicio y en su taller */
+@media (max-width: 760px) {
+  .cat-marca-activa {
+    display: none;
+  }
+}
+
+/* ---------- Dos armazones: el del catálogo y el de una herramienta (guion/05-armazon.js) ---------- */
+.ob-app[data-cat-modo="herramienta"] [data-cat-solo="catalogo"],
+.ob-app:not([data-cat-modo="herramienta"]) [data-cat-solo="herramienta"] {
+  display: none;
+}
+.cat-persona {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2-5);
+  padding: var(--esp-1) var(--esp-2);
+  color: var(--lateral-texto-1);
+  font-weight: var(--peso-medio);
+}
+.cat-persona small {
+  display: block;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-texto);
+  color: var(--lateral-texto-3);
+}

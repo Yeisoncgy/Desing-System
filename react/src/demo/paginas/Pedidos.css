@@ -1,0 +1,12 @@
+/* Los avisos salen encima del renglón de totales, no sobre él */
+@media (min-width: 761px) {
+  [data-sobre-totales] :is(.ob-avisos, .ob-procesos) {
+    bottom: calc(var(--margen-hoja) + var(--esp-5) + var(--alto-fila) + var(--esp-2));
+  }
+}
+/* En la hoja las siete casillas quedan justas */
+@media print {
+  [data-sobre-totales] .ob-tira__etiqueta {
+    font-size: 11px;
+  }
+}

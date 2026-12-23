@@ -1,6 +1,6 @@
 {
   "nombre": "Obsidiana · iconos",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "reticula": 24,
   "trazo": 1.5,
   "categorias": [
@@ -2008,6 +2008,13 @@
   ],
   "glifos": [
     {
+      "forma": "punto",
+      "etiquetas": [
+        "neutro",
+        "informativo"
+      ]
+    },
+    {
       "forma": "anillo",
       "etiquetas": [
         "pendiente",
@@ -2022,10 +2029,10 @@
       ]
     },
     {
-      "forma": "rombo",
+      "forma": "cursor",
       "etiquetas": [
-        "en tránsito",
-        "en movimiento"
+        "en curso",
+        "vivo"
       ]
     },
     {
@@ -2036,31 +2043,17 @@
       ]
     },
     {
+      "forma": "rombo",
+      "etiquetas": [
+        "vencido",
+        "urgente"
+      ]
+    },
+    {
       "forma": "guion",
       "etiquetas": [
         "anulado",
         "sin dato"
-      ]
-    },
-    {
-      "forma": "triangulo",
-      "etiquetas": [
-        "alerta",
-        "vencido"
-      ]
-    },
-    {
-      "forma": "cuadrado",
-      "etiquetas": [
-        "detenido",
-        "en pausa"
-      ]
-    },
-    {
-      "forma": "punto",
-      "etiquetas": [
-        "neutro",
-        "informativo"
       ]
     }
   ],

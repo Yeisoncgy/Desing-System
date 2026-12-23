@@ -9,26 +9,38 @@
  *     <pre class="ob-bloque-codigo__pre"><code>…</code></pre>
  *   </details>
  *
+ * Suelto es una consola hundida; dentro de una tarjeta se pega a su borde de abajo.
  * data-ob-copiar copia el texto del <code> del mismo bloque (o el de data-ob-copiar="#id") y
  * confirma con "Copiado" sin cambiar el ancho del botón.
  * Código en línea: <code class="ob-codigo-linea">--acento</code>.
  */
 .ob-bloque-codigo {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  --piel-p: linear-gradient(transparent, transparent);
+  border-radius: var(--r-interno);
+  box-shadow: var(--sombra-hundido);
+}
+.ob-tarjeta > .ob-bloque-codigo {
+  border: 0;
   border-top: 1px solid var(--linea);
+  border-radius: 0 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px);
+  background: none;
+  box-shadow: none;
 }
 .ob-bloque-codigo__cabeza {
   display: flex;
   align-items: center;
   gap: var(--esp-2);
-  height: 40px;
-  padding: 0 var(--esp-2) 0 var(--esp-4-5);
+  height: 42px;
+  padding: 0 var(--esp-2) 0 var(--esp-4);
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-3);
   list-style: none;
   user-select: none;
-  transition: color var(--t-hover) ease;
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-bloque-codigo__cabeza::-webkit-details-marker {
   display: none;
@@ -41,27 +53,33 @@
   border-radius: var(--r-control);
 }
 .ob-bloque-codigo__chevron {
-  transition: transform var(--t-estado) var(--curva);
+  transition: rotate var(--t-estado) var(--curva);
 }
 .ob-bloque-codigo[open] .ob-bloque-codigo__chevron {
-  transform: rotate(90deg);
+  rotate: 90deg;
 }
 .ob-bloque-codigo__copiar {
   margin-left: auto;
 }
 .ob-bloque-codigo__pre {
-  max-height: 360px;
+  max-height: 380px;
   margin: 0;
   overflow: auto;
-  padding: var(--esp-3) var(--esp-4-5) var(--esp-4);
+  background-color: var(--campo);
+  padding: var(--esp-3-5) var(--esp-4) var(--esp-4-5);
   border-top: 1px solid var(--linea);
-  border-radius: 0 0 var(--r-tarjeta) var(--r-tarjeta);
-  background: var(--lavado);
+  border-radius: 0 0 calc(var(--r-interno) - 1px) calc(var(--r-interno) - 1px);
   font-family: var(--fuente-codigo);
-  font-size: 12px;
-  line-height: 19px;
+  font-size: var(--txt-codigo);
+  line-height: 20px;
+  font-weight: var(--txt-codigo-peso);
   color: var(--texto-2);
   tab-size: 2;
+}
+.ob-tarjeta > .ob-bloque-codigo > .ob-bloque-codigo__pre {
+  border-radius: 0 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px);
+  background: var(--campo);
+  box-shadow: var(--sombra-hundido);
 }
 .ob-bloque-codigo[open] .ob-bloque-codigo__pre {
   animation: ob-aparecer var(--t-vista) var(--curva);
@@ -84,11 +102,12 @@
   color: var(--texto-3);
 }
 .ob-codigo-linea {
+  white-space: nowrap;
   padding: 1px 5px;
-  border: 1px solid var(--linea);
   border-radius: var(--r-mini);
-  background: var(--lavado);
+  background: var(--lavado-2);
   font-family: var(--fuente-codigo);
-  font-size: 12px;
+  font-size: 0.9em;
+  font-weight: var(--txt-codigo-peso);
   color: var(--texto-1);
 }

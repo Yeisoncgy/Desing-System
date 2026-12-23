@@ -1,0 +1,375 @@
+<!--{ "id": "tablas", "titulo": "Tablas", "grupo": "Datos", "icono": "tabla", "claves": "tabla datos filtros ordenar editar celda lote seleccion columnas paginacion densidad excel copiar sumar totales cuentas guardar miles filas", "contexto": "Se ordena, se filtra, se elige y se edita ahí mismo. Todo también con el teclado" }-->
+<muestra id="tabla-completa" titulo="Tabla de trabajo" texto="Arrastra por las casillas: abajo sale cuánto suman y Ctrl C las lleva a Excel. Doble clic edita una celda. Clic derecho la vuelve filtro." escena="libre" codigo="no" ancha>
+  <div class="ob-pila" data-cat-tabla="completa">
+    <div class="ob-barra-herramientas" role="toolbar" aria-label="Filtrar pedidos">
+      <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar pedidos" data-t-buscar data-ob-atajo="/"></div>
+      <button type="button" class="ob-boton ob-boton--secundario" id="t-boton-filtros" data-ob-popover="t-filtros">{i:filtro}Filtros<span class="ob-boton__contador" hidden>0</span></button>
+      <div class="ob-fichas" id="t-fichas"></div>
+      <div class="ob-barra-herramientas__derecha">
+        <span class="ob-barra-herramientas__texto" data-t-conteo aria-live="polite"></span>
+        <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Alto de las filas" data-ob-segmentado data-t-densidad>
+          <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="normal">Normal</button>
+          <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="compacta">Compacta</button>
+        </div>
+      </div>
+    </div>
+    <div class="ob-popover ob-popover--sin-relleno ob-filtros" id="t-filtros" aria-label="Filtros" data-ob-filtros data-fichas="#t-fichas" data-contador="#t-boton-filtros .ob-boton__contador" hidden>
+      <div class="ob-filtros__cuerpo">
+        <div class="ob-filtros__categorias">
+          <button type="button" class="ob-filtros__categoria" data-categoria="estado" aria-selected="true">{i:etiqueta}<span class="ob-filtros__categoria-texto">Estado</span></button>
+          <button type="button" class="ob-filtros__categoria" data-categoria="cliente">{i:clientes}<span class="ob-filtros__categoria-texto">Cliente</span></button>
+          <button type="button" class="ob-filtros__categoria" data-categoria="ciudad">{i:ubicacion}<span class="ob-filtros__categoria-texto">Ciudad</span></button>
+          <button type="button" class="ob-filtros__categoria" data-categoria="responsable">{i:usuario}<span class="ob-filtros__categoria-texto">Responsable</span></button>
+        </div>
+        <div class="ob-filtros__panel" data-categoria="estado" data-t-opciones="estado"></div>
+        <div class="ob-filtros__panel" data-categoria="cliente" data-t-opciones="cliente"></div>
+        <div class="ob-filtros__panel" data-categoria="ciudad" data-t-opciones="ciudad"></div>
+        <div class="ob-filtros__panel" data-categoria="responsable" data-t-opciones="responsable"></div>
+      </div>
+      <div class="ob-filtros__pie"><span class="ob-filtros__resumen">Sin filtros activos</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-ob-filtros-limpiar>Limpiar</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-cerrar>Listo</button></div>
+    </div>
+    <div class="ob-tabla-marco" data-ob-tabla data-seleccionable data-orden-externo id="t-marco" style="height: 456px">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Pedidos" data-redimensionable>
+          <colgroup><col style="width: 46px"><col style="width: 96px"><col style="width: 131px"><col style="width: 121px"><col style="width: 141px"><col style="width: 92px"><col style="width: 98px"><col style="width: 120px"><col style="width: 105px"></colgroup>
+          <thead><tr>
+            <th scope="col" data-elegir></th>
+            <th scope="col" data-fija data-id="id"><button type="button" class="ob-tabla__orden">Pedido</button></th>
+            <th scope="col" data-id="cliente"><button type="button" class="ob-tabla__orden">Cliente</button></th>
+            <th scope="col" data-id="estado"><button type="button" class="ob-tabla__orden">Estado</button></th>
+            <th scope="col" data-id="ciudad"><button type="button" class="ob-tabla__orden">Ciudad</button></th>
+            <th scope="col" data-id="cantidad" data-suma="u" data-alineacion="derecha"><button type="button" class="ob-tabla__orden">Cantidad</button></th>
+            <th scope="col" data-id="valor" data-suma="USD" data-alineacion="derecha" aria-sort="descending"><button type="button" class="ob-tabla__orden">Valor USD</button></th>
+            <th scope="col" data-id="responsable"><button type="button" class="ob-tabla__orden">Responsable</button></th>
+            <th scope="col" data-id="fecha"><button type="button" class="ob-tabla__orden">Entrega</button></th>
+          </tr></thead>
+          <tbody data-ob-menu-contextual="t-menu-fila"></tbody>
+        </table>
+      </div>
+      <footer class="ob-tabla__pie">
+        <span class="ob-tabla__conteo" data-t-pie></span>
+        <div class="ob-tabla__pie-derecha"><nav class="ob-paginacion" aria-label="Páginas" data-t-paginas></nav></div>
+      </footer>
+    </div>
+    <div class="ob-lote" data-ob-lote="#t-marco" hidden>
+      <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="completado">{i:check}Completar</button>
+      <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="exportar">{i:exportar}Exportar</button>
+      <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="anulado">{i:eliminar}Anular</button>
+    </div>
+    <div class="ob-menu" id="t-menu-fila" hidden>
+      <div role="group" data-ob-filtrar="t-filtros"></div>
+      <button type="button" class="ob-menu__elemento" role="menuitem" data-t-menu="abrir">{i:ver}<span class="ob-menu__texto">Abrir</span><span class="ob-menu__meta">Enter</span></button>
+      <button type="button" class="ob-menu__elemento" role="menuitem" data-t-menu="copiar">{i:copiar}<span class="ob-menu__texto">Copiar referencia</span></button>
+      <div class="ob-menu__separador" role="separator"></div>
+      <button type="button" class="ob-menu__elemento ob-menu__elemento--peligro" role="menuitem" data-t-menu="anular">{i:eliminar}<span class="ob-menu__texto">Anular</span></button>
+    </div>
+  </div>
+</muestra>
+<muestra titulo="Lo mínimo" texto="Una tabla normal de HTML. El JavaScript le pone el orden, el teclado y las casillas." escena="libre" ancha>
+<div class="ob-tabla-marco" data-ob-tabla data-seleccionable id="bodegas">
+  <div class="ob-tabla-desplazable">
+    <table class="ob-tabla" aria-label="Bodegas">
+      <thead><tr>
+        <th data-elegir scope="col"></th>
+        <th scope="col"><button type="button" class="ob-tabla__orden">Bodega</button></th>
+        <th scope="col"><button type="button" class="ob-tabla__orden">Ciudad</button></th>
+        <th data-id="cupo" data-alineacion="derecha" scope="col"><button type="button" class="ob-tabla__orden">Cupo</button></th>
+        <th data-id="encargado" scope="col">Encargado</th>
+      </tr></thead>
+      <tbody>
+        <tr data-fila data-id="norte"><td data-elegir></td><td>Bodega norte</td><td data-tono="secundario">Bogotá</td><td data-alineacion="derecha" data-editable="numero">4.200</td><td data-editable="lista" data-opciones="Ana Navarro,Bruno Salas,Carla Ríos">Ana Navarro</td></tr>
+        <tr data-fila data-id="puerto"><td data-elegir></td><td>Patio del puerto</td><td data-tono="secundario">Cartagena</td><td data-alineacion="derecha" data-editable="numero">11.500</td><td data-editable="lista" data-opciones="Ana Navarro,Bruno Salas,Carla Ríos">Bruno Salas</td></tr>
+        <tr data-fila data-id="sur"><td data-elegir></td><td>Centro sur</td><td data-tono="secundario">Cali</td><td data-alineacion="derecha" data-editable="numero">2.750</td><td data-editable="lista" data-opciones="Ana Navarro,Bruno Salas,Carla Ríos"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</muestra>
+<muestra titulo="Buscar y filtrar" texto="La barra entera: la búsqueda, los filtros con sus fichas y el conteo. Tocar un cliente o una ciudad también filtra." escena="libre" ancha>
+<div class="ob-pila">
+  <div class="ob-barra-herramientas" role="toolbar" aria-label="Filtrar entregas">
+    <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" id="buscar-salidas" placeholder="Pedido, cliente o ciudad" aria-label="Buscar entregas"></div>
+    <button type="button" class="ob-boton ob-boton--secundario" id="boton-filtros-salidas" data-ob-popover="filtros-salidas">{i:filtro}Filtros<span class="ob-boton__contador" hidden>0</span></button>
+    <div class="ob-fichas" id="fichas-salidas"></div>
+    <div class="ob-barra-herramientas__derecha"><span class="ob-barra-herramientas__texto" id="cuantas-salidas" aria-live="polite">5 entregas</span></div>
+  </div>
+  <div class="ob-popover ob-popover--sin-relleno ob-filtros" id="filtros-salidas" aria-label="Filtros" data-ob-filtros data-fichas="#fichas-salidas" data-contador="#boton-filtros-salidas .ob-boton__contador" hidden>
+    <div class="ob-filtros__cuerpo">
+      <div class="ob-filtros__categorias">
+        <button type="button" class="ob-filtros__categoria" data-categoria="cliente" aria-selected="true">{i:clientes}<span class="ob-filtros__categoria-texto">Cliente</span></button>
+        <button type="button" class="ob-filtros__categoria" data-categoria="ciudad">{i:ubicacion}<span class="ob-filtros__categoria-texto">Ciudad</span></button>
+      </div>
+      <div class="ob-filtros__panel" data-categoria="cliente">
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Altamira"></span><span class="ob-filtros__opcion-texto">Altamira</span></label>
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Lumen Andino"></span><span class="ob-filtros__opcion-texto">Lumen Andino</span></label>
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Nordika"></span><span class="ob-filtros__opcion-texto">Nordika</span></label>
+      </div>
+      <div class="ob-filtros__panel" data-categoria="ciudad">
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Bogotá"></span><span class="ob-filtros__opcion-texto">Bogotá</span></label>
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Lima"></span><span class="ob-filtros__opcion-texto">Lima</span></label>
+        <label class="ob-filtros__opcion"><span class="ob-casilla"><input type="checkbox" value="Medellín"></span><span class="ob-filtros__opcion-texto">Medellín</span></label>
+      </div>
+    </div>
+    <div class="ob-filtros__pie"><span class="ob-filtros__resumen">Sin filtros activos</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-ob-filtros-limpiar>Limpiar</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-cerrar>Listo</button></div>
+  </div>
+  <div class="ob-tabla-marco" data-ob-tabla id="salidas">
+    <div class="ob-tabla-desplazable">
+      <table class="ob-tabla" aria-label="Entregas de esta semana">
+        <thead><tr><th scope="col">Pedido</th><th scope="col" data-id="cliente">Cliente</th><th scope="col" data-id="ciudad">Ciudad</th><th scope="col">Entrega</th></tr></thead>
+        <tbody>
+          <tr data-fila data-id="PE-26014"><td data-codigo>PE-26014</td><td>Altamira</td><td>Bogotá</td><td data-tono="secundario">23 dic</td></tr>
+          <tr data-fila data-id="PE-26024"><td data-codigo>PE-26024</td><td>Lumen Andino</td><td>Medellín</td><td data-tono="secundario">24 dic</td></tr>
+          <tr data-fila data-id="PE-26029"><td data-codigo>PE-26029</td><td>Lumen Andino</td><td>Bogotá</td><td data-tono="secundario">22 dic</td></tr>
+          <tr data-fila data-id="PE-26041"><td data-codigo>PE-26041</td><td>Nordika</td><td>Lima</td><td data-tono="secundario">19 dic</td></tr>
+          <tr data-fila data-id="PE-26015"><td data-codigo>PE-26015</td><td>Nordika</td><td>Medellín</td><td data-tono="secundario">29 dic</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  const { normalizar } = Obsidiana.utilidades;
+  const [buscar, tabla, filtros, cuantas] = ["buscar-salidas", "salidas", "filtros-salidas", "cuantas-salidas"].map((id) => document.getElementById(id));
+  let elegido = {}; // { cliente: ["Altamira"], ciudad: [...] }
+
+  const filtrar = (quieta) => {
+    const texto = normalizar(buscar.value);
+    const pasa = ({ cells, textContent }) =>
+      normalizar(textContent).includes(texto) &&
+      (!elegido.cliente || elegido.cliente.includes(cells[1].textContent)) &&
+      (!elegido.ciudad || elegido.ciudad.includes(cells[2].textContent));
+    Obsidiana.tabla.filtrar(tabla, pasa, { quieta });
+    const n = [...tabla.querySelectorAll("tr[data-fila]")].filter((f) => !f.hidden).length;
+    cuantas.textContent = `${n} ${n === 1 ? "entrega" : "entregas"}`;
+  };
+  buscar.addEventListener("input", () => filtrar(true)); // mientras se escribe, las filas no se mueven
+  filtros.addEventListener("ob:filtros", (e) => {
+    elegido = e.detail.seleccion;
+    filtrar();
+  });
+  // Tocar un dato lo vuelve filtro: el data-id de su columna es el data-categoria del filtro
+  tabla.addEventListener("click", (e) => {
+    const celda = e.target.closest("td");
+    const columna = tabla.querySelectorAll("th")[celda?.cellIndex]?.dataset.id;
+    if (columna) Obsidiana.filtros.poner(filtros, columna, celda.textContent, { desde: celda });
+  });
+</script>
+</muestra>
+<muestra titulo="Totales que siguen a lo elegido" texto="El total cae debajo de su columna. Elige filas y suma solo esas. Ctrl C las copia como las espera Excel." escena="libre" media>
+<div class="ob-tabla-marco" data-ob-tabla>
+  <div class="ob-tabla-desplazable">
+    <table class="ob-tabla" aria-label="Pedidos por facturar">
+      <colgroup><col style="width: 46px"><col style="width: 88px"><col><col style="width: 88px"><col style="width: 104px"></colgroup>
+      <thead><tr>
+        <th data-elegir scope="col"></th><th scope="col">Pedido</th><th scope="col">Cliente</th>
+        <th data-suma="u" data-alineacion="derecha" scope="col">Cantidad</th>
+        <th data-suma="USD" data-alineacion="derecha" scope="col">Valor USD</th>
+      </tr></thead>
+      <tbody>
+        <tr data-fila data-id="PE-26014"><td data-elegir></td><td data-codigo>PE-26014</td><td>Altamira</td><td data-alineacion="derecha">412</td><td data-alineacion="derecha">12.480</td></tr>
+        <tr data-fila data-id="PE-26015"><td data-elegir></td><td data-codigo>PE-26015</td><td>Nordika</td><td data-alineacion="derecha">260</td><td data-alineacion="derecha">8.315</td></tr>
+        <tr data-fila data-id="PE-26016"><td data-elegir></td><td data-codigo>PE-26016</td><td>Brisa Textil</td><td data-alineacion="derecha">940</td><td data-alineacion="derecha">31.900</td></tr>
+        <tr data-fila data-id="PE-26018"><td data-elegir></td><td data-codigo>PE-26018</td><td>Ferrovía Sur</td><td data-alineacion="derecha">655</td><td data-alineacion="derecha">19.750</td></tr>
+      </tbody>
+      <tfoot><tr><td data-elegir></td><td colspan="2"><b data-ob-cuantas>4</b> pedidos</td><td data-total data-alineacion="derecha">2.267</td><td data-total data-alineacion="derecha">72.445</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+</muestra>
+<muestra titulo="Cuentas donde va un número" texto="En una celda de número o en un campo con data-ob-cuentas. El resultado asoma mientras se escribe y Enter lo deja puesto." escena="tarjeta col" media>
+  <div class="ob-formulario" style="--columnas: 2">
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-1">Valor con IVA</label><input class="ob-entrada" id="t-cuenta-1" value="12.480 + 19 %" data-ob-cuentas></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-2">Con 5 % de descuento</label><input class="ob-entrada" id="t-cuenta-2" value="8.315 - 5 %" data-ob-cuentas></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-3">Tres envíos iguales</label><input class="ob-entrada" id="t-cuenta-3" value="3 x 655" data-ob-cuentas></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-4">Cajas de 24</label><input class="ob-entrada" id="t-cuenta-4" value="(412 + 260) / 24" data-ob-cuentas></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-5">Falta por cobrar</label><input class="ob-entrada" id="t-cuenta-5" value="9.400 - 3.150" data-ob-cuentas></div>
+    <div class="ob-campo"><label class="ob-etiqueta" for="t-cuenta-6">Comisión</label><input class="ob-entrada" id="t-cuenta-6" value="48.805 x 3 %" data-ob-cuentas></div>
+  </div>
+  <guion>
+const campo = document.getElementById("t-cuenta-1");
+campo.addEventListener("ob:cambio", (e) => console.log(e.detail.valor)); // el número, ya calculado
+
+// La misma cuenta, desde el código: 14851.2
+Obsidiana.utilidades.calcular("12.480 + 19 %");
+  </guion>
+</muestra>
+<muestra titulo="La celda dice en qué va" texto="Cambia un cupo y mira el guion: parpadea mientras sube, se estira al quedar guardado y se parte si falló. Prueba con otra red." escena="libre" codigo="js" media>
+  <div class="ob-pila" data-cat-red>
+    <div class="ob-barra-herramientas">
+      <span class="ob-barra-herramientas__texto" id="t-red">La red</span>
+      <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-labelledby="t-red" data-ob-segmentado>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="bien">Va bien</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="falla">Falla</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="sin">No hay</button>
+      </div>
+      <div class="ob-barra-herramientas__derecha"><span class="ob-barra-herramientas__texto" data-por-subir aria-live="polite"></span></div>
+    </div>
+    <div class="ob-tabla-marco" data-ob-tabla id="cupos">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Cupos por cliente">
+          <thead><tr><th scope="col" data-id="cliente">Cliente</th><th scope="col" data-id="cupo" data-alineacion="derecha">Cupo USD</th><th scope="col" data-id="plazo" data-alineacion="derecha">Plazo, días</th></tr></thead>
+          <tbody>
+            <tr data-fila data-id="altamira"><td>Altamira</td><td data-alineacion="derecha" data-editable="numero">40.000</td><td data-alineacion="derecha" data-editable="numero">45</td></tr>
+            <tr data-fila data-id="nordika"><td>Nordika</td><td data-alineacion="derecha" data-editable="numero">25.000</td><td data-alineacion="derecha" data-editable="numero">30</td></tr>
+            <tr data-fila data-id="corvel"><td>Corvel Industrial</td><td data-alineacion="derecha" data-editable="numero">60.000</td><td data-alineacion="derecha" data-editable="numero">60</td></tr>
+            <tr data-fila data-id="brisa"><td>Brisa Textil</td><td data-alineacion="derecha" data-editable="numero">18.000</td><td data-alineacion="derecha" data-editable="numero">45</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <guion>
+cupos.addEventListener("ob:editar", (e) => {
+  const { id, columna, numero, esperar } = e.detail; // valor es lo que se lee, «9.100»; numero, 9100
+  esperar(guardar(id, columna, numero)); // una promesa: la celda cuenta el resto
+});
+
+// Si falla vuelve el valor de antes, con un aviso para reintentar.
+// Sin red el valor se queda y sube solo al volver:
+document.addEventListener("ob:por-subir", (e) => {
+  contexto.textContent = e.detail.cuantos ? `${e.detail.cuantos} por subir` : "";
+});
+  </guion>
+</muestra>
+<muestra titulo="Lo nuevo cae en su sitio" texto="Lo que creas se convierte en su fila. Lo que crea otra persona espera arriba, para no mover lo que estás leyendo." escena="libre" codigo="js" media>
+  <div class="ob-pila" data-cat-llegan>
+    <div class="ob-barra-herramientas">
+      <button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-crear>{i:nuevo}Crear uno</button>
+      <button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" data-llegan>Que lleguen 3</button>
+    </div>
+    <div class="ob-tabla-marco" data-ob-tabla id="recientes" style="height: 224px">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Últimos pedidos">
+          <colgroup><col style="width: 104px"><col><col style="width: 128px"><col style="width: 92px"></colgroup>
+          <thead><tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Estado</th><th scope="col" data-alineacion="derecha">Valor USD</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <guion>
+// La ventana, el botón o la ficha que se convierte en la fila
+Obsidiana.tabla.recibir("recientes", fila, { desde: "ventana-nuevo" });
+
+// De otra persona: un botón bajo el encabezado, «3 nuevos»
+Obsidiana.tabla.llegaron("recientes", 3, () => filas);
+  </guion>
+</muestra>
+<muestra titulo="Un dato se vuelve filtro" texto="Toca un cliente o una ciudad: el dato viaja hasta volverse la ficha y las demás filas cierran el hueco." escena="libre" codigo="js" media>
+  <div class="ob-pila" data-cat-dato>
+    <div class="ob-popover ob-popover--sin-relleno ob-filtros" id="d-filtros" aria-label="Filtros" data-ob-filtros data-fichas="#d-fichas" data-contador="#d-boton .ob-boton__contador" hidden>
+      <div class="ob-filtros__cuerpo">
+        <div class="ob-filtros__categorias">
+          <button type="button" class="ob-filtros__categoria" data-categoria="cliente" aria-selected="true">{i:clientes}<span class="ob-filtros__categoria-texto">Cliente</span></button>
+          <button type="button" class="ob-filtros__categoria" data-categoria="ciudad">{i:ubicacion}<span class="ob-filtros__categoria-texto">Ciudad</span></button>
+        </div>
+        <div class="ob-filtros__panel" data-categoria="cliente" data-t-opciones="cliente"></div>
+        <div class="ob-filtros__panel" data-categoria="ciudad" data-t-opciones="ciudad"></div>
+      </div>
+      <div class="ob-filtros__pie"><span class="ob-filtros__resumen">Sin filtros activos</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-ob-filtros-limpiar>Limpiar</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-cerrar>Listo</button></div>
+    </div>
+    <div class="ob-barra-herramientas" role="toolbar" aria-label="Filtrar entregas">
+      <button type="button" class="ob-boton ob-boton--secundario ob-boton--sm" id="d-boton" data-ob-popover="d-filtros">{i:filtro:14}Filtros<span class="ob-boton__contador" hidden>0</span></button>
+      <div class="ob-fichas" id="d-fichas"></div>
+    </div>
+    <div class="ob-tabla-marco" data-ob-tabla id="entregas">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Entregas de esta semana">
+          <colgroup><col style="width: 94px"><col style="width: 132px"><col><col style="width: 76px"></colgroup>
+          <thead><tr><th scope="col">Pedido</th><th scope="col" data-id="cliente">Cliente</th><th scope="col" data-id="ciudad">Ciudad</th><th scope="col">Entrega</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <guion>
+// data-id del encabezado = data-categoria del filtro
+entregas.addEventListener("click", (e) => {
+  const celda = e.target.closest("td");
+  const columna = entregas.querySelectorAll("th")[celda?.cellIndex]?.dataset.id;
+  if (columna) Obsidiana.filtros.poner("filtros", columna, celda.textContent, { desde: celda });
+});
+document.addEventListener("ob:filtros", (e) => {
+  const { cliente, ciudad } = e.detail.seleccion;
+  Obsidiana.tabla.filtrar("entregas", ({ cells }) =>
+    (!cliente || cliente.includes(cells[1].textContent)) && (!ciudad || ciudad.includes(cells[2].textContent)));
+});
+
+// En un menú de clic derecho sale solo, con «Solo Altamira» y «Todos menos Altamira»:
+// <div role="group" data-ob-filtrar="filtros"></div>
+  </guion>
+</muestra>
+<muestra titulo="Vistas guardadas" texto="Los filtros, el orden y las columnas con un nombre. El guion avisa que hay cambios sin guardar." escena="bandeja abierta" media>
+  <button type="button" class="ob-boton ob-boton--secundario" data-ob-menu="t-vistas"><span class="ob-vista-guardada" data-cambiada>Salen esta semana</span><span class="ob-boton__chevron" data-icono="chevron-abajo" data-tamano="14"></span></button>
+  <div class="ob-menu" id="t-vistas" hidden>
+    <div class="ob-menu__etiqueta">Vistas</div>
+    <button type="button" class="ob-menu__elemento" role="menuitemradio" aria-checked="true"><span class="ob-menu__cuerpo"><span>Salen esta semana</span><span class="ob-menu__descripcion">En curso, por fecha de entrega</span></span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitemradio" aria-checked="false"><span class="ob-menu__cuerpo"><span>Sin responsable</span><span class="ob-menu__descripcion">Pendientes, los más viejos primero</span></span></button>
+    <div class="ob-menu__separador" role="separator"></div>
+    <button type="button" class="ob-menu__elemento" role="menuitem">{i:guardar}<span class="ob-menu__texto">Guardar los cambios</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem">{i:nuevo}<span class="ob-menu__texto">Guardar como otra vista</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem">{i:deshacer}<span class="ob-menu__texto">Volver a como estaba</span></button>
+  </div>
+  <estampa de="t-vistas" toca="[data-ob-menu]"/>
+</muestra>
+<muestra id="miles-de-filas" titulo="Miles de filas" texto="Con más de 200, en el documento solo están las que se ven. Ordenar o buscar entre diez mil se siente igual que entre cuarenta." escena="libre" codigo="js" ancha>
+  <div class="ob-pila" data-cat-miles>
+    <div class="ob-barra-herramientas" role="toolbar" aria-label="Buscar entre miles">
+      <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Pedido o cliente" aria-label="Buscar entre miles"></div>
+      <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Cuántas filas" data-ob-segmentado>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="144">144</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="2000">2.000</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="10000">10.000</button>
+      </div>
+      <div class="ob-barra-herramientas__derecha"><span class="ob-barra-herramientas__texto" data-puestas></span></div>
+    </div>
+    <div class="ob-tabla-marco" data-ob-tabla id="miles" style="height: 320px">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Todos los pedidos" data-densidad="compacta">
+          <colgroup><col style="width: 116px"><col><col style="width: 172px"><col style="width: 120px"><col style="width: 132px"></colgroup>
+          <thead><tr>
+            <th scope="col"><button type="button" class="ob-tabla__orden">Pedido</button></th>
+            <th scope="col"><button type="button" class="ob-tabla__orden">Cliente</button></th>
+            <th scope="col"><button type="button" class="ob-tabla__orden">Ciudad</button></th>
+            <th scope="col" data-suma="USD" data-alineacion="derecha"><button type="button" class="ob-tabla__orden">Valor USD</button></th>
+            <th scope="col"><button type="button" class="ob-tabla__orden">Entrega</button></th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="3"><b data-ob-cuantas>0</b> pedidos</td><td data-total data-alineacion="derecha"></td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <guion>
+Obsidiana.tabla.poner("miles", filas); // elementos <tr>, en el orden en que van
+
+// Mientras se escribe, sin deslizar
+buscar.addEventListener("input", () => {
+  const texto = Obsidiana.utilidades.normalizar(buscar.value);
+  Obsidiana.tabla.filtrar("miles", (fila) => Obsidiana.utilidades.normalizar(fila.textContent).includes(texto), { quieta: true });
+});
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Números a la derecha, texto a la izquierda, y la unidad en el título de la columna
+Sí | La primera columna fija cuando la tabla se desliza
+Sí | Cambiar tus datos cuando la promesa se cumpla, no antes
+No | Recortar un dato: la columna se ensancha o la tabla se desliza
+No | Botones de editar y borrar repetidos en cada fila
+No | Decir «guardado» antes de que el servidor conteste
+</uso>
+<teclas>
+↑ | fila anterior; con Mayús, la va eligiendo
+↓ | fila siguiente
+Espacio | elige la fila
+Ctrl+A | elige todas
+Ctrl+C | copia lo elegido, para Excel
+Enter | abre la fila, o edita la celda
+F2 | edita la celda
+Supr | borra lo que dice la celda
+Ctrl+Z | deshace lo último
+Escape | suelta la selección o deja la celda como estaba
+</teclas>
+</div>

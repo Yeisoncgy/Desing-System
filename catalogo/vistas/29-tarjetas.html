@@ -1,0 +1,124 @@
+<!--{ "id": "tarjetas", "titulo": "Tarjetas y listas", "grupo": "Piezas", "icono": "capas", "claves": "tarjeta lista ficha tecnica descripcion elegir abrir separador encabezado pie rejilla documentos", "contexto": "Una tarjeta es un objeto: se abre, se elige o se lee sola. Lo demás se separa con espacio" }-->
+<muestra titulo="Que se abre" ancha texto="Toda la tarjeta es el botón. Sube al acercarse, se asienta al pulsar y se convierte en su ventana." escena="bandeja libre">
+  <div class="ob-rejilla" style="--columnas: 3; --columna-min: 240px">
+    <button type="button" class="ob-tarjeta ob-tarjeta--interactiva" data-ob-abrir="informe-pedidos"><span class="ob-tarjeta__cuerpo"><span class="ob-cifra">
+      <span class="ob-cifra__etiqueta">Pedidos de diciembre</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="48">48</span></span><span class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-valores="11,12,7,10,12,9,7" data-etiquetas="S47,S48,S49,S50,S51,S52,S53" data-unidad="pedidos"></span></span></span>
+      <span class="ob-cifra__contexto">18 siguen abiertos</span>
+    </span></span></button>
+    <button type="button" class="ob-tarjeta ob-tarjeta--interactiva" data-ob-abrir="informe-tiempo"><span class="ob-tarjeta__cuerpo"><span class="ob-cifra">
+      <span class="ob-cifra__etiqueta">Entregas a tiempo</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="90">90</span><span class="ob-cifra__unidad">%</span></span><span class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-valores="100,92,94,95,92,90,90" data-etiquetas="8 dic,10 dic,12 dic,15 dic,17 dic,19 dic,22 dic" data-unidad="%"></span></span></span>
+      <span class="ob-cifra__contexto">27 llegaron y 3 se vencieron</span>
+    </span></span></button>
+    <button type="button" class="ob-tarjeta ob-tarjeta--interactiva" data-ob-abrir="informe-cobrar"><span class="ob-tarjeta__cuerpo"><span class="ob-cifra">
+      <span class="ob-cifra__etiqueta">Por cobrar</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" data-ob-cifra="130065">130.065</span></span><span class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-valores="0,0,53,73,108,124,130" data-etiquetas="8 dic,10 dic,12 dic,15 dic,17 dic,19 dic,22 dic" data-prefijo="USD" data-unidad="mil"></span></span></span>
+      <span class="ob-cifra__contexto">6 clientes, un tercio es de Altamira</span>
+    </span></span></button>
+  </div>
+  <!-- La ventana de la primera. Las otras dos, igual: el id es el de data-ob-abrir -->
+  <div class="ob-dialogo" id="informe-pedidos" hidden>
+    <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Pedidos por semana</h2><p class="ob-dialogo__descripcion">48 en diciembre. 18 siguen abiertos.</p></div>
+    <div class="ob-dialogo__cuerpo"><div class="ob-grafica" data-ob-grafica="barras" data-valores="12,12,11,12,7,10,12,9,7" data-etiquetas="S45,S46,S47,S48,S49,S50,S51,S52,S53" data-unidad="pedidos" data-resaltar="7" style="height: 200px" role="img" aria-label="Pedidos por semana; esta tiene 9"></div></div>
+    <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar data-ob-foco-inicial>Cerrar</button></div></div>
+  </div>
+</muestra>
+<muestra titulo="Que se elige" texto="Por dentro es un radio: funciona con el teclado y viaja en el formulario. La elegida enciende su filo." escena="bandeja libre">
+  <div class="ob-rejilla" role="radiogroup" aria-label="Forma de pago" style="--columnas: 3; --columna-min: 172px">
+    <label class="ob-tarjeta ob-tarjeta--interactiva"><input type="radio" class="ob-solo-lector" name="tj-pago" value="contado"><span class="ob-tarjeta__cuerpo"><span class="ob-cifra ob-cifra--secundaria">
+      <span class="ob-cifra__etiqueta">De contado</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero">12.106</span></span></span>
+      <span class="ob-cifra__contexto">3 % menos, hoy mismo</span>
+    </span></span></label>
+    <label class="ob-tarjeta ob-tarjeta--interactiva"><input type="radio" class="ob-solo-lector" name="tj-pago" value="30" checked><span class="ob-tarjeta__cuerpo"><span class="ob-cifra ob-cifra--secundaria">
+      <span class="ob-cifra__etiqueta">A 30 días</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero">12.480</span></span></span>
+      <span class="ob-cifra__contexto">Vence el 21 de enero</span>
+    </span></span></label>
+    <label class="ob-tarjeta ob-tarjeta--interactiva"><input type="radio" class="ob-solo-lector" name="tj-pago" value="dos"><span class="ob-tarjeta__cuerpo"><span class="ob-cifra ob-cifra--secundaria">
+      <span class="ob-cifra__etiqueta">En dos pagos</span>
+      <span class="ob-cifra__fila"><span class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero">6.240</span></span></span>
+      <span class="ob-cifra__contexto">Hoy y al entregar</span>
+    </span></span></label>
+  </div>
+</muestra>
+<muestra titulo="Por partes" texto="Adentro se divide con una línea, no con otra tarjeta. Si no caben al lado, bajan." escena="libre">
+  <section class="ob-tarjeta">
+    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Despacho DS-1182</h2><span class="ob-tarjeta__meta">Sale a las 4:30</span></header>
+    <div class="ob-tarjeta__partes">
+      <div>
+        <div class="ob-progreso-caja"><div class="ob-progreso-caja__cabeza"><span>Camión TKR 482</span><span>82 %</span></div><div class="ob-progreso" role="progressbar" aria-label="Camión TKR 482" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100" style="--valor: 0.82"><span class="ob-progreso__barra"></span></div></div>
+        <p class="ob-tarjeta__subtitulo" style="margin-top: var(--esp-3)">8,2 de 10 m³, 3 paradas</p>
+      </div>
+      <div>
+        <div class="ob-progreso-caja"><div class="ob-progreso-caja__cabeza"><span>Camión WNX 107</span><span>45 %</span></div><div class="ob-progreso" role="progressbar" aria-label="Camión WNX 107" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" style="--valor: 0.45"><span class="ob-progreso__barra"></span></div></div>
+        <p class="ob-tarjeta__subtitulo" style="margin-top: var(--esp-3)">4,5 de 10 m³, 1 parada</p>
+      </div>
+    </div>
+  </section>
+</muestra>
+<muestra titulo="Tarjeta" media texto="Encabezado, cuerpo y pie. Cada parte es opcional." escena="libre">
+  <section class="ob-tarjeta">
+    <header class="ob-tarjeta__encabezado">
+      <span class="ob-tarjeta__icono">{i:camion}</span>
+      <h2 class="ob-tarjeta__titulo">En curso</h2>
+      <span class="ob-tarjeta__meta">3 de 6</span>
+      <div class="ob-tarjeta__acciones"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--icono ob-boton--sm" aria-label="Más opciones">{i:mas-opciones}</button></div>
+    </header>
+    <div class="ob-tarjeta__cuerpo">
+      <div class="ob-lista ob-lista--lineas">
+        <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Lumen Andino</p><p class="ob-lista__subtitulo">Bogotá · 1.793 u</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso" data-vivo><span class="ob-glifo"></span>Sale hoy</span></div></div>
+        <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Ferrovía Sur</p><p class="ob-lista__subtitulo">Ciudad de Panamá · 1.000 u</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>Sale hoy</span></div></div>
+        <div class="ob-lista__elemento"><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Altamira</p><p class="ob-lista__subtitulo">Bogotá · 412 u</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>Mañana</span></div></div>
+      </div>
+    </div>
+    <footer class="ob-tarjeta__pie">6.635 unidades<button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" style="margin-left: auto">Ver los 6</button></footer>
+  </section>
+</muestra>
+<muestra titulo="Ficha en filas" media texto="Para una columna angosta, o cuando los datos son muchos." escena="tarjeta col">
+  <dl class="ob-descripcion ob-descripcion--filas">
+    <div class="ob-descripcion__par"><dt>Material</dt><dd>Fieltro reciclado, 24 mm</dd></div>
+    <div class="ob-descripcion__par"><dt>Medida</dt><dd data-cifras>60 × 120 cm</dd></div>
+    <div class="ob-descripcion__par"><dt>Peso</dt><dd data-cifras>1,8 kg</dd></div>
+    <div class="ob-descripcion__par"><dt>Por caja</dt><dd data-cifras>36 unidades</dd></div>
+    <div class="ob-descripcion__par"><dt>Código</dt><dd data-codigo>AC-2460-GR</dd></div>
+  </dl>
+</muestra>
+<muestra titulo="Lista" media texto="Cuando cada cosa se dice con un nombre y un dato. Con más datos, una tabla." escena="tarjeta col justa">
+  <div class="ob-lista">
+    <button type="button" class="ob-lista__elemento"><span class="ob-lista__icono">{i:documento}</span><span class="ob-lista__cuerpo"><span class="ob-lista__titulo">PE-26014 · Altamira</span><span class="ob-lista__subtitulo">412 u, entrega 23 dic</span></span><span class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></span></button>
+    <button type="button" class="ob-lista__elemento" aria-current="true"><span class="ob-lista__icono">{i:documento}</span><span class="ob-lista__cuerpo"><span class="ob-lista__titulo">PE-26015 · Nordika</span><span class="ob-lista__subtitulo">260 u, entrega 29 dic</span></span><span class="ob-lista__fin"><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Pendiente</span></span></button>
+    <button type="button" class="ob-lista__elemento"><span class="ob-lista__icono">{i:documento}</span><span class="ob-lista__cuerpo"><span class="ob-lista__titulo">PE-26016 · Brisa Textil</span><span class="ob-lista__subtitulo">940 u, entregado el 11 dic</span></span><span class="ob-lista__fin"><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Completado</span></span></button>
+  </div>
+</muestra>
+<muestra titulo="Documentos" media texto="Cada fila es una pieza suelta, con lo que se puede hacer a la derecha." escena="libre">
+  <ul class="ob-lista ob-lista--tarjetas">
+    <li class="ob-lista__elemento"><span class="ob-lista__icono">{i:archivo-pdf}</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Factura FV-2231.pdf</p></div><div class="ob-lista__fin"><span class="ob-texto-3">240 KB</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--icono ob-boton--sm" aria-label="Descargar Factura FV-2231.pdf" data-cat-guardar>{i:descargar}</button></div></li>
+    <li class="ob-lista__elemento"><span class="ob-lista__icono">{i:archivo-excel}</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Lista de empaque.xlsx</p></div><div class="ob-lista__fin"><span class="ob-texto-3">38 KB</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--icono ob-boton--sm" aria-label="Descargar Lista de empaque.xlsx" data-cat-guardar>{i:descargar}</button></div></li>
+    <li class="ob-lista__elemento"><span class="ob-lista__icono">{i:firma}</span><div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Recibido y firmado.pdf</p></div><div class="ob-lista__fin"><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Falta</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--icono ob-boton--sm" aria-label="Subir Recibido y firmado.pdf">{i:subir}</button></div></li>
+  </ul>
+</muestra>
+<muestra titulo="Ficha técnica" media texto="El nombre del dato en gris y el dato en firme. Lo que no se sabe es una raya." escena="tarjeta col">
+  <dl class="ob-descripcion" style="--columnas: 2">
+    <div class="ob-descripcion__par"><dt>Cliente</dt><dd>Altamira</dd></div>
+    <div class="ob-descripcion__par"><dt>Referencia</dt><dd data-codigo>PE-26014</dd></div>
+    <div class="ob-descripcion__par"><dt>Producto</dt><dd>Paneles acústicos</dd></div>
+    <div class="ob-descripcion__par"><dt>Valor</dt><dd data-cifras>USD 12.480</dd></div>
+    <div class="ob-descripcion__par"><dt>Entrega</dt><dd data-cifras>23 dic 2026</dd></div>
+    <div class="ob-descripcion__par"><dt>Quién lo recibió</dt><dd class="ob-vacio-valor">—</dd></div>
+  </dl>
+</muestra>
+<muestra titulo="Separador" media texto="Casi nunca hace falta. Con una palabra, para dar otra salida." escena="tarjeta centro">
+  <div class="ob-pila" style="width: min(260px, 100%)">
+    <button type="button" class="ob-boton ob-boton--secundario ob-boton--bloque">{i:importar}Importar un archivo</button>
+    <div class="ob-separador-texto">o</div>
+    <button type="button" class="ob-boton ob-boton--fantasma ob-boton--bloque">Escribirlo a mano</button>
+  </div>
+</muestra>
+<uso>
+Sí | Tarjetas del mismo alto cuando van en fila
+Sí | Una sola acción en el pie. Las demás, en el menú
+No | Una tarjeta por sección: el espacio ya las separa
+No | Una tarjeta entera que se abre y además tiene botones adentro
+</uso>

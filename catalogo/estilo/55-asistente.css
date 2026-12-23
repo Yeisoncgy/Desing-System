@@ -1,0 +1,378 @@
+/* ---------- Asistente: la página y la pantalla en uso ---------- */
+.cat-conversacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+
+/* El motivo a la izquierda y la petición a la derecha: pasar por una palabra enciende su renglón */
+.cat-permiso {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 600px);
+  align-items: center;
+  gap: var(--esp-6) var(--esp-10);
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.cat-trabajo {
+  width: 100%;
+  min-height: 150px; /* lo que mide con los tres pasos: al plegarse no mueve la página */
+}
+.cat-trabajo .ob-turno__quien > .ob-boton {
+  margin-left: auto;
+}
+@media (max-width: 1060px) {
+  .cat-permiso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * La pantalla en uso: la conversación a la izquierda; a la derecha, la hoja que cambia. Las dos se
+ * desplazan por dentro, así que llevan fondo macizo y la misma luz de la hoja, en el mismo sitio.
+ */
+.cat-pantalla-ia {
+  --ia-luz: var(--grano), var(--lienzo-luz);
+  --ia-reserva: calc(var(--relleno-pagina) - var(--relleno-derecho, var(--relleno-pagina))); /* lo que la hoja ya guarda para su barra */
+  height: calc(100dvh - var(--alto-superior) - var(--margen-hoja) - 2px);
+  min-height: 440px;
+  container: ia / size;
+}
+.cat-pantalla-ia > .ob-division {
+  height: 100%;
+}
+.cat-ia-hilo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: none; /* no se desplaza: debajo del cuadro de escribir se ve la hoja */
+}
+.cat-ia-hilo > .ob-hilo {
+  padding: var(--esp-6) calc(var(--relleno-pagina) - var(--ob-barra, 0px)) var(--esp-5) var(--relleno-pagina);
+}
+.cat-ia-hilo .ob-hilo__volver {
+  bottom: calc(-1 * var(--esp-2)); /* en el margen que va bajo la conversación: tapa lo menos posible */
+}
+.cat-ia-redactor {
+  padding: 0 var(--relleno-pagina) var(--esp-5);
+}
+.cat-ia-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-6) calc(var(--relleno-pagina) - var(--ia-reserva)) var(--esp-6) var(--relleno-pagina);
+  overflow-x: hidden;
+  container: hoja / inline-size;
+}
+:is(.cat-ia-hilo > .ob-hilo, .cat-ia-hoja) {
+  background-color: var(--ob-superficie);
+  background-image: var(--ia-luz);
+  background-attachment: local;
+  background-size: var(--grano-lado), 100cqi 200px;
+  background-repeat: repeat, no-repeat;
+}
+.cat-ia-hoja {
+  background-position: 0 0, 100% 0;
+}
+.cat-ia-hoja__cabeza {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+.cat-ia-tabla {
+  flex: none;
+}
+
+/* Qué cambia y por qué: ocupan el alto que sobra */
+.cat-ia-prueba {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(218px, 5fr) minmax(0, 7fr); /* 218: «USD 215.000» y «+30.000» en un renglón */
+  min-height: 168px;
+}
+.cat-ia-prueba > * {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--esp-3-5) var(--esp-4-5);
+}
+.cat-ia-rotulo {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-ia-rotulo > h2 {
+  flex: none;
+  font-weight: var(--peso-medio);
+  font-stretch: var(--ancho-texto);
+  color: var(--texto-2);
+}
+.cat-ia-rotulo > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Cada cuenta en su mitad, sea cual sea el alto */
+.cat-ia-cifra {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: var(--esp-1-5);
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.cat-ia-cifra + .cat-ia-cifra {
+  border-top: 1px solid var(--linea);
+}
+.cat-ia-valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--esp-2-5);
+  font-size: var(--txt-cuerpo);
+  line-height: var(--txt-cuerpo-alto);
+  color: var(--texto-1);
+}
+.cat-ia-valor > .ob-propuesta[data-nada] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--t-salida) var(--curva-suave),
+    visibility 0s var(--t-salida);
+}
+.cat-ia-valor small {
+  font-size: var(--txt-cuerpo);
+  font-weight: var(--peso-medio);
+  font-stretch: var(--ancho-texto);
+  letter-spacing: 0;
+  color: var(--texto-3);
+}
+/* El cupo de punta a punta: lo que deben, lo libre y, hundido, lo que se propone */
+.cat-ia-uso {
+  position: relative;
+  height: 8px;
+  margin: var(--esp-1-5) 0 var(--esp-1);
+  overflow: hidden;
+  border-radius: var(--r-mini);
+  background: var(--carril);
+  box-shadow: var(--sombra-hundido-fuerte), inset 0 0 0 1px var(--cursor);
+}
+.cat-ia-uso > i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--texto-3) 46%, var(--sup-1));
+  transform: scaleX(0); /* al abrir crece con las cifras */
+  transform-origin: 0 50%;
+  transition: transform var(--t-cifra) var(--curva);
+}
+.cat-ia-uso > i + i {
+  background: var(--grafica-barra);
+}
+@media (forced-colors: active) {
+  .cat-ia-uso,
+  .cat-ia-uso > i {
+    forced-color-adjust: none;
+  }
+}
+.cat-ia-porque {
+  position: relative;
+  border-left: 1px solid var(--linea);
+  border-radius: 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px) 0;
+  outline: none;
+}
+.cat-ia-porque > .ob-t-titulo-tarjeta {
+  margin-top: 2px;
+}
+.cat-ia-grafica {
+  flex: 1 1 0;
+  width: auto;
+  min-height: 72px;
+  margin-top: var(--esp-2);
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+.cat-ia-grafica[data-sin] {
+  opacity: 0;
+  visibility: hidden;
+}
+.cat-ia-sin {
+  position: absolute;
+  top: 56px;
+  left: var(--esp-4-5);
+  color: var(--texto-2);
+  opacity: 0;
+  visibility: hidden;
+}
+.cat-ia-grafica[data-sin] + .cat-ia-sin {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--t-estado) var(--curva-suave);
+}
+/* Tarde va hacia abajo y en rojo */
+.cat-ia-grafica .ob-grafica__barra--negativa {
+  fill: var(--rojo);
+}
+
+@container hoja (min-width: 800px) {
+  .cat-ia-valor > .ob-t-cifra-2 {
+    font-size: var(--txt-cifra);
+    line-height: var(--txt-cifra-alto);
+    letter-spacing: var(--txt-cifra-espacio);
+  }
+}
+@container ia (max-width: 1060px) {
+  .cat-ia-hilo,
+  .cat-ia-hoja {
+    --relleno-pagina: 24px;
+  }
+}
+/* En un portátil bajo, filas más juntas: así la prueba cabe sin desplazar */
+@container ia (max-height: 700px) {
+  .cat-ia-hilo > .ob-hilo {
+    gap: var(--esp-5);
+    padding-top: var(--esp-5);
+  }
+  .cat-ia-hoja {
+    gap: var(--esp-3);
+    padding-block: var(--esp-5);
+  }
+  .cat-ia-tabla {
+    --alto-fila: 36px;
+    --alto-encabezado-tabla: 34px;
+  }
+}
+@container ia (max-height: 560px) {
+  .cat-ia-cifra {
+    padding-block: 2px;
+  }
+  .cat-ia-cifra > [data-ia-deben] {
+    display: none;
+  }
+}
+/*
+ * La hoja angosta, porque corrieron la junta, por media pantalla o en un celular. Caben tres columnas: lo
+ * que debe pasa debajo del nombre, y el valor nuevo, debajo del de hoy.
+ */
+.cat-ia-debe {
+  display: none;
+}
+@container hoja (max-width: 502px) {
+  .cat-ia-tabla .ob-tabla {
+    table-layout: auto;
+  }
+  .cat-ia-tabla :is(col, th, td):nth-child(3) {
+    display: none;
+  }
+  .cat-ia-tabla td {
+    height: 62px;
+  }
+  .cat-ia-debe {
+    display: block;
+    font-size: var(--txt-etiqueta);
+    line-height: var(--txt-etiqueta-alto);
+    color: var(--texto-3);
+  }
+  .cat-ia-tabla .ob-propuesta {
+    flex-flow: column nowrap;
+    align-items: flex-start;
+  }
+  .cat-ia-tabla [data-alineacion="derecha"] > .ob-propuesta {
+    align-items: flex-end;
+  }
+  .cat-ia-tabla .ob-propuesta ins {
+    padding-block: 3px; /* con los dos valores, el blanco para el dedo ya mide 52 */
+  }
+  /* El valor que se va se funde donde estaba: encima o debajo, no al lado */
+  .cat-ia-tabla .ob-propuesta :is(s, ins) {
+    left: 0;
+  }
+  .cat-ia-tabla [data-alineacion="derecha"] > .ob-propuesta :is(s, ins) {
+    right: 0;
+    left: auto;
+  }
+  .cat-ia-prueba {
+    min-height: 212px;
+  }
+}
+@container hoja (max-width: 440px) {
+  .cat-ia-prueba {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat-ia-cifra {
+    padding-block: var(--esp-3);
+  }
+  .cat-ia-porque {
+    border-top: 1px solid var(--linea);
+    border-left: 0;
+    border-radius: 0;
+  }
+  .cat-ia-grafica {
+    flex: none;
+    height: 150px;
+  }
+}
+
+/* En el celular todo es una sola página: la conversación, el cuadro de escribir y la hoja */
+@media (max-width: 760px) {
+  .cat-pantalla-ia {
+    height: auto;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  :is(.cat-ia-hilo > .ob-hilo, .cat-ia-hoja) {
+    flex: none;
+    overflow: visible;
+    background: none;
+  }
+}
+/* En papel, la conversación y debajo la hoja, enteras */
+@media print {
+  .cat-pantalla-ia {
+    height: auto;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .cat-pantalla-ia > .ob-division {
+    display: block;
+    height: auto;
+  }
+  .cat-ia-hilo,
+  .cat-ia-hilo > .ob-hilo,
+  .cat-ia-hoja {
+    overflow: visible;
+    padding: 0;
+    background: none;
+  }
+  .cat-ia-hoja {
+    margin-top: var(--esp-6);
+  }
+  .cat-pantalla-ia .ob-divisor,
+  .cat-ia-redactor,
+  [data-ia-repetir],
+  .cat-ia-tabla td:first-child::before {
+    display: none;
+  }
+  .cat-ia-grafica {
+    flex: none;
+    height: 200px; /* así cabe en la misma hoja que la tabla */
+  }
+  .cat-ia-uso {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

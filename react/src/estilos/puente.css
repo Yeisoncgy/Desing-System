@@ -1,0 +1,124 @@
+/*
+ * Obsidiana · puente con las librerías de comportamiento.
+ *
+ * Aquí no hay apariencia nueva: solo se traducen los estados que ponen Radix y cmdk a los
+ * que ya entiende el sistema (data-estado, data-activo, aria-selected…). Si una pieza puede llevar
+ * el atributo correcto desde su componente, se hace allí y no aquí.
+ */
+
+/* ------------------------------------------------------------------------------------------ */
+/* Flotantes de Radix (menú, popover, lista, pista, tarjeta emergente)                          */
+/* ------------------------------------------------------------------------------------------ */
+
+/* Radix coloca un envoltorio y la pieza va dentro, en el flujo. El origen es el centro del ancla:
+   por eso crece desde lo que la llamó. */
+[data-radix-popper-content-wrapper] > :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente) {
+  --puente-x: calc(var(--radix-popper-anchor-width, 0px) / 2);
+  --puente-y: calc(var(--radix-popper-anchor-height, 0px) / 2);
+  position: relative;
+  top: auto;
+  left: auto;
+}
+[data-radix-popper-content-wrapper] > .ob-menu {
+  max-height: min(calc(100dvh - 24px), max(120px, var(--radix-popper-available-height, 100dvh)));
+}
+/* Uno más alto que su sitio (lib/canto.ts lo dejó del alto de la pantalla) se corre hasta caber, aunque tape su botón */
+[data-radix-popper-content-wrapper] > .ob-popover[data-side="bottom"] {
+  translate: 0 min(0px, var(--radix-popper-available-height, 100dvh) - 100%);
+}
+[data-radix-popper-content-wrapper] > .ob-popover[data-side="top"] {
+  translate: 0 max(0px, 100% - var(--radix-popper-available-height, 100dvh));
+}
+[data-radix-popper-content-wrapper] > [data-side="bottom"][data-align="start"] {
+  --ob-origen: var(--puente-x) 0;
+}
+[data-radix-popper-content-wrapper] > [data-side="bottom"][data-align="center"] {
+  --ob-origen: 50% 0;
+}
+[data-radix-popper-content-wrapper] > [data-side="bottom"][data-align="end"] {
+  --ob-origen: calc(100% - var(--puente-x)) 0;
+}
+[data-radix-popper-content-wrapper] > [data-side="top"][data-align="start"] {
+  --ob-origen: var(--puente-x) 100%;
+}
+[data-radix-popper-content-wrapper] > [data-side="top"][data-align="center"] {
+  --ob-origen: 50% 100%;
+}
+[data-radix-popper-content-wrapper] > [data-side="top"][data-align="end"] {
+  --ob-origen: calc(100% - var(--puente-x)) 100%;
+}
+[data-radix-popper-content-wrapper] > [data-side="right"] {
+  --ob-origen: 0 var(--puente-y);
+}
+[data-radix-popper-content-wrapper] > [data-side="left"] {
+  --ob-origen: 100% var(--puente-y);
+}
+
+/* Entran con data-estado="abierto" (lo pone el componente) y salen con el data-state de Radix */
+:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente)[data-state="closed"] {
+  animation: ob-salir-flotante var(--t-salida) var(--curva-suave) forwards;
+  pointer-events: none;
+}
+/* Al recorrer una fila de iconos, las pistas siguientes salen al instante */
+.ob-pista[data-state="instant-open"] {
+  transition: none;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Elementos resaltados: data-highlighted (Radix) y data-selected (cmdk) son data-activo         */
+/* ------------------------------------------------------------------------------------------ */
+.ob-menu__elemento[data-highlighted],
+.ob-opcion:is([data-highlighted], [data-selected="true"]) {
+  background: var(--lavado-3);
+}
+.ob-menu__elemento[data-highlighted] > svg,
+.ob-opcion:is([data-highlighted], [data-selected="true"]) > svg {
+  color: var(--texto-1);
+}
+.ob-menu__elemento--peligro[data-highlighted] {
+  background: var(--lavado-rojo);
+}
+.ob-menu__elemento--peligro[data-highlighted] > svg {
+  color: var(--rojo-texto);
+}
+
+/* En cmdk aria-selected quiere decir «resaltada»; la elegida se marca con aria-checked */
+[cmdk-item].ob-opcion[aria-selected="true"]:not([aria-checked="true"]) .ob-opcion__marca {
+  opacity: 0;
+  scale: 0.7;
+}
+.ob-opcion[data-state="checked"] .ob-opcion__marca {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Radix esconde la barra de la lista; aquí se ve, como en el resto del sistema */
+.ob-lista-flotante__opciones[data-radix-select-viewport] {
+  scrollbar-width: auto !important;
+}
+.ob-lista-flotante__opciones[data-radix-select-viewport]::-webkit-scrollbar {
+  display: block !important;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Campos                                                                                        */
+/* ------------------------------------------------------------------------------------------ */
+.ob-selector__disparador[data-placeholder] .ob-selector__valor {
+  color: var(--texto-3);
+}
+[data-radix-popper-content-wrapper] > .ob-lista-flotante {
+  max-height: var(--radix-popper-available-height, 100dvh);
+}
+/* Periodo: en fecha.css depende de data-ob-fecha="rango", que es también la señal con la que el
+   motor montaría su propio calendario. Aquí el atributo es data-rango. */
+.ob-fecha[data-rango] > .ob-entrada {
+  --cara: var(--campo);
+  --canto-p: var(--canto-hundido);
+  color: var(--texto-1);
+  box-shadow: var(--sombra-campo-reposo);
+  cursor: pointer;
+}
+.ob-fecha[data-rango] > .ob-entrada:is(:focus, [aria-expanded="true"]) {
+  --canto-p: linear-gradient(var(--acento), var(--acento));
+  box-shadow: var(--sombra-campo-foco);
+}

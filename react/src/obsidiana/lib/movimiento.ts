@@ -1,118 +1,82 @@
-import type { Transition } from 'motion/react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
+import { motor } from '../motor';
+import { CLAVES_PREFERENCIA, guardarPreferencia, leerPreferencia } from './almacen';
 
 /*
- * Movimiento de Obsidiana para Motion. Espejo exacto de los tokens de movimiento de
- * tokens/tokens.css (--curva*, --t-*, --escala-*, --desplazamiento-*, --escalonado), en el
- * formato que Motion necesita: segundos y arreglos. La tabla de uso completa está en la cabecera
- * de css/movimiento.css; si cambias un valor aquí, cámbialo también en el token.
+ * Los valores de movimiento de los tokens (--curva*, --t-*, --escala-*, --desplazamiento-*,
+ * --escalonado) para usarlos desde JavaScript, en segundos y arreglos. El kit se mueve por CSS y por
+ * el motor, sin librería de animación; si una herramienta usa una (Motion, por ejemplo), estos
+ * objetos se le pasan tal cual y todo se mueve igual.
  *
- * Reglas: cada animación responde a una acción; las entradas frenan (CURVA), las salidas son más
- * rápidas (DURACION.salida) y más pequeñas; nada rebota; solo transform, opacity y trazos SVG.
- * Lo que se usa cientos de veces al día (paleta, hover de filas, teclas) no se anima.
+ * Reglas: cada animación responde a una acción; las entradas frenan, las salidas son más cortas y
+ * más pequeñas; nada rebota. Lo que se usa cientos de veces al día no se anima.
  */
 
-/** --curva · cubic-bezier(0.16, 1, 0.3, 1): entradas y casi todo; arranca rápido y frena. */
+/** --curva: entradas y casi todo; arranca rápido y frena. */
 export const CURVA = [0.16, 1, 0.3, 1] as const;
-/** --curva-suave · cubic-bezier(0.2, 0, 0, 1): salidas, cambios de color y de foco. */
+/** --curva-suave: salidas, cambios de color y de foco. */
 export const CURVA_SUAVE = [0.2, 0, 0, 1] as const;
-/** --curva-media · cubic-bezier(0.65, 0, 0.35, 1): lo que se mueve sin entrar ni salir; bucles. */
+/** --curva-media: lo que se mueve sin entrar ni salir. */
 export const CURVA_MEDIA = [0.65, 0, 0.35, 1] as const;
 
 /** Duraciones en segundos (los tokens --t-* están en milisegundos). */
 export const DURACION = {
-  /** --t-pulsar: respuesta al pulsar */
   pulsar: 0.1,
-  /** --t-hover: hover y cambios de color */
   hover: 0.12,
-  /** --t-salida: cualquier salida (menú, ventana, aviso) */
-  salida: 0.12,
-  /** --t-menu: menús, popovers y pistas */
-  menu: 0.16,
-  /** --t-foco: el anillo de foco se posa */
+  salida: 0.14,
   foco: 0.16,
-  /** --t-vista: cambio de vista completo (salida + entrada) y entrada de un bloque */
-  vista: 0.22,
-  /** --t-vista-salida: la vista saliente se funde */
+  menu: 0.18,
+  /** Cambio de vista completo y entrada de un bloque. */
+  vista: 0.24,
   vistaSalida: 0.07,
-  /** --t-vista-entrada: la vista entrante sube y aparece */
-  vistaEntrada: 0.15,
-  /** --t-estado: filo de luz, sombras de borde, estados que aparecen */
+  vistaEntrada: 0.17,
   estado: 0.24,
-  /** --t-aviso */
-  aviso: 0.24,
-  /** --t-ventana: ventanas y diálogos */
-  ventana: 0.26,
-  /** --t-cajon: panel lateral */
-  cajon: 0.26,
-  /** --t-tema: fundido cruzado al cambiar de tema */
-  tema: 0.26,
-  /** --t-resorte: lo que tarda en asentarse el resorte de los indicadores */
-  resorte: 0.32,
-  /** --t-reducido: fundido que se conserva con movimiento reducido */
-  reducido: 0.12,
-  /** --t-cifra: rodillo de cifras (dato, no interfaz) */
-  cifra: 0.6,
-  /** --t-trazo */
+  aviso: 0.34,
+  cajon: 0.34,
+  resorte: 0.34,
+  ventana: 0.38,
+  luz: 0.42,
+  morfo: 0.48,
+  tema: 0.7,
+  cifra: 0.7,
   trazo: 0.7,
-  /** --t-ruta */
   ruta: 0.9,
+  /** Fundido que se conserva con movimiento reducido. */
+  reducido: 0.12,
 } as const;
 
-/** Recorridos en píxeles: --desplazamiento-vista y --desplazamiento-corto. */
-export const DESPLAZAMIENTO = { vista: 8, corto: 4 } as const;
+/** Recorridos en píxeles. */
+export const DESPLAZAMIENTO = { vista: 10, corto: 5 } as const;
 
-/** Escalas: las salidas son más pequeñas que las entradas. */
 export const ESCALA = {
-  /** --escala-pulsar */
-  pulsar: 0.97,
-  /** --escala-flotante */
-  flotante: 0.97,
-  /** --escala-flotante-salida */
+  pulsar: 0.985,
+  flotante: 0.96,
   flotanteSalida: 0.985,
-  /** --escala-ventana */
-  ventana: 0.98,
-  /** --escala-ventana-salida */
-  ventanaSalida: 0.99,
+  ventana: 0.97,
+  ventanaSalida: 0.985,
 } as const;
 
-/** --escalonado: separación entre elementos de una entrada escalonada, en segundos. */
-export const ESCALONADO = 0.024;
-/** --escalonado-pasos: del octavo elemento en adelante entran juntos. */
-export const ESCALONADO_PASOS = 8;
+/** Separación entre elementos de una entrada escalonada, en segundos. */
+export const ESCALONADO = 0.026;
+/** Del décimo elemento en adelante entran juntos. */
+export const ESCALONADO_PASOS = 10;
 
-/**
- * Indicadores que se deslizan (navegación, pestañas, control segmentado, tira de cifras).
- * Resorte con amortiguamiento crítico (48 ≈ 2·√560): llega a su sitio y no se pasa. Es el mismo
- * que --curva-resorte en CSS (muestreado en --t-resorte, 320 ms).
- */
-export const RESORTE_INDICADOR: Transition = { type: 'spring', stiffness: 560, damping: 48 };
-
-/** Entrada de una vista o de un bloque: fundido + DESPLAZAMIENTO.vista. */
-export const TRANSICION_VISTA: Transition = { duration: DURACION.vistaEntrada, ease: CURVA };
-
-/** Salida de una vista: solo fundido, antes y más rápido que la entrada. */
-export const TRANSICION_VISTA_SALIDA: Transition = {
+/** Un indicador hecho a mano. Los del kit usan `useIndicador`, que además se estira. */
+export const RESORTE_INDICADOR = { type: 'spring', stiffness: 520, damping: 46 } as const;
+/** Entrada de una vista: fundido y DESPLAZAMIENTO.vista. */
+export const TRANSICION_VISTA = { duration: DURACION.vistaEntrada, ease: CURVA } as const;
+/** Salida de una vista: solo fundido, antes y más rápido. */
+export const TRANSICION_VISTA_SALIDA = {
   duration: DURACION.vistaSalida,
   ease: CURVA_SUAVE,
-};
+} as const;
+/** Bloque que aparece dentro de una vista. */
+export const TRANSICION_BLOQUE = { duration: DURACION.vista, ease: CURVA } as const;
+export const TRANSICION_VENTANA = { duration: DURACION.vista, ease: CURVA } as const;
+export const TRANSICION_MENU = { duration: DURACION.menu, ease: CURVA } as const;
+export const TRANSICION_SALIDA = { duration: DURACION.salida, ease: CURVA_SUAVE } as const;
 
-/** Bloque que aparece dentro de una vista: fundido + DESPLAZAMIENTO.vista en 220 ms. */
-export const TRANSICION_BLOQUE: Transition = { duration: DURACION.vista, ease: CURVA };
-
-/** Ventana de detalle: escala ESCALA.ventana a 1 con fundido. */
-export const TRANSICION_VENTANA: Transition = { duration: DURACION.ventana, ease: CURVA };
-
-/** Menús y popovers: escala ESCALA.flotante a 1 desde su disparador. */
-export const TRANSICION_MENU: Transition = { duration: DURACION.menu, ease: CURVA };
-
-/** Cualquier salida: más rápida que su entrada. */
-export const TRANSICION_SALIDA: Transition = { duration: DURACION.salida, ease: CURVA_SUAVE };
-
-/**
- * Retraso de una entrada escalonada: 24 ms por elemento y 8 pasos como máximo (del octavo en
- * adelante entran juntos, a los 168 ms).
- */
+/** Retraso de una entrada escalonada, en segundos. */
 export function retrasoEscalonado(indice: number): number {
   return Math.min(Math.max(indice, 0), ESCALONADO_PASOS - 1) * ESCALONADO;
 }
@@ -121,12 +85,11 @@ const aparecidas = new Set<string>();
 
 /**
  * Las entradas escalonadas solo se ven la primera vez que la lista aparece: volver a la vista,
- * filtrar o paginar no las repite. Devuelve true durante todo el primer montaje que pregunta por
- * `clave` en la sesión, y false en los montajes siguientes.
+ * filtrar o paginar no las repite. Devuelve true durante el primer montaje que pregunta por
+ * `clave` y false en los siguientes.
  *
  *   const primera = usePrimeraAparicion('pedidos/tira');
- *   <motion.div initial={primera ? { opacity: 0, y: DESPLAZAMIENTO.corto } : false} … />
- *   <li className={primera ? 'entrar-tarjeta' : undefined} style={{ animationDelay: … }} />
+ *   <div className={primera ? 'ob-escalonar' : undefined}>…</div>
  */
 export function usePrimeraAparicion(clave: string): boolean {
   const [primera] = useState(() => !aparecidas.has(clave));
@@ -136,54 +99,51 @@ export function usePrimeraAparicion(clave: string): boolean {
   return primera;
 }
 
-/* ---------------------------------------------------------------------------------------- */
-/* Movimiento reducido: preferencia del sistema o interruptor propio de la herramienta        */
-/* ---------------------------------------------------------------------------------------- */
-
-const ATRIBUTO_MOVIMIENTO = 'data-movimiento';
-const CLAVE_MOVIMIENTO = 'obsidiana-movimiento';
-
-/** ¿Está activo el interruptor propio (data-movimiento="reducido" en <html>)? */
-export function movimientoReducidoManual(): boolean {
-  return document.documentElement.getAttribute(ATRIBUTO_MOVIMIENTO) === 'reducido';
-}
+/** Si esta pantalla ya se había visto. Lo dice <TransicionVista>. */
+export const ContextoVistaConocida = createContext(false);
 
 /**
- * Activa o desactiva el movimiento reducido de la herramienta, además del que pida el sistema.
- * Pone data-movimiento="reducido" en <html> (las reglas de estilos/base.css quitan recorridos,
- * escalas y bucles) y lo recuerda. Motion lo sigue a través de <ProveedorMovimiento>.
+ * Lo mismo para una pantalla entera: al volver a ella, sus cifras y sus gráficas aparecen puestas en vez
+ * de entrar otra vez.
+ */
+export const useVistaConocida = (): boolean => use(ContextoVistaConocida);
+
+/* ---------------------------------------------------------------------------------------- */
+/* Con movimiento o sin él: lo que eligió la persona aquí o, si no ha elegido, lo de su equipo */
+/* ---------------------------------------------------------------------------------------- */
+
+const ATRIBUTO = 'data-movimiento';
+
+/**
+ * Con menos movimiento, o con todo. Le gana a lo que diga el equipo en los dos sentidos: muchos
+ * Windows de oficina traen las animaciones apagadas, y así se pueden encender solo aquí.
  */
 export function fijarMovimientoReducido(reducido: boolean): void {
-  if (reducido) document.documentElement.setAttribute(ATRIBUTO_MOVIMIENTO, 'reducido');
-  else document.documentElement.removeAttribute(ATRIBUTO_MOVIMIENTO);
-  try {
-    window.localStorage.setItem(CLAVE_MOVIMIENTO, reducido ? 'reducido' : 'normal');
-  } catch {
-    // Sin almacenamiento: la preferencia vive solo en esta sesión.
-  }
+  const elegido = reducido ? 'reducido' : 'pleno';
+  document.documentElement.setAttribute(ATRIBUTO, elegido);
+  guardarPreferencia(CLAVES_PREFERENCIA.movimiento, elegido);
 }
 
-/** Recupera la preferencia guardada. <ProveedorMovimiento> lo llama una vez al arrancar. */
+/** Recupera lo que se eligió la última vez. <ProveedorMovimiento> lo llama una vez al arrancar. */
 export function restaurarMovimientoReducido(): void {
-  try {
-    if (window.localStorage.getItem(CLAVE_MOVIMIENTO) === 'reducido') {
-      document.documentElement.setAttribute(ATRIBUTO_MOVIMIENTO, 'reducido');
-    }
-  } catch {
-    // Sin almacenamiento: se queda con la preferencia del sistema.
+  const elegido = leerPreferencia(CLAVES_PREFERENCIA.movimiento);
+  if (elegido === 'reducido' || elegido === 'pleno') {
+    document.documentElement.setAttribute(ATRIBUTO, elegido);
   }
 }
 
 function suscribirMovimiento(avisar: () => void): () => void {
   const observador = new MutationObserver(avisar);
-  observador.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: [ATRIBUTO_MOVIMIENTO],
-  });
-  return () => observador.disconnect();
+  observador.observe(document.documentElement, { attributes: true, attributeFilter: [ATRIBUTO] });
+  const equipo = matchMedia('(prefers-reduced-motion: reduce)');
+  equipo.addEventListener('change', avisar);
+  return () => {
+    observador.disconnect();
+    equipo.removeEventListener('change', avisar);
+  };
 }
 
-/** El interruptor propio como estado de React (se actualiza al cambiar el atributo). */
-export function useMovimientoReducidoManual(): boolean {
-  return useSyncExternalStore(suscribirMovimiento, movimientoReducidoManual, () => false);
+/** Si ahora mismo todo aparece sin recorridos. Sirve para el botón que lo cambia. */
+export function useMovimientoReducido(): boolean {
+  return useSyncExternalStore(suscribirMovimiento, motor.movimiento.reducido, () => false);
 }

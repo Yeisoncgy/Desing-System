@@ -1,0 +1,33 @@
+<!--{ "id": "iconos", "titulo": "Iconos", "grupo": "Base", "icono": "estrella", "claves": "svg juego dibujo ilustraciones buscar copiar", "contexto": "Un trazo de 1,5 sobre una retícula de 24. Toca uno para copiarlo" }-->
+<div class="cat-iconos" data-cat-iconos>
+  <div class="cat-iconos__lado">
+    <div class="ob-entrada-caja"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Camión, borrar, dinero…" aria-label="Buscar iconos por nombre o por uso" data-iconos-buscar data-ob-atajo="/"></div>
+    <div data-iconos-grupos></div>
+  </div>
+  <div class="cat-iconos__lista">
+    <div class="cat-iconos__cabeza">
+      <p data-iconos-cuenta aria-live="polite"></p>
+      <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Tamaño" data-ob-segmentado data-iconos-tamano>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="16">16</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="20">20</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="24">24</button>
+      </div>
+    </div>
+    <div class="cat-rejilla" role="group" aria-label="Iconos. Se recorren con las flechas y Enter copia" data-iconos-rejilla></div>
+    <div data-iconos-vacio hidden></div>
+  </div>
+</div>
+<parte titulo="Dibujos" texto="Para las pantallas vacías. Se trazan una vez, y lo que falta va con el cursor de la marca."/>
+<div class="cat-dibujos" data-cat-dibujos style="min-height: 660px"></div>
+<parte titulo="Cómo se escriben"/>
+<codigo-html>
+<span data-icono="camion"></span>
+<span data-icono="camion" data-tamano="20"></span>
+<span class="ob-vacio__dibujo" data-ilustracion="sin-resultados"></span>
+</codigo-html>
+<uso>
+Sí | Del color del texto que acompañan
+Sí | <code class="ob-codigo-linea">aria-label</code> en el botón cuando el icono va solo
+No | Emojis en lugar de iconos
+No | Iconos de otro juego al lado de estos
+</uso>

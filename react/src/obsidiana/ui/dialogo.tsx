@@ -1,149 +1,105 @@
+import { Dialog } from 'radix-ui';
+import type { ComponentProps, ReactNode } from 'react';
 import { IconoCerrar } from '../iconos';
 import { cn } from '../lib/cn';
-import { Dialog } from 'radix-ui';
-import type { ComponentProps, CSSProperties, ReactNode } from 'react';
-import { esDeAvisos } from './avisos';
 import { BotonIcono } from './boton';
+import { Capa, CapaModal, type PropsCapaModal } from './capa';
 
 /*
- * Diálogo modal. Fondo que se oscurece y desenfoca 6 px (el único desenfoque de la herramienta);
- * la ventana pasa de escala 0.98 a 1 con fundido en 220 ms. Trampa de foco y Escape de Radix.
+ * Diálogo: una tarea corta o una pregunta. Nace del botón que lo abrió y vuelve a él. Escape, un
+ * clic fuera o la equis lo cierran. Para ver algo entero, <Ventana>.
+ *
+ *   <Dialogo>
+ *     <DialogoDisparador asChild><Boton>Nueva nota</Boton></DialogoDisparador>
+ *     <DialogoContenido>
+ *       <DialogoEncabezado titulo="Nueva nota" descripcion="La verán todas las personas del pedido." />
+ *       <DialogoCuerpo>…</DialogoCuerpo>
+ *       <DialogoPie nota="Se guarda al publicar">
+ *         <DialogoCerrar asChild><Boton>Cancelar</Boton></DialogoCerrar>
+ *         <Boton variante="primario" onClick={publicar}>Publicar nota</Boton>
+ *       </DialogoPie>
+ *     </DialogoContenido>
+ *   </Dialogo>
+ *
+ * El foco entra al primer control del cuerpo, o al que lleve `data-ob-foco-inicial`.
+ *
+ * Cuando crea algo no vuelve a su botón: se convierte en eso, y las demás filas le abren campo. Se
+ * agrega y se cierra en el mismo paso.
+ *
+ *   const lista = useRef<HTMLUListElement>(null);
+ *   const publicar = () => deslizar(lista.current?.children, () => {
+ *     setNotas([nota, ...notas]);
+ *     setAbierto(false);
+ *   });
+ *   <Dialogo open={abierto} onOpenChange={setAbierto}>
+ *     <DialogoContenido cerrarHacia={() => lista.current?.firstElementChild}>…</DialogoContenido>
+ *   </Dialogo>
  */
-
-export const Dialogo = Dialog.Root;
+export const Dialogo = Capa;
 export const DialogoDisparador = Dialog.Trigger;
 export const DialogoCerrar = Dialog.Close;
 
-export function DialogoFondo({ className, ...props }: ComponentProps<typeof Dialog.Overlay>) {
-  return (
-    <Dialog.Overlay
-      className={cn('oscurecer-modal anim-oscurecer fixed inset-0 z-50', className)}
-      {...props}
-    />
-  );
-}
-
-export interface PropsDialogoContenido extends ComponentProps<typeof Dialog.Content> {
-  /** Punto de la pantalla desde el que nace la ventana (por ejemplo, la fila pulsada). */
-  origen?: { x: number; y: number } | null;
-  /** Oculta el botón de cerrar de la esquina. */
+export interface PropsDialogoContenido extends PropsCapaModal {
+  /** 640 px en vez de 480. */
+  ancho?: boolean;
+  /** Oculta la equis de la esquina. */
   sinCerrar?: boolean;
-  /**
-   * Al abrir, el foco va a la ventana y no a su primer control (que se vería como pulsado).
-   * Tab lleva al primer control. Útil cuando el primer control es una zona grande.
-   */
-  enfocarVentana?: boolean;
-}
-
-/** Calcula el transform-origin para que la ventana crezca desde el punto de origen. */
-export function estiloOrigen(
-  origen: { x: number; y: number } | null | undefined,
-): CSSProperties | undefined {
-  if (!origen || typeof window === 'undefined') return undefined;
-  const dx = origen.x - window.innerWidth / 2;
-  const dy = origen.y - window.innerHeight / 2;
-  return { transformOrigin: `calc(50% + ${dx}px) calc(50% + ${dy}px)` };
 }
 
 export function DialogoContenido({
+  ancho,
+  sinCerrar,
   className,
   children,
-  origen,
-  sinCerrar,
-  enfocarVentana,
-  style,
-  onOpenAutoFocus,
-  onPointerDownOutside,
-  onInteractOutside,
   ...props
 }: PropsDialogoContenido) {
   return (
-    <Dialog.Portal>
-      <DialogoFondo />
-      <Dialog.Content
-        style={{ ...estiloOrigen(origen), ...style }}
-        onOpenAutoFocus={(e) => {
-          onOpenAutoFocus?.(e);
-          if (enfocarVentana && !e.defaultPrevented) {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement | null)?.focus();
-          }
-        }}
-        // Pulsar un aviso (su botón "Deshacer") no cuenta como pulsar fuera del diálogo.
-        onPointerDownOutside={(e) => {
-          if (esDeAvisos(e.target)) e.preventDefault();
-          else onPointerDownOutside?.(e);
-        }}
-        onInteractOutside={(e) => {
-          if (esDeAvisos(e.target)) e.preventDefault();
-          else onInteractOutside?.(e);
-        }}
-        className={cn(
-          'flotante shadow-ventana anim-ventana fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-var(--spacing)*12)] w-(--ancho-dialogo)',
-          '-translate-x-1/2 -translate-y-1/2 flex-col rounded-ventana outline-none',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {sinCerrar ? null : (
-          <Dialog.Close asChild>
-            <BotonIcono etiqueta="Cerrar" tamano="sm" className="absolute top-4 right-4">
-              <IconoCerrar tamano={16} />
-            </BotonIcono>
-          </Dialog.Close>
-        )}
-      </Dialog.Content>
-    </Dialog.Portal>
+    <CapaModal className={cn('ob-dialogo', ancho && 'ob-dialogo--ancho', className)} {...props}>
+      {children}
+      {sinCerrar ? null : (
+        <Dialog.Close asChild>
+          <BotonIcono etiqueta="Cerrar" tamano="sm" className="ob-dialogo__cerrar">
+            <IconoCerrar />
+          </BotonIcono>
+        </Dialog.Close>
+      )}
+    </CapaModal>
   );
 }
 
-export function DialogoEncabezado({
-  className,
-  titulo,
-  descripcion,
-  children,
-}: {
-  className?: string;
+export interface PropsDialogoEncabezado {
   titulo: ReactNode;
   descripcion?: ReactNode;
   children?: ReactNode;
-}) {
+}
+
+export function DialogoEncabezado({ titulo, descripcion, children }: PropsDialogoEncabezado) {
   return (
-    <div className={cn('flex flex-col gap-1.5 px-6 pt-6 pb-4 pr-14', className)}>
-      <Dialog.Title className="text-titulo-ventana text-texto-1">{titulo}</Dialog.Title>
+    <div className="ob-dialogo__encabezado">
+      <Dialog.Title className="ob-dialogo__titulo">{titulo}</Dialog.Title>
       {descripcion ? (
-        <Dialog.Description className="text-cuerpo text-texto-2">{descripcion}</Dialog.Description>
-      ) : (
-        <Dialog.Description className="solo-lector">{titulo}</Dialog.Description>
-      )}
+        <Dialog.Description className="ob-dialogo__descripcion">{descripcion}</Dialog.Description>
+      ) : null}
       {children}
     </div>
   );
 }
 
 export function DialogoCuerpo({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('min-h-0 overflow-auto px-6 pb-5', className)} {...props} />;
+  return <div className={cn('ob-dialogo__cuerpo', className)} {...props} />;
 }
 
-export function DialogoPie({
-  className,
-  nota,
-  children,
-}: {
-  className?: string;
+export interface PropsDialogoPie {
+  /** Una línea a la izquierda de los botones. */
   nota?: ReactNode;
   children: ReactNode;
-}) {
+}
+
+export function DialogoPie({ nota, children }: PropsDialogoPie) {
   return (
-    <div
-      className={cn(
-        'flex flex-none items-center gap-2 rounded-b-ventana border-t border-linea bg-lavado px-6 py-3.5',
-        className,
-      )}
-    >
-      {nota ? <div className="text-etiqueta text-texto-3">{nota}</div> : null}
-      <div className="ml-auto flex items-center gap-2">{children}</div>
+    <div className="ob-dialogo__pie">
+      {nota ? <span className="ob-dialogo__nota">{nota}</span> : null}
+      <div className="ob-dialogo__pie-acciones">{children}</div>
     </div>
   );
 }

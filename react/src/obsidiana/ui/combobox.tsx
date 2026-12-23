@@ -1,147 +1,239 @@
+import { Command } from 'cmdk';
+import { Popover } from 'radix-ui';
+import { type ReactNode, useState } from 'react';
 import { IconoBuscar, IconoCheck, IconoFlechas } from '../iconos';
-import { CLASE_CAMPO, CLASE_ELEMENTO_MENU } from '../lib/clases';
+import { useCanto } from '../lib/canto';
 import { cn } from '../lib/cn';
 import { normalizarTexto } from '../lib/texto';
-import { Command } from 'cmdk';
-import { type ReactNode, useState } from 'react';
-import { Emergente, EmergenteContenido, EmergenteDisparador } from './emergente';
+import { useControlDeCampo } from './campo';
 
 /*
- * Combobox con búsqueda: un disparador con aspecto de campo abre una lista filtrable.
- * La búsqueda ignora mayúsculas y tildes y busca el texto literal (misma normalización que las
- * listas: normalizarTexto de lib/texto).
+ * Combobox: elegir entre muchas opciones escribiendo. La búsqueda perdona tildes y mayúsculas.
+ *
+ *   <Combobox aria-label="Cliente" valor={cliente} onCambio={setCliente}
+ *     opciones={[{ valor: 'altamira', etiqueta: 'Altamira', meta: '128' }]} />
+ *
+ * Varias a la vez: <ComboboxVarios valores={ciudades} onCambio={setCiudades} … />
  */
 
 export interface OpcionCombobox {
   valor: string;
   etiqueta: string;
-  /** Texto atenuado a la derecha (un código, un conteo). */
+  /** Texto atenuado a la derecha: un código, un conteo. También se puede buscar. */
   meta?: ReactNode;
-  /** Texto adicional por el que también se puede buscar. */
+  /** Más palabras por las que se puede encontrar. */
   claves?: string;
+  deshabilitada?: boolean;
 }
 
-export interface PropsCombobox {
-  valor: string | null;
-  onCambio: (valor: string | null) => void;
+interface PropsComunes {
   opciones: readonly OpcionCombobox[];
   marcador?: string;
   marcadorBusqueda?: string;
   textoVacio?: string;
-  /** Permite volver a "sin valor" eligiendo la opción ya marcada. */
-  permitirVaciar?: boolean;
-  /** Permite crear un valor nuevo con el texto escrito. */
+  /** Permite crear un valor con lo que se escribió. */
   onCrear?: (texto: string) => void;
   deshabilitado?: boolean;
   invalido?: boolean;
+  /** En un <Formulario>, no se envía sin elegir. El motivo va en <Campo siFalla>. */
+  requerido?: boolean;
   id?: string;
   className?: string;
+  tamano?: 'sm' | 'md';
   'aria-label'?: string;
+  'aria-describedby'?: string;
 }
 
-/** Filtro de cmdk con la normalización de la herramienta: coincidencia literal, sin tildes. */
+export interface PropsCombobox extends PropsComunes {
+  valor: string | null;
+  onCambio: (valor: string | null) => void;
+  /** Elegir la que ya estaba la deja sin valor. */
+  permitirVaciar?: boolean;
+}
+
+export interface PropsComboboxVarios extends PropsComunes {
+  valores: readonly string[];
+  onCambio: (valores: string[]) => void;
+}
+
+/** Filtro para cmdk: coincidencia literal, sin tildes ni mayúsculas. */
 export function filtroLiteral(valor: string, busqueda: string, claves?: string[]): number {
   const termino = normalizarTexto(busqueda);
   if (!termino) return 1;
-  const texto = normalizarTexto([valor, ...(claves ?? [])].join(' '));
-  return texto.includes(termino) ? 1 : 0;
+  return normalizarTexto([valor, ...(claves ?? [])].join(' ')).includes(termino) ? 1 : 0;
 }
 
-export function Combobox({
-  valor,
-  onCambio,
+// El valor es interno (un id): se busca por lo que se lee
+const filtrar = (_: string, busqueda: string, claves?: string[]) =>
+  filtroLiteral('', busqueda, claves);
+
+export function Combobox({ valor, onCambio, permitirVaciar = true, ...props }: PropsCombobox) {
+  return (
+    <Base
+      {...props}
+      elegidas={valor === null ? [] : [valor]}
+      onElegir={(v) => onCambio(v === valor && permitirVaciar ? null : v)}
+    />
+  );
+}
+
+/** Igual, con varias a la vez: la lista no se cierra al elegir. */
+export function ComboboxVarios({ valores, onCambio, ...props }: PropsComboboxVarios) {
+  return (
+    <Base
+      {...props}
+      varias
+      elegidas={valores}
+      onElegir={(v) =>
+        onCambio(valores.includes(v) ? valores.filter((x) => x !== v) : [...valores, v])
+      }
+    />
+  );
+}
+
+function Base({
+  elegidas,
+  onElegir,
+  varias,
   opciones,
   marcador = 'Seleccionar',
-  marcadorBusqueda = 'Buscar…',
+  marcadorBusqueda = 'Buscar',
   textoVacio = 'Sin resultados',
-  permitirVaciar = true,
   onCrear,
   deshabilitado,
   invalido,
-  id,
+  requerido,
   className,
-  ...aria
-}: PropsCombobox) {
+  tamano = 'md',
+  ...props
+}: PropsComunes & {
+  elegidas: readonly string[];
+  onElegir: (valor: string) => void;
+  varias?: boolean;
+}) {
   const [abierto, setAbierto] = useState(false);
+  const [margen, mirar] = useCanto();
   const [busqueda, setBusqueda] = useState('');
-  const elegida = opciones.find((o) => o.valor === valor);
-  const hayExacta = opciones.some((o) => normalizarTexto(o.etiqueta) === normalizarTexto(busqueda));
+  const control = useControlDeCampo({ ...props, 'aria-invalid': invalido || undefined });
+  const puestas = opciones.filter((o) => elegidas.includes(o.valor));
+  const escrito = busqueda.trim();
+  const hayExacta = opciones.some((o) => normalizarTexto(o.etiqueta) === normalizarTexto(escrito));
+
+  const abrir = (si: boolean) => {
+    setAbierto(si);
+    if (!si) setBusqueda('');
+  };
 
   return (
-    <Emergente
-      open={abierto}
-      onOpenChange={(a) => {
-        setAbierto(a);
-        if (!a) setBusqueda('');
-      }}
-    >
-      <EmergenteDisparador
-        id={id}
-        disabled={deshabilitado}
-        aria-invalid={invalido || undefined}
-        role="combobox"
-        aria-expanded={abierto}
-        className={cn(CLASE_CAMPO, 'flex items-center justify-between gap-2 text-left', className)}
-        {...aria}
+    <Popover.Root open={abierto} onOpenChange={abrir}>
+      <div
+        className={cn('ob-selector-caja', tamano === 'sm' && 'ob-selector-caja--sm', className)}
+        data-ob-listo=""
       >
-        <span className={cn('truncate', !elegida && 'text-texto-3')}>
-          {elegida ? elegida.etiqueta : marcador}
-        </span>
-        <IconoFlechas tamano={14} className="text-texto-3" />
-      </EmergenteDisparador>
-      <EmergenteContenido className="w-(--radix-popover-trigger-width) min-w-60 p-0">
-        <Command filter={filtroLiteral} loop>
-          <div className="flex items-center gap-2 border-b border-linea px-3">
-            <IconoBuscar tamano={14} className="text-texto-3" />
-            <Command.Input
-              value={busqueda}
-              onValueChange={setBusqueda}
-              placeholder={marcadorBusqueda}
-              className="h-9 w-full bg-transparent text-cuerpo text-texto-1 outline-none placeholder:text-texto-3"
-            />
-          </div>
-          <Command.List className="max-h-64 overflow-auto p-1">
-            <Command.Empty className="px-2.5 py-6 text-center text-etiqueta text-texto-3">
-              {textoVacio}
-            </Command.Empty>
-            {opciones.map((o) => (
-              <Command.Item
-                key={o.valor}
-                value={o.etiqueta}
-                keywords={o.claves ? [o.claves] : undefined}
-                onSelect={() => {
-                  onCambio(o.valor === valor && permitirVaciar ? null : o.valor);
-                  setAbierto(false);
-                  setBusqueda('');
-                }}
-                className={cn(CLASE_ELEMENTO_MENU, 'pr-8')}
-              >
-                <span className="truncate">{o.etiqueta}</span>
-                {o.meta ? (
-                  <span className="ml-auto text-etiqueta text-texto-3">{o.meta}</span>
-                ) : null}
-                {o.valor === valor ? (
-                  <IconoCheck tamano={14} className="absolute right-2.5 text-acento" />
-                ) : null}
-              </Command.Item>
-            ))}
-            {onCrear && busqueda.trim() && !hayExacta ? (
-              <Command.Item
-                value={`__crear__${busqueda}`}
-                forceMount
-                onSelect={() => {
-                  onCrear(busqueda.trim());
-                  setAbierto(false);
-                  setBusqueda('');
-                }}
-                className={cn(CLASE_ELEMENTO_MENU, 'text-acento-texto')}
-              >
-                Agregar «{busqueda.trim()}»
-              </Command.Item>
-            ) : null}
-          </Command.List>
-        </Command>
-      </EmergenteContenido>
-    </Emergente>
+        <Popover.Trigger
+          {...props}
+          {...control}
+          role="combobox"
+          aria-haspopup="listbox"
+          disabled={deshabilitado}
+          className="ob-selector__disparador"
+          data-vacio={puestas.length ? undefined : ''}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            abrir(true);
+          }}
+        >
+          <span className="ob-selector__valor">
+            {puestas.length ? puestas.map((o) => o.etiqueta).join(', ') : marcador}
+          </span>
+          {varias && puestas.length > 1 ? (
+            <span className="ob-selector__cuenta">{puestas.length}</span>
+          ) : null}
+          <span className="ob-selector__chevron" aria-hidden>
+            <IconoFlechas tamano={14} />
+          </span>
+        </Popover.Trigger>
+        {/* La regla de HTML necesita un control que la lleve */}
+        {requerido ? (
+          <input
+            className="ob-solo-lector"
+            tabIndex={-1}
+            aria-hidden
+            required
+            value={elegidas.join()}
+            onChange={() => {}}
+          />
+        ) : null}
+      </div>
+      <Popover.Portal>
+        <Popover.Content
+          ref={mirar}
+          className="ob-lista-flotante w-[max(240px,var(--radix-popover-trigger-width))]"
+          data-estado="abierto"
+          align="start"
+          sideOffset={6}
+          collisionPadding={margen}
+          aria-label={props['aria-label'] ?? 'Opciones'}
+        >
+          <Command
+            filter={filtrar}
+            loop
+            vimBindings={false}
+            defaultValue={puestas[0]?.valor}
+            label={marcadorBusqueda}
+          >
+            <div className="ob-lista-flotante__buscar">
+              <IconoBuscar tamano={14} />
+              <Command.Input
+                value={busqueda}
+                onValueChange={setBusqueda}
+                placeholder={marcadorBusqueda}
+              />
+            </div>
+            <Command.List
+              className="ob-lista-flotante__opciones"
+              label={props['aria-label'] ?? 'Opciones'}
+            >
+              <Command.Empty className="ob-lista-flotante__vacio">{textoVacio}</Command.Empty>
+              {opciones.map((o) => (
+                <Command.Item
+                  key={o.valor}
+                  value={o.valor}
+                  keywords={[o.etiqueta, o.claves ?? '', typeof o.meta === 'string' ? o.meta : '']}
+                  disabled={o.deshabilitada}
+                  className="ob-opcion"
+                  aria-checked={elegidas.includes(o.valor)}
+                  onSelect={() => {
+                    onElegir(o.valor);
+                    if (!varias) abrir(false);
+                  }}
+                >
+                  <span className="ob-opcion__texto">{o.etiqueta}</span>
+                  {o.meta ? <span className="ob-opcion__meta">{o.meta}</span> : null}
+                  <span className="ob-opcion__marca" aria-hidden>
+                    <IconoCheck tamano={14} />
+                  </span>
+                </Command.Item>
+              ))}
+              {onCrear && escrito && !hayExacta ? (
+                <Command.Item
+                  value={`\u0000crear ${escrito}`}
+                  forceMount
+                  className="ob-opcion ob-opcion--crear"
+                  onSelect={() => {
+                    onCrear(escrito);
+                    if (!varias) abrir(false);
+                    else setBusqueda('');
+                  }}
+                >
+                  <span className="ob-opcion__texto">{`Crear «${escrito}»`}</span>
+                </Command.Item>
+              ) : null}
+            </Command.List>
+          </Command>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

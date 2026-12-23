@@ -17,49 +17,65 @@
  *     Normal
  *   </label>
  *
- * El trazo de la casilla se dibuja al marcar (240 ms). input.indeterminate = true (o el atributo
- * data-indeterminada, que el JS convierte) muestra el guion. Error: aria-invalid="true".
- * Si falta el SVG o el punto, obsidiana.js los añade.
+ * El borde lleva 3:1 en todo el contorno (es lo único que la identifica). Al marcarla se rellena
+ * desde el centro y el trazo se dibuja. input.indeterminate = true (o data-indeterminada, que el JS
+ * convierte) muestra el guion. Error: aria-invalid="true". Si falta el SVG o el punto, el JS los añade.
  */
 .ob-casilla,
 .ob-radio {
   position: relative;
   display: inline-grid;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   place-items: center;
 }
 .ob-casilla > input,
 .ob-radio > input {
   grid-area: 1 / 1;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--linea-hover);
+  border: 1px solid var(--campo-borde);
   background: var(--campo);
-  box-shadow: var(--sombra-control);
+  box-shadow:
+    var(--sombra-hundido),
+    inset 0 0 0 0 var(--acento-relleno);
   cursor: pointer;
   transition:
-    background-color var(--t-estado) var(--curva),
-    border-color var(--t-estado) var(--curva);
+    box-shadow var(--t-estado) var(--curva),
+    border-color var(--t-hover) var(--curva-suave),
+    scale var(--t-pulsar) var(--curva-suave);
+}
+/* El área que se puede tocar es mayor que el dibujo */
+.ob-casilla > input::before,
+.ob-radio > input::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .ob-casilla > input {
-  border-radius: var(--r-mini);
+  border-radius: 4px;
 }
 .ob-radio > input {
   border-radius: 50%;
 }
 .ob-casilla > input:hover:not(:disabled, :checked, :indeterminate),
 .ob-radio > input:hover:not(:disabled, :checked) {
-  border-color: var(--texto-3);
+  border-color: var(--campo-borde-hover);
+}
+.ob-casilla > input:active:not(:disabled),
+.ob-radio > input:active:not(:disabled) {
+  scale: 0.92;
 }
 .ob-casilla > input:is(:checked, :indeterminate),
 .ob-radio > input:checked {
-  border-color: var(--acento-relleno);
-  background: var(--acento-relleno);
+  border-color: var(--acento);
+  box-shadow:
+    var(--sombra-hundido),
+    inset 0 0 0 9px var(--acento-relleno);
 }
 .ob-casilla > input[aria-invalid="true"],
 .ob-radio > input[aria-invalid="true"] {
@@ -68,32 +84,35 @@
 .ob-casilla > input:disabled,
 .ob-radio > input:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
-}
-.ob-casilla > input:focus-visible,
-.ob-radio > input:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  opacity: 0.42;
 }
 
 .ob-casilla > svg {
+  position: relative;
   grid-area: 1 / 1;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   fill: none;
   stroke: var(--sobre-acento);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 1.9;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
   pointer-events: none;
 }
 .ob-casilla__check {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset var(--t-estado) var(--curva);
+  opacity: 0;
+  transition:
+    stroke-dashoffset var(--t-estado) var(--curva),
+    opacity 0s var(--t-hover);
 }
 .ob-casilla > input:checked:not(:indeterminate) + svg .ob-casilla__check {
   stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    stroke-dashoffset var(--t-estado) var(--curva) 40ms,
+    opacity 0s;
 }
 .ob-casilla__guion {
   opacity: 0;
@@ -103,19 +122,84 @@
 }
 
 .ob-radio__punto {
+  position: relative;
   grid-area: 1 / 1;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--sobre-acento);
   opacity: 0;
-  transform: scale(0.5);
+  scale: 0.2;
   pointer-events: none;
   transition:
-    opacity var(--t-estado) var(--curva),
-    transform var(--t-estado) var(--curva);
+    opacity var(--t-hover) var(--curva-suave),
+    scale var(--t-resorte) var(--curva-resorte);
 }
 .ob-radio > input:checked + .ob-radio__punto {
   opacity: 1;
-  transform: none;
+  scale: 1;
+}
+
+/*
+ * Elección en tarjeta: una casilla o un radio con cuerpo. Se elige tocando toda la tarjeta.
+ *   <label class="ob-eleccion"><span class="ob-radio">…</span>
+ *     <span class="ob-eleccion__cuerpo"><span class="ob-eleccion__titulo">Semanal</span>
+ *       <span class="ob-eleccion__texto">Los lunes a las 8:00</span></span></label>
+ */
+.ob-eleccion {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-3-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-interno);
+  background:
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    var(--canto) border-box;
+  box-shadow: var(--sombra-tarjeta);
+  cursor: pointer;
+  user-select: none;
+}
+.ob-eleccion:hover {
+  background:
+    linear-gradient(var(--sup-2), var(--sup-2)) padding-box,
+    var(--canto-tecla) border-box;
+}
+/* La elegida recibe el filo entero de acento, como una tarjeta */
+.ob-eleccion:has(:checked) {
+  background:
+    linear-gradient(var(--acento-tenue), var(--acento-tenue)) padding-box,
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    var(--filo-luz) border-box;
+}
+.ob-eleccion:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.ob-eleccion > :first-child {
+  margin-top: 1px;
+}
+.ob-eleccion__cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ob-eleccion__titulo {
+  font-weight: var(--peso-medio);
+  color: var(--texto-1);
+}
+.ob-eleccion__texto {
+  text-wrap: balance;
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  color: var(--texto-3);
+}
+.ob-eleccion__meta {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+  font-feature-settings: var(--rasgos-cifras);
 }

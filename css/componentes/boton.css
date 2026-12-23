@@ -5,113 +5,147 @@
  *   <button class="ob-boton ob-boton--secundario ob-boton--sm">…</button>
  *   <button class="ob-boton ob-boton--icono" aria-label="Editar"><span data-icono="editar"></span></button>
  *
+ * Un botón es una tecla: sobresale (canto de arriba encendido, sombra corta) y al pulsarla se hunde
+ * un píxel y pierde la sombra. El principal es de acero, del color de la marca.
+ *
  * Variantes: --primario · --secundario (por defecto) · --fantasma · --destructivo · --destructivo-suave
- * Tamaños: --sm (28) · md (32, por defecto) · --lg (36)
- * Solo icono: --icono (cuadrado, fantasma) · añade --borde para la versión con borde
+ * Tamaños: --sm · (normal) · --lg · --bloque
+ * Solo icono: --icono (cuadrado, fantasma) · añade --borde para la versión con cara
  * Estado de acción: data-estado="reposo|cargando|listo" (el JS crea las caras; ver Obsidiana.boton).
  * El ancho no cambia entre estados: las tres caras ocupan la misma celda de la rejilla.
  */
 
 .ob-boton {
+  /* secundario por defecto */
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   position: relative;
+  isolation: isolate; /* el golpe de luz del principal va entre la cara y el texto */
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   gap: var(--esp-2);
   height: var(--alto-control);
-  padding: 0 var(--esp-3);
+  padding: 0 var(--esp-3-5);
   border-radius: var(--r-control);
   font-size: var(--txt-cuerpo);
   line-height: var(--txt-cuerpo-alto);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   white-space: nowrap;
   user-select: none;
-  /* secundario por defecto */
-  border: 1px solid var(--linea-fuerte);
-  background-color: var(--boton-2);
   color: var(--texto-1);
-  box-shadow: var(--sombra-control);
+  box-shadow: var(--sombra-tecla);
   transition:
-    background-color var(--t-hover) var(--curva),
-    border-color var(--t-hover) var(--curva),
-    color var(--t-hover) var(--curva),
-    box-shadow var(--t-hover) var(--curva),
-    opacity var(--t-hover) var(--curva),
-    filter var(--t-hover) var(--curva),
-    transform var(--t-pulsar) var(--curva);
+    --cara var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave),
+    box-shadow var(--t-pulsar) var(--curva-suave),
+    opacity var(--t-hover) var(--curva-suave),
+    translate var(--t-pulsar) var(--curva-suave),
+    scale var(--t-pulsar) var(--curva-suave);
 }
 .ob-boton:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--linea-hover);
-  background-color: var(--boton-2-hover);
+  --cara: var(--boton-2-hover);
 }
-/* Respuesta al pulsar: escala 0,98 */
+/* Al pulsar, la tecla baja: un píxel, sin sombra y con la luz en el labio de abajo */
 .ob-boton:active:not(:disabled, [aria-disabled="true"]) {
-  transform: scale(var(--escala-pulsar));
+  --cara: var(--boton-2-pulsado);
+  --canto-p: var(--canto-hundido);
+  box-shadow: var(--sombra-tecla-pulsada);
+  translate: 0 1px;
+  scale: var(--escala-pulsar);
 }
 .ob-boton:disabled,
 .ob-boton[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.45;
-}
-.ob-boton:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
+  opacity: 0.42;
 }
 .ob-boton > svg,
 .ob-boton > [data-icono] {
   flex: none;
 }
 
-/* --- Variantes --- */
+/* --- Principal y destructivo: el velo de la cara lo pone un degradado propio --- */
 .ob-boton--primario {
-  border-color: transparent;
-  background-color: var(--acento-relleno);
-  background-image: var(--boton-primario-fondo);
+  --cara: var(--acento-relleno);
+  --piel-p: var(--boton-primario-fondo);
+  --canto-p: var(--canto-acento);
   color: var(--sobre-acento);
-  box-shadow: var(--sombra-boton-primario);
 }
-.ob-boton--primario:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: transparent;
-  filter: brightness(var(--boton-hover-brillo));
+.ob-boton--destructivo {
+  --cara: var(--rojo-relleno);
+  --piel-p: var(--boton-peligro-fondo);
+  --canto-p: var(--canto-peligro);
+  color: var(--sobre-acento);
+}
+.ob-boton.ob-boton--primario:active:not(:disabled, [aria-disabled="true"]) {
+  --canto-p: var(--canto-acento-pulsado);
+}
+.ob-boton.ob-boton--destructivo:active:not(:disabled, [aria-disabled="true"]) {
+  --canto-p: var(--canto-peligro-pulsado);
+}
+/* La cara que se tapa sigue siendo la suya: de ella sale el color de la ventana o del guion que nace del botón */
+.ob-boton.ob-boton--primario:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  --cara: var(--acento-relleno);
+}
+.ob-boton.ob-boton--destructivo:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  --cara: var(--rojo-relleno);
+}
+/* Un golpe de luz sobre el metal al pasar el cursor. Va debajo del texto, que no cambia de color */
+.ob-boton:is(.ob-boton--primario, .ob-boton--destructivo)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(var(--r-control) - 1px);
+  background: var(--boton-luz);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-hover) var(--curva-suave);
+}
+.ob-boton:is(.ob-boton--primario, .ob-boton--destructivo):hover:not(:disabled, [aria-disabled="true"])::after {
+  opacity: 1;
+}
+.ob-boton:is(.ob-boton--primario, .ob-boton--destructivo):active:not(:disabled, [aria-disabled="true"])::after {
+  background: var(--boton-hundido);
 }
 
-.ob-boton--secundario {
-  /* es el aspecto por defecto; la clase existe para ser explícito */
-  border-color: var(--linea-fuerte);
-}
-
-.ob-boton--fantasma {
-  border-color: transparent;
-  background-color: transparent;
+/* --- Fantasma: sin cara hasta que se pasa por encima. Sin borde: su cara mide lo que las demás teclas --- */
+.ob-boton--fantasma,
+.ob-boton--icono {
+  --cara: transparent;
+  --canto-p: linear-gradient(transparent, transparent);
+  --piel-p: linear-gradient(transparent, transparent);
   color: var(--texto-2);
   box-shadow: none;
 }
+.ob-boton--fantasma,
+.ob-boton--icono:not(.ob-boton--borde) {
+  border-width: 0;
+}
+.ob-boton--fantasma {
+  padding-inline: calc(var(--esp-3-5) + 1px);
+}
 .ob-boton--fantasma:hover:not(:disabled, [aria-disabled="true"]),
-.ob-boton--fantasma[aria-expanded="true"] {
-  border-color: transparent;
-  background-color: var(--lavado-2);
+.ob-boton--fantasma[aria-expanded="true"],
+.ob-boton--icono:hover:not(:disabled, [aria-disabled="true"]),
+.ob-boton--icono[aria-expanded="true"] {
+  --cara: var(--lavado-3);
   color: var(--texto-1);
 }
-
-.ob-boton--destructivo {
-  border-color: transparent;
-  background-color: var(--rojo-relleno);
-  background-image: var(--boton-brillo);
-  color: var(--sobre-acento);
-  box-shadow: var(--sombra-boton-acento);
-}
-.ob-boton--destructivo:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: transparent;
-  background-color: var(--rojo-relleno-hover);
+.ob-boton:is(.ob-boton--fantasma, .ob-boton--icono):active:not(:disabled, [aria-disabled="true"]) {
+  --cara: var(--lavado-2);
+  --canto-p: linear-gradient(transparent, transparent);
+  box-shadow: none;
 }
 
 .ob-boton--destructivo-suave {
   color: var(--rojo-texto);
 }
 .ob-boton--destructivo-suave:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--borde-rojo);
-  background-color: var(--lavado-rojo);
+  --canto-p: linear-gradient(var(--borde-rojo), var(--borde-rojo));
+  color: var(--rojo-texto);
 }
 
 /* --- Tamaños --- */
@@ -122,55 +156,49 @@
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
 }
+.ob-boton--sm.ob-boton--fantasma {
+  padding-inline: calc(var(--esp-2-5) + 1px);
+}
 .ob-boton--lg {
   height: var(--alto-control-grande);
-  padding: 0 var(--esp-4);
+  padding: 0 var(--esp-4-5);
 }
 .ob-boton--bloque {
   display: flex;
   width: 100%;
 }
 
-/* --- Solo icono: cuadrado, fantasma por defecto --- */
-.ob-boton--icono {
+/* --- Solo icono --- */
+.ob-boton.ob-boton--icono {
   width: var(--alto-control);
   padding: 0;
-  border-color: transparent;
-  background-color: transparent;
-  color: var(--texto-2);
-  box-shadow: none;
 }
-.ob-boton--icono:hover:not(:disabled, [aria-disabled="true"]),
-.ob-boton--icono[aria-expanded="true"] {
-  border-color: transparent;
-  background-color: var(--lavado-2);
-  color: var(--texto-1);
-}
-.ob-boton--icono:active:not(:disabled, [aria-disabled="true"]) {
-  transform: scale(0.96);
-}
-.ob-boton--icono:disabled {
-  opacity: 0.4;
-}
-.ob-boton--icono.ob-boton--sm {
+.ob-boton.ob-boton--icono.ob-boton--sm {
   width: var(--alto-control-compacto);
 }
-.ob-boton--icono.ob-boton--lg {
+.ob-boton.ob-boton--icono.ob-boton--lg {
   width: var(--alto-control-grande);
 }
-.ob-boton--icono.ob-boton--xs {
+.ob-boton.ob-boton--icono.ob-boton--xs {
   width: 24px;
   height: 24px;
   border-radius: var(--r-elemento);
 }
-.ob-boton--icono.ob-boton--borde {
-  border-color: var(--linea-fuerte);
-  background-color: var(--boton-2);
-  box-shadow: var(--sombra-control);
+/* Con cara de tecla: cuando lleva --borde y siempre que esté en un grupo */
+:is(.ob-boton--icono.ob-boton--borde, .ob-grupo-botones > .ob-boton--icono) {
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
+  border-width: 1px;
+  box-shadow: var(--sombra-tecla);
 }
-.ob-boton--icono.ob-boton--borde:hover:not(:disabled) {
-  border-color: var(--linea-hover);
-  background-color: var(--boton-2-hover);
+:is(.ob-boton--icono.ob-boton--borde, .ob-grupo-botones > .ob-boton--icono):hover:not(:disabled, [aria-disabled="true"]) {
+  --cara: var(--boton-2-hover);
+}
+.ob-boton:is(.ob-boton--icono.ob-boton--borde, .ob-grupo-botones > .ob-boton--icono):active:not(:disabled, [aria-disabled="true"]) {
+  --cara: var(--boton-2-pulsado);
+  --canto-p: var(--canto-hundido);
+  box-shadow: var(--sombra-tecla-pulsada);
 }
 
 /* Contador dentro de un botón ("Filtros 2") */
@@ -179,22 +207,28 @@
   min-width: 18px;
   height: 18px;
   place-items: center;
-  padding: 0 4px;
-  border-radius: var(--r-pildora);
+  padding: 0 5px;
+  border-radius: var(--r-mini);
   background: var(--acento-relleno);
   color: var(--sobre-acento);
   font-size: var(--txt-mini);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--peso-fuerte);
   font-feature-settings: var(--rasgos-cifras);
+}
+.ob-boton--primario .ob-boton__contador {
+  background: var(--contador-sobre-acento);
 }
 /* Chevron que gira cuando el menú del botón está abierto */
 .ob-boton__chevron {
   color: var(--texto-3);
-  transition: transform var(--t-estado) var(--curva);
+  transition: rotate var(--t-estado) var(--curva);
+}
+.ob-boton:is(.ob-boton--primario, .ob-boton--destructivo) .ob-boton__chevron {
+  color: inherit;
 }
 .ob-boton[aria-expanded="true"] .ob-boton__chevron {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -204,6 +238,7 @@
   display: grid;
   align-items: center;
   justify-items: center;
+  gap: inherit;
 }
 .ob-boton__cara {
   grid-area: 1 / 1;
@@ -213,31 +248,39 @@
   gap: inherit;
   transition:
     opacity var(--t-estado) var(--curva),
-    transform var(--t-estado) var(--curva);
-}
-.ob-boton__caras {
-  gap: inherit;
+    translate var(--t-estado) var(--curva),
+    filter var(--t-estado) var(--curva);
 }
 .ob-boton__cara--cargando,
 .ob-boton__cara--listo {
   gap: 6px;
   opacity: 0;
-  transform: translateY(6px);
+  translate: 0 8px;
+  filter: blur(2px);
   pointer-events: none;
+}
+/* Sobre el acero o el rojo el guion toma el color de la letra; y si no está trabajando, no parpadea */
+.ob-boton:is(.ob-boton--primario, .ob-boton--destructivo) .ob-cursor {
+  background: currentColor;
+}
+.ob-boton:not([data-estado="cargando"]) .ob-boton__cara .ob-cursor {
+  animation: none;
 }
 .ob-boton__cara--listo path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 300ms var(--curva) 75ms;
+  transition: stroke-dashoffset 320ms var(--curva) 90ms;
 }
 .ob-boton:is([data-estado="cargando"], [data-estado="listo"]) .ob-boton__cara--reposo {
   opacity: 0;
-  transform: translateY(-6px);
+  translate: 0 -8px;
+  filter: blur(2px);
 }
 .ob-boton[data-estado="cargando"] .ob-boton__cara--cargando,
 .ob-boton[data-estado="listo"] .ob-boton__cara--listo {
   opacity: 1;
-  transform: none;
+  translate: 0 0;
+  filter: none;
 }
 .ob-boton[data-estado="listo"] .ob-boton__cara--listo path {
   stroke-dashoffset: 0;
@@ -250,7 +293,7 @@
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Grupo de botones: botones unidos que comparten bordes                                        */
+/* Grupo de botones: teclas unidas, con una junta fina entre ellas                              */
 /* ------------------------------------------------------------------------------------------ */
 .ob-grupo-botones {
   display: inline-flex;
@@ -275,7 +318,7 @@
   z-index: 1;
 }
 .ob-grupo-botones > .ob-boton:active:not(:disabled) {
-  transform: none;
+  scale: 1;
 }
 /* Fila de acciones separadas */
 .ob-acciones {

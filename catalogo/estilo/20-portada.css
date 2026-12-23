@@ -1,0 +1,556 @@
+/* ---------- Portada: el despiece ---------- */
+.cat-libre {
+  width: 100%;
+}
+.cat-despiece {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: calc(100dvh - var(--alto-superior) - var(--margen-hoja) - 2px);
+  min-height: 600px;
+  max-height: max(900px, 66vw);
+  isolation: isolate;
+}
+.cat-despiece__textos {
+  position: absolute;
+  top: clamp(28px, 5.4vh, 56px);
+  left: var(--relleno-pagina);
+  z-index: 3;
+  max-width: 400px;
+}
+.cat-despiece__titulo {
+  font-size: clamp(44px, 5.2vw, 76px);
+  line-height: 1;
+  font-weight: 660;
+  font-stretch: 84%;
+  letter-spacing: -0.032em;
+}
+.cat-despiece__linea {
+  margin-top: var(--esp-4);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--texto-2);
+  text-wrap: pretty;
+}
+.cat-despiece__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2-5);
+  margin-top: var(--esp-6);
+}
+.cat-despiece__escena {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/*
+ * El modelo: una pantalla de verdad de 1120 × 560. Va de frente, al lado del texto, a estar acostada con
+ * cada plano levantado sobre el anterior.
+ *
+ * Lo que cambia mientras se mueve es transform y opacity, y lo escribe el guion directamente en cada plano.
+ * Sombras y cantos se pintan una sola vez, en piezas aparte que solo aparecen.
+ */
+.cat-pieza3d {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1120px;
+  height: 560px;
+  margin: -280px 0 0 -560px;
+}
+.cat-plano {
+  --radio: var(--r-tarjeta);
+  position: absolute;
+  border-radius: var(--radio);
+  transition: opacity 260ms var(--curva-suave);
+}
+/* Mientras se mueve, cada plano es una capa; quieto, ninguna: se pinta con la hoja, nítido */
+.cat-pieza3d[data-mueve],
+.cat-pieza3d[data-mueve] :is(.cat-plano, .cat-mini-nav),
+.cat-pieza3d[data-mueve] > .cat-sombra {
+  will-change: transform;
+}
+.cat-pieza3d[data-mueve="separa"] :is(.cat-sombra, .cat-grosor, .cat-plano--flota) {
+  will-change: transform, opacity;
+}
+.cat-pieza3d[data-mueve="separa"] .cat-plano {
+  transition: none; /* aquí la opacidad la lleva el guion, cuadro a cuadro */
+}
+.cat-grosor,
+.cat-sombra {
+  position: absolute;
+}
+/* El canto de la losa: la misma forma, corrida lo que mide de grueso. La cara de la izquierda mira a la
+   luz; la del frente queda en sombra. El radio va por variable y no con «inherit»: heredarlo así obliga a
+   recalcular a todos los hijos cada vez que el plano se mueve */
+.cat-grosor {
+  inset: 0;
+  z-index: -2;
+  border-radius: var(--radio);
+  background: linear-gradient(90deg, var(--losa-labio), var(--losa-canto) 5%, var(--losa-fondo) 60%);
+}
+/* El desenfoque va adentro: se pinta una vez, no en cada cuadro */
+.cat-sombra {
+  z-index: -1;
+  opacity: 0;
+}
+.cat-sombra::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--r-tarjeta);
+  background: var(--losa-sombra);
+  filter: blur(14px);
+}
+.cat-pieza3d > .cat-sombra {
+  z-index: auto;
+}
+.cat-plano--marco > .cat-sombra::before {
+  filter: blur(20px);
+}
+/* obsidiana-permitir-bloque: el canto de la losa, solo de la portada */
+[data-theme="oscuro"] {
+  --losa-labio: oklch(0.36 0.026 var(--neutro-h));
+  --losa-canto: oklch(0.24 0.02 var(--neutro-h));
+  --losa-fondo: oklch(0.11 0.012 var(--neutro-h));
+  --losa-sombra: rgba(0, 0, 0, 0.8);
+}
+/* obsidiana-permitir-bloque: el canto de la losa, solo de la portada */
+[data-theme="claro"] {
+  --losa-labio: oklch(0.99 0.003 var(--neutro-h));
+  --losa-canto: oklch(0.87 0.014 var(--neutro-h));
+  --losa-fondo: oklch(0.76 0.022 var(--neutro-h));
+  --losa-sombra: rgba(10, 22, 48, 0.26);
+}
+.cat-plano--marco {
+  --radio: 24px;
+  inset: 0;
+}
+/* La cara va aparte para que el canto quede debajo de ella */
+.cat-plano--marco::before,
+.cat-plano--hoja::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+}
+.cat-plano--marco::before {
+  background:
+    var(--marco-luz) no-repeat padding-box,
+    linear-gradient(var(--marco), var(--marco)) padding-box,
+    var(--canto-hoja) border-box;
+}
+.cat-plano--hoja {
+  --radio: var(--r-hoja);
+  top: 56px;
+  right: 9px;
+  bottom: 9px;
+  left: 226px;
+}
+.cat-plano--hoja::before {
+  background:
+    var(--lienzo-luz) no-repeat padding-box,
+    linear-gradient(var(--lienzo), var(--lienzo)) padding-box,
+    var(--canto-hoja) border-box;
+}
+.cat-mini-marca {
+  position: absolute;
+  top: 0;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  height: 58px;
+}
+.cat-mini-marca img {
+  width: 122px;
+  height: auto;
+}
+.cat-mini-nav {
+  position: absolute;
+  top: 88px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 198px;
+  transition: opacity 260ms var(--curva-suave);
+}
+.cat-mini-nav .ob-lateral__enlace[aria-current="page"] {
+  background: var(--lateral-activo);
+  box-shadow: var(--sombra-lateral-activo);
+}
+.cat-mini-pie {
+  position: absolute;
+  bottom: 18px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--peso-medio);
+  color: var(--lateral-texto-2);
+}
+.cat-mini-superior {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 252px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.cat-plano--acciones {
+  top: 86px;
+  right: 38px;
+  display: flex;
+  gap: 8px;
+}
+.cat-plano--titulo {
+  top: 80px;
+  left: 254px;
+}
+.cat-plano--tira {
+  top: 146px;
+  right: 38px;
+  left: 254px;
+}
+.cat-tira-activa {
+  border-radius: var(--r-control);
+  background: var(--carril-indicador);
+  box-shadow: var(--sombra-tecla);
+}
+.cat-plano--grafica {
+  top: 248px;
+  left: 254px;
+  width: 318px;
+}
+.cat-mini-grafica {
+  height: 184px;
+}
+.cat-plano--tabla {
+  top: 248px;
+  right: 38px;
+  width: 496px;
+}
+/* La densidad se ve en esto: en el mismo alto caben seis filas, cinco o cuatro */
+.cat-pieza3d:not([data-densidad="compacta"]) tr:nth-child(6),
+.cat-pieza3d[data-densidad="amplia"] tr:nth-child(5) {
+  display: none;
+}
+.cat-plano--menu {
+  top: 116px;
+  right: -98px; /* sale de la esquina de su botón y lo deja leer */
+  width: 204px;
+}
+.cat-plano--proceso {
+  top: 592px;
+  left: 470px;
+  width: 372px;
+}
+.cat-fijo {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+}
+.cat-menu-activo {
+  background: var(--lavado-3);
+}
+/* El labio de la bandeja, inclinado, saldría a puntos si diera la vuelta con el borde. Aquí son dos rayas
+   rectas, que el navegador sí suaviza: la de arriba y la de abajo del mismo canto */
+.cat-pieza3d .ob-tira {
+  --canto-p: linear-gradient(var(--linea), var(--linea));
+}
+.cat-pieza3d .ob-tira::before,
+.cat-pieza3d .ob-tira::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 10px;
+  left: 10px;
+  height: 1px;
+  background: var(--canto-hundido) 0 0 / 100% 84px no-repeat;
+}
+.cat-pieza3d .ob-tira::after {
+  top: auto;
+  bottom: -1px;
+  background-position: 0 100%;
+}
+.cat-pieza3d :is(.ob-menu, .ob-tabla-marco) {
+  overflow: hidden; /* el menú, si no, sería una lista que se desplaza, con su propia capa */
+}
+/* Un punto adentro: pegada al borde, el recorte inclinado de la tabla la dejaría a puntos */
+.cat-pieza3d .ob-tabla tbody tr[data-fila] td:first-child::before {
+  left: 1px;
+}
+/* El guion que lleva el recado de una pieza a otra */
+.cat-recado {
+  position: absolute;
+  top: -2px;
+  left: -7px;
+  width: 14px;
+  height: 4px;
+  background: var(--cursor);
+  opacity: 0;
+}
+/* Lo señalado en la lista sube y se enciende; lo demás se apaga un poco */
+.cat-pieza3d[data-mira] :is(.cat-plano:not(.cat-plano--marco, .cat-plano--hoja), .cat-mini-nav):not([data-senalada]) {
+  opacity: 0.34;
+}
+.cat-pieza3d[data-mira] [data-senalada] > :is(.ob-tarjeta, .ob-tabla-marco, .ob-tira, .ob-menu, .ob-proceso),
+.cat-pieza3d[data-mira] .cat-plano--hoja[data-senalada]::before,
+.cat-pieza3d[data-mira] .cat-mini-nav[data-senalada] {
+  outline: 2px solid var(--cursor);
+  outline-offset: 5px;
+}
+
+/* Las guías del plano: del nombre a la pieza */
+.cat-despiece__guias {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.cat-despiece__guias polyline {
+  fill: none;
+  stroke: var(--texto-4);
+  stroke-width: 1;
+  marker-end: url("#cat-punta");
+  opacity: 0;
+  transition: stroke 160ms var(--curva-suave);
+}
+.cat-despiece__guias circle {
+  fill: var(--lienzo);
+  stroke: var(--texto-3);
+  stroke-width: 1.25;
+}
+.cat-despiece__guias polyline[data-activa] {
+  stroke: var(--cursor);
+  stroke-width: 1.5;
+  marker-end: url("#cat-punta-activa");
+}
+#cat-punta-activa circle {
+  fill: var(--cursor);
+  stroke: none;
+}
+/* Los nombres, a los lados: unos arriba y otros abajo. El guion los corre a la altura de su pieza */
+.cat-despiece__lista {
+  position: absolute;
+  top: clamp(24px, 5vh, 52px);
+  right: calc(var(--relleno-derecho, var(--relleno-pagina)) - 10px);
+  bottom: 96px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 214px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.cat-despiece__lista li {
+  opacity: 0;
+}
+.cat-despiece__lista li[data-abajo] {
+  margin-top: auto;
+}
+.cat-despiece__lista--izquierda {
+  top: 40%;
+  right: auto;
+  left: calc(var(--relleno-pagina) - 10px);
+  width: 190px;
+}
+.cat-despiece[data-abierta] .cat-despiece__lista a {
+  pointer-events: auto;
+}
+.cat-despiece__lista a {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  padding: 7px 10px;
+  border-radius: var(--r-control);
+  color: var(--texto-1);
+  transition: background-color var(--t-hover) var(--curva-suave);
+}
+.cat-despiece__lista b {
+  font-feature-settings: var(--rasgos-cifras);
+  font-size: var(--txt-mini);
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--texto-3);
+}
+.cat-despiece__lista span {
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-titulo);
+}
+.cat-despiece__lista small {
+  display: block;
+  font-size: var(--txt-etiqueta);
+  line-height: 16px;
+  font-weight: var(--peso-texto);
+  font-stretch: 100%;
+  color: var(--texto-3);
+}
+.cat-despiece__lista a:is(:hover, :focus-visible, [data-activa]) {
+  background: var(--lavado-2);
+}
+.cat-despiece__lista a[data-activa] b {
+  color: var(--acento-texto);
+}
+
+/* Los mandos: un tablero con lo que se puede mover */
+.cat-mandos {
+  position: absolute;
+  right: var(--relleno-derecho, var(--relleno-pagina));
+  bottom: var(--esp-5);
+  left: var(--relleno-pagina);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2-5) var(--esp-6);
+  padding: var(--esp-2-5) var(--esp-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--sup-1), var(--sup-1)) padding-box,
+    var(--canto) border-box;
+  box-shadow: var(--sombra-flotante);
+}
+.cat-mando {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2-5);
+}
+.cat-mando > span:first-child {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.cat-mando--ancho {
+  flex: 1 1 200px;
+}
+.cat-mando--ancho > .ob-deslizador {
+  flex: 1;
+  min-width: 90px;
+}
+.cat-puntos {
+  display: flex;
+  gap: 6px;
+}
+.cat-punto {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--punto);
+  forced-color-adjust: none; /* el color es el dato */
+  /* obsidiana-permitir: el relieve de la muestra es igual con cualquier color */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+.cat-punto::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: -6px;
+  left: 6px;
+  height: 2px;
+  background: var(--cursor);
+  opacity: 0;
+  scale: 0.2 1;
+  transition:
+    opacity var(--t-hover) var(--curva-suave),
+    scale var(--t-resorte) var(--curva-resorte);
+}
+.cat-punto[aria-checked="true"]::after {
+  opacity: 1;
+  scale: 1 1;
+}
+
+/* ---------- Pantallas angostas y bajas ---------- */
+@media (max-width: 1240px) {
+  .cat-despiece__lista {
+    width: 178px;
+  }
+  .cat-despiece__lista small {
+    display: none;
+  }
+  .cat-despiece__textos {
+    max-width: 360px; /* los dos botones en un renglón */
+  }
+  .cat-despiece .cat-mando--ancho {
+    flex-basis: 150px;
+  }
+}
+@media (max-width: 1060px) {
+  .cat-despiece__lista,
+  .cat-despiece__guias {
+    display: none;
+  }
+  .cat-despiece {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow-x: clip;
+  }
+  .cat-despiece__textos {
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: 560px;
+    padding: var(--esp-8) var(--relleno-pagina) 0;
+  }
+  .cat-despiece__escena {
+    position: relative;
+    height: clamp(340px, min(60vw, 100dvh - 290px), 560px); /* entero a la primera, si el alto alcanza */
+    overflow: visible;
+  }
+  .cat-mandos {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    margin: 0 var(--relleno-derecho, var(--relleno-pagina)) var(--esp-6) var(--relleno-pagina);
+  }
+}
+/* En el celular no hay barra lateral, y sin ella el modelo cabe más grande */
+@media (max-width: 760px) {
+  .cat-despiece__escena {
+    height: 70vw;
+    margin: var(--esp-4) 0;
+  }
+  .cat-plano--marco {
+    display: none;
+  }
+}
+/* En un portátil de Windows el alto es lo que falta: el texto se queda en su frase y los nombres, en el nombre */
+@media (max-height: 825px) and (min-width: 1061px) {
+  .cat-despiece {
+    min-height: 520px;
+  }
+  .cat-despiece__linea {
+    margin-top: var(--esp-3);
+  }
+  .cat-despiece__linea > span,
+  .cat-despiece__lista small {
+    display: none;
+  }
+  .cat-despiece__acciones {
+    margin-top: var(--esp-4);
+  }
+  .cat-despiece__lista {
+    gap: 0;
+    width: 128px;
+  }
+}

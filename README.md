@@ -1,90 +1,71 @@
-# Obsidiana · sistema de diseño
+# Obsidiana 2
 
-Sistema de diseño extraído de IBC CORE 2.0. Sirve para construir otras herramientas con exactamente el mismo estilo visual: interfaz por capas (marco, hoja de trabajo y tarjetas) donde la luz se usa con avaricia, con un tema oscuro y un tema claro igual de cuidados. Nivel de referencia: Linear, Vercel, Raycast, Stripe, Ramp, Mercury.
+![Portada de Obsidiana: una pantalla de pedidos separada en sus capas](catalogo/portada.webp)
 
-Todo funciona sin red: fuentes, iconos y estilos son locales.
+Sistema de diseño para herramientas de trabajo: tablas, tableros, cronogramas, gráficas, formularios y un asistente con permisos. Oscuro de nacimiento, con un tema claro igual de cuidado. Hoy lleva la marca de Subproceso; se cambia con un color.
+
+HTML, CSS y JavaScript sin dependencias, que abren hasta con doble clic, y el mismo sistema en React.
 
 ## Verlo
 
-Abre `index.html` con doble clic. Es el catálogo vivo: tokens, tipografía, iconos, primitivas, componentes, datos, movimiento y patrones de pantalla, en tema oscuro y claro, con el HTML de cada pieza listo para copiar. La galería de iconos e ilustraciones está en `iconos/index.html`.
+Abre `index.html` con doble clic. Cada muestra está viva y trae su código. El **Taller de marca** convierte el color de un logo en el sistema entero, en los dos temas a la vez.
 
-## Qué trae
+## Las tres ideas
 
-| Carpeta | Contenido |
-|---|---|
-| `tokens/` | `tokens.css` (variables CSS de los dos temas: la fuente), `tailwind.css` (puente con Tailwind v4), `tokens.json` (formato Design Tokens, generado) y `generar.mjs` (regenera el JSON y la copia de React) |
-| `fuentes/` | Inter Variable y Geist Mono Variable con su `fuentes.css` y licencias |
-| `css/` | `obsidiana.css` (punto de entrada), `base.css`, `movimiento.css` y un archivo por componente en `componentes/` |
-| `js/` | `obsidiana.js`: comportamientos en JavaScript puro, sin dependencias (`window.Obsidiana`, atributos `data-ob-*`) |
-| `catalogo.js` | Datos ficticios y demos del catálogo `index.html`; no forma parte del sistema y no se copia |
-| `iconos/` | 158 iconos (135 con microanimación), glifos de estado e indicadores, en SVG suelto, sprite, JavaScript y React |
-| `ilustraciones/` | 12 ilustraciones de estado vacío, animadas una vez al entrar |
-| `react/` | Kit React 19 + Tailwind v4 con los componentes reales de IBC CORE 2.0 y una aplicación de muestra |
-| `marcas/` | Logos por cliente (hoy, Promigas en SVG). Los colores de cada cliente son una «marca» dentro de `tokens/tokens.css`, activada con `data-marca` |
-| `GUIA.md` | Principios, prohibiciones, tokens, tipografía, movimiento y patrones de pantalla |
-| `AGENTE.md` | Instrucciones para pegar en el `CLAUDE.md` de una herramienta nueva |
+1. **Una sola luz.** Viene de arriba. Lo que sobresale brilla en el canto de arriba; lo que se hunde, en el labio de abajo. Se sabe qué se pulsa y qué se llena sin leerlo.
+2. **El cursor.** El guion bajo de `Subproceso_` marca dónde estás y qué está vivo. Solo parpadea lo que está pasando.
+3. **Todo nace de algo.** La ventana sale del botón que la abrió y vuelve a él. Un trabajo largo se desprende del botón y sigue abajo.
 
-## Empezar una herramienta nueva
+## Usarlo
 
-Hay dos caminos. Los dos dan el mismo resultado visual.
-
-### Con React (recomendado para herramientas con datos)
-
-```
-cd react
-npm install
-npm run dev        # http://127.0.0.1:5391
-```
-
-Copia `react/src/estilos/` y `react/src/obsidiana/` a la herramienta nueva y sigue `react/LEEME.md`: dependencias, configuración de Vite, marca y navegación, y la tabla de componentes con un ejemplo de cada uno.
-
-### Con HTML y CSS, sin compilación
-
-Copia `tokens/`, `fuentes/`, `css/`, `js/`, `iconos/` e `ilustraciones/` y enlázalos:
+**Sin compilar.** Copia `dist/` a tu proyecto y enlaza dos archivos. `plantillas/herramienta.html` ya trae la barra lateral, la búsqueda, los temas, una lista y un formulario: cópiala junto a `dist/`, cambia adentro «../dist/» por «dist/» y pon lo tuyo.
 
 ```html
-<!doctype html>
-<html lang="es" data-theme="oscuro">
-  <head>
-    <meta charset="utf-8">
-    <script>
-      try { var t = localStorage.getItem("obsidiana:tema");
-        document.documentElement.setAttribute("data-theme", t === "claro" ? "claro" : "oscuro");
-      } catch (e) { document.documentElement.setAttribute("data-theme", "oscuro"); }
-    </script>
-    <link rel="stylesheet" href="css/obsidiana.css">
-    <link rel="stylesheet" href="iconos/iconos.css">
-    <script src="iconos/iconos.js"></script>
-    <script src="ilustraciones/ilustraciones.js"></script>
-    <script src="js/obsidiana.js" defer></script>
-  </head>
-  <body>
-    <button class="ob-boton ob-boton--primario">
-      <span data-icono="nuevo"></span>Nuevo pedido
-    </button>
-  </body>
-</html>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="dist/obsidiana.css">
+<script src="dist/obsidiana.js" defer></script>
 ```
 
-El armazón completo (barra lateral, barra superior, paleta de comandos) y cada componente se copian desde el catálogo `index.html`, que muestra el HTML de cada demo.
+**En React.** `react/` trae las mismas piezas en TypeScript con Tailwind 4 y Radix. Empieza por `react/LEEME.md`.
 
-## Reglas que no se negocian
+**La marca.** Una línea, y `data-marca="cliente"` en el `<html>`:
 
-1. Solo tokens. Ningún color, radio, sombra o duración escritos a mano en un componente.
-2. Sin tipografías serif, cursivas, títulos editoriales, emojis, degradados llamativos ni glassmorphism.
-3. Cada control tiene reposo, hover, foco, activo, deshabilitado y cargando, en los dos temas.
-4. El movimiento responde a una acción: solo `transform`, `opacity` y trazos SVG, sin rebotes ni bucles decorativos.
-5. Ninguna pantalla se da por terminada sin verla en captura, en tema claro y oscuro.
+```css
+[data-marca="cliente"] { --marca: #4884ba; }
+```
 
-El detalle está en `GUIA.md`.
+El acento, los botones, la luz, el foco y la selección salen de ahí en los dos temas, con el contraste asegurado para cualquier color.
 
-## Marca
+**Con un agente.** `node herramientas/agente.mjs ../mi-herramienta` pone `AGENTE.md` en el `CLAUDE.md` de la herramienta. Encuentra el código de cada pieza en `PIEZAS.md` y comprueba su trabajo con `node herramientas/revisar.mjs <carpeta>`.
 
-El sistema no lleva logo propio de ninguna empresa. La demo usa el nombre «Obsidiana» con un símbolo geométrico; cada herramienta pone su marca en el hueco de la barra lateral (en React, la prop `marca` de `Armazon`).
+## Qué hay en cada carpeta
 
-## Mantenimiento
+| Carpeta | Qué es |
+|---|---|
+| `dist/` | Lo que se copia a otro proyecto: una hoja, un guion y las letras |
+| `plantillas/` | Una herramienta entera para empezar |
+| `tokens/` | `tokens.css` es la única fuente de color, medida y movimiento. `tokens.json` sale de ahí (formato Design Tokens 2025.10) |
+| `css/` | Una hoja por pieza |
+| `js/fuente/` | El comportamiento, por partes |
+| `iconos/`, `ilustraciones/` | 157 iconos (138 animados), 7 glifos de estado y 12 dibujos |
+| `fuentes/` | Asap Sharp y JetBrains Mono, con su licencia libre |
+| `marcas/subproceso/` | El logo oficial. No se redibuja ni se recolorea |
+| `react/` | El kit de React |
+| `catalogo/` | Las vistas de `index.html` |
+| `herramientas/` | `empaquetar.mjs` arma lo generado; `revisar.mjs` busca lo que se sale del sistema; `agente.mjs` se lo explica a un agente; `fluidez.mjs` mide cuadros |
+| `investigacion/` | Los referentes y el soporte de navegadores en que se apoya |
 
-- Los iconos y las ilustraciones se editan en `iconos/fuente/` y se regeneran con `node iconos/fuente/generar.mjs` (ver `iconos/LEEME.md`).
-- Los tokens se editan solo en `tokens/tokens.css` (y el puente en `tokens/tailwind.css`). Después, `node tokens/generar.mjs` actualiza `tokens/tokens.json` y `react/src/estilos/tokens.css`; esos dos no se editan a mano.
-- Un cliente nuevo es una marca nueva: copia los dos bloques de «Marcas (clientes)» en `tokens/tokens.css`, cambia nombre y valores, regenera y pon `data-marca="cliente"` en `<html>` (detalle en `GUIA.md`).
-- En tema claro la barra lateral es clara. Para la barra oscura de IBC CORE 2.0, añade `data-lateral="oscura"` a `<html>`.
+## Cambiar algo del sistema
+
+1. Edita en `tokens/`, `css/`, `js/fuente/`, `iconos/fuente/` o `catalogo/vistas/`.
+2. Corre `node herramientas/revisar.mjs`. Arma todo de nuevo (`dist/`, `index.html`, `PIEZAS.md`, `tokens.json` y las copias de React), mide el contraste en 360 tonos y avisa de lo que se salió.
+3. Míralo en los dos temas y en un celular.
+
+`node herramientas/empaquetar.mjs --mirar` lo rearma solo mientras trabajas. Los iconos tienen su paso propio: `iconos/LEEME.md`.
+
+## Dónde funciona
+
+Chrome y Edge 125, Safari 18 y Firefox 128, o más nuevos. Sin conexión y desde `file://`.
+
+El criterio de diseño está en `GUIA.md`.

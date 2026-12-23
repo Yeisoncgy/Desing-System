@@ -1,120 +1,130 @@
-import { cn } from '../lib/cn';
-import { RESORTE_INDICADOR } from '../lib/movimiento';
-import { motion } from 'motion/react';
 import { Tabs } from 'radix-ui';
-import { type ComponentProps, createContext, type ReactNode, use, useId, useState } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import { cn } from '../lib/cn';
+import { useControlado, useRefs } from '../lib/controlado';
+import { useIndicador } from '../lib/indicador';
+import { motor } from '../motor';
 
 /*
- * Pestañas con indicador que se desliza (layoutId, resorte 420/36).
- * Dos aspectos: "linea" (subrayado de 2 px bajo la pestaña activa) y "pildora" (fondo elevado).
+ * Pestañas: partes de una misma cosa. El guion bajo de la marca dice dónde estás y se estira al
+ * pasar de una a otra, y lo de abajo entra por el lado hacia donde se va. Si no caben, la fila se
+ * desliza y la elegida queda al centro.
+ *
+ *   <Pestanas valorInicial="resumen">
+ *     <PestanasLista aria-label="Secciones">
+ *       <Pestana value="resumen">Resumen</Pestana>
+ *       <Pestana value="pagos" cuenta={12}>Pagos</Pestana>
+ *     </PestanasLista>
+ *     <PestanaContenido value="resumen">…</PestanaContenido>
+ *     <PestanaContenido value="pagos">…</PestanaContenido>
+ *   </Pestanas>
  */
-
-interface ContextoPestanas {
-  valor: string | undefined;
-  grupo: string;
-  aspecto: 'linea' | 'pildora';
-}
-const Contexto = createContext<ContextoPestanas | null>(null);
+type AspectoPestanas = 'linea' | 'pildora';
+const Contexto = createContext<{ valor: string; aspecto: AspectoPestanas }>({
+  valor: '',
+  aspecto: 'linea',
+});
 
 export interface PropsPestanas
   extends Omit<ComponentProps<typeof Tabs.Root>, 'value' | 'onValueChange' | 'defaultValue'> {
   valor?: string;
   valorInicial?: string;
   onCambio?: (valor: string) => void;
-  aspecto?: 'linea' | 'pildora';
+  /** `linea`: el cursor bajo la palabra. `pildora`: un carril con su tecla. */
+  aspecto?: AspectoPestanas;
 }
 
 export function Pestanas({
   valor,
-  valorInicial,
+  valorInicial = '',
   onCambio,
   aspecto = 'linea',
-  children,
   ...props
 }: PropsPestanas) {
-  const [interno, setInterno] = useState(valorInicial);
-  const actual = valor ?? interno;
-  const grupo = useId();
+  const [actual, fijar] = useControlado(valor, valorInicial, onCambio);
   return (
-    <Contexto value={{ valor: actual, grupo, aspecto }}>
-      <Tabs.Root
-        value={actual}
-        onValueChange={(v) => {
-          setInterno(v);
-          onCambio?.(v);
-        }}
-        {...props}
-      >
-        {children}
-      </Tabs.Root>
+    <Contexto value={{ valor: actual, aspecto }}>
+      <Tabs.Root value={actual} onValueChange={fijar} {...props} />
     </Contexto>
   );
 }
 
-export function PestanasLista({ className, ...props }: ComponentProps<typeof Tabs.List>) {
-  const ctx = use(Contexto);
+/** El panel que se abre entra por el lado hacia donde se va, y la pestaña elegida queda a la vista. */
+export function useCambioDePestana(
+  lista: RefObject<HTMLElement | null>,
+  valor: string,
+  vertical = false,
+) {
+  const previa = useRef(-1);
+  useLayoutEffect(() => {
+    const fila = lista.current;
+    const todas = [...(fila?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
+    const i = todas.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const elegida = todas[i];
+    if (!fila || !elegida) return;
+    const lado = String(previa.current < 0 ? 0 : Math.sign(i - previa.current));
+    previa.current = i;
+    const panel = document.getElementById(elegida.getAttribute('aria-controls') ?? '');
+    panel?.style.setProperty('--ob-dx', vertical ? '0' : lado);
+    panel?.style.setProperty('--ob-dy', vertical ? lado : '0');
+    if (fila.scrollWidth <= fila.clientWidth) return;
+    fila.scrollTo({
+      left: elegida.offsetLeft - (fila.clientWidth - elegida.offsetWidth) / 2,
+      behavior: motor.movimiento.reducido() ? 'auto' : 'smooth',
+    });
+  }, [valor, lista, vertical]);
+}
+
+export function PestanasLista({
+  className,
+  children,
+  ref,
+  ...props
+}: ComponentProps<typeof Tabs.List>) {
+  const { valor, aspecto } = use(Contexto);
+  const pildora = aspecto === 'pildora';
+  const { caja, pieza } = useIndicador<HTMLDivElement>(
+    '[aria-selected="true"]',
+    valor,
+    pildora ? 'caja' : 'linea',
+  );
+  const refs = useRefs(ref, caja);
+  useCambioDePestana(caja, valor);
   return (
     <Tabs.List
-      className={cn(
-        'relative flex items-center',
-        ctx?.aspecto === 'pildora'
-          ? 'h-control gap-0.5 rounded-control border border-linea bg-carril p-0.5'
-          : 'h-10 gap-5 border-b border-linea',
-        className,
-      )}
+      ref={refs}
+      className={cn('ob-pestanas', pildora && 'ob-pestanas--pildora', className)}
+      data-ob-listo=""
       {...props}
-    />
+    >
+      {children}
+      <span ref={pieza} className="ob-pestanas__indicador" aria-hidden />
+    </Tabs.List>
   );
 }
 
 export function Pestana({
-  value,
   className,
   children,
   cuenta,
   ...props
 }: ComponentProps<typeof Tabs.Trigger> & { cuenta?: ReactNode }) {
-  const ctx = use(Contexto);
-  const activa = ctx?.valor === value;
-  const pildora = ctx?.aspecto === 'pildora';
   return (
-    <Tabs.Trigger
-      value={value}
-      className={cn(
-        'relative inline-flex h-full items-center gap-2 font-medium whitespace-nowrap text-texto-2',
-        'transition-colors duration-(--t-hover) hover:text-texto-1 data-[state=active]:text-texto-1',
-        'disabled:pointer-events-none disabled:opacity-45',
-        'focus-visible:outline-offset-0',
-        pildora ? 'rounded-elemento px-3' : 'px-0.5',
-        className,
-      )}
-      {...props}
-    >
-      {activa && ctx ? (
-        <motion.span
-          layoutId={`pestana-${ctx.grupo}`}
-          transition={RESORTE_INDICADOR}
-          aria-hidden
-          className={cn(
-            'absolute',
-            pildora
-              ? 'inset-0 rounded-elemento bg-carril-indicador shadow-carril-indicador'
-              : '-bottom-px left-0 right-0 h-0.5 rounded-pildora bg-(image:--filo-llama-h)',
-          )}
-        />
-      ) : null}
-      <span className="relative inline-flex items-center gap-2">
-        {children}
-        {cuenta !== undefined ? (
-          <span className="cifras rounded-pildora bg-lavado-2 px-1.5 text-mini leading-4 text-texto-3">
-            {cuenta}
-          </span>
-        ) : null}
-      </span>
+    <Tabs.Trigger className={cn('ob-pestana', className)} {...props}>
+      {children}
+      {cuenta === undefined ? null : <span className="ob-pestana__cuenta">{cuenta}</span>}
     </Tabs.Trigger>
   );
 }
 
 export function PestanaContenido({ className, ...props }: ComponentProps<typeof Tabs.Content>) {
-  return <Tabs.Content className={cn('outline-none', className)} {...props} />;
+  return <Tabs.Content className={cn('ob-panel-pestana', className)} {...props} />;
 }

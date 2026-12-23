@@ -1,0 +1,82 @@
+<!--{ "id": "fluidez", "titulo": "Fluidez", "grupo": "Base", "icono": "temporizador", "claves": "rendimiento fps cuadros hercios lento windows equipo efectos medir informe desenfoque", "contexto": "Mide cuántos cuadros pierde este computador. Nueve escenas, unos 15 segundos" }-->
+<div class="cat-flu" data-cat-fluidez>
+  <div class="ob-pagina__acciones" data-flu-acciones>
+    <button type="button" class="ob-boton ob-boton--primario ob-boton--lg" data-flu-medir>{i:temporizador}<span>Medir este computador</span></button>
+    <button type="button" class="ob-boton ob-boton--primario ob-boton--lg" data-flu-copiar data-texto-listo="Copiado" hidden>{i:copiar}Copiar informe</button>
+  </div>
+  <div class="cat-flu__avisos" data-flu-avisos></div>
+  <section class="ob-grupo-cifras" aria-label="Resultado">
+    <div class="ob-cifra" data-principal data-flu-resultado>
+      <div class="ob-cifra__etiqueta">Cuadros perdidos</div>
+      <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-flu="perdidos"><span class="ob-cifra__vacio">—</span></span><span class="ob-cifra__unidad" data-flu="cuadros"></span></div></div>
+      <div class="ob-cifra__contexto" data-flu="veredicto">Lo que se nota como un salto</div>
+    </div>
+    <div class="ob-cifra">
+      <div class="ob-cifra__etiqueta">Peor cuadro</div>
+      <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-flu="peor"><span class="ob-cifra__vacio">—</span></span><span class="ob-cifra__unidad">ms</span></div></div>
+      <div class="ob-cifra__contexto" data-flu="peor-en">La pausa más larga</div>
+    </div>
+    <div class="ob-cifra">
+      <div class="ob-cifra__etiqueta">De la tecla al cuadro</div>
+      <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-flu="tecla"><span class="ob-cifra__vacio">—</span></span><span class="ob-cifra__unidad">ms</span></div></div>
+      <div class="ob-cifra__contexto">Buscando entre 10.000</div>
+    </div>
+    <div class="ob-cifra">
+      <div class="ob-cifra__etiqueta">Pantalla</div>
+      <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-flu="hercios"><span class="ob-cifra__vacio">—</span></span><span class="ob-cifra__unidad">Hz</span></div></div>
+      <div class="ob-cifra__contexto" data-flu="pantalla"></div>
+    </div>
+  </section>
+  <div class="ob-tabla-marco" data-ob-tabla>
+    <div class="ob-tabla-desplazable">
+      <table class="ob-tabla cat-flu__tabla" aria-label="Resultado de cada escena">
+        <colgroup><col><col data-ancho><col data-ancho><col><col><col></colgroup>
+        <thead><tr><th scope="col">Escena</th><th scope="col" data-ancho>Qué se mira</th><th scope="col" data-alineacion="derecha" data-ancho>Cuadros</th><th scope="col" data-alineacion="derecha">Perdidos</th><th scope="col" data-alineacion="derecha">Peor ms</th><th scope="col">Cuadro a cuadro</th></tr></thead>
+        <tbody data-flu-escenas></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cat-flu__abajo">
+    <section class="ob-tarjeta">
+      <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Este computador</h2></header>
+      <div class="ob-tarjeta__cuerpo"><dl class="ob-descripcion ob-descripcion--filas" data-flu-equipo></dl></div>
+    </section>
+    <div class="cat-flu__lado">
+      <section class="ob-tarjeta">
+        <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Cómo se lee</h2></header>
+        <div class="ob-tarjeta__cuerpo">
+          <dl class="ob-descripcion ob-descripcion--filas">
+            <div class="ob-descripcion__par"><dt><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Fluido</span></dt><dd>Pierde menos del 1 %: nadie ve un salto</dd></div>
+            <div class="ob-descripcion__par"><dt><span class="ob-estado" data-estado="pendiente"><span class="ob-glifo"></span>Se nota</span></dt><dd>Hasta el 5 %: algún movimiento salta</dd></div>
+            <div class="ob-descripcion__par"><dt><span class="ob-estado" data-estado="vencido"><span class="ob-glifo"></span>Se traba</span></dt><dd>Más del 5 %: molesta al trabajar</dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="ob-tarjeta">
+        <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">Efectos</h2><span class="ob-tarjeta__meta" data-flu-nivel></span></header>
+        <div class="ob-tarjeta__cuerpo cat-flu__efectos">
+          <p class="ob-texto-2">A un equipo justo de gráfica solo se le quita el desenfoque de detrás de las ventanas. Todo se sigue moviendo igual.</p>
+          <div class="ob-segmentado" role="radiogroup" aria-label="Nivel de efectos" data-ob-segmentado data-flu-efectos>
+            <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="auto">Automático</button>
+            <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="plenos">Plenos</button>
+            <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="ligeros">Ligeros</button>
+          </div>
+          <p class="ob-texto-3" data-flu-porque></p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="ob-tarjeta">
+    <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo">El informe</h2><div class="ob-tarjeta__acciones"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-flu-copiar data-texto-listo="Copiado">{i:copiar:14}Copiar</button></div></header>
+    <pre class="cat-flu__informe" tabindex="0" role="region" aria-label="Informe para pegar" data-flu-informe></pre>
+  </section>
+</div>
+<parte titulo="Mide lo tuyo" texto="La misma cuenta sirve para una pantalla propia: dale lo que hay que hacer y dice cuántos cuadros se perdieron."/>
+<codigo-js>
+const { perdidos, cuadros, peor } = await Obsidiana.movimiento.medir(async () => {
+  Obsidiana.modal.abrir("mi-ventana");
+  await new Promise((listo) => setTimeout(listo, 500));
+  Obsidiana.modal.cerrar("mi-ventana");
+});
+console.log(`Perdió ${perdidos} de ${cuadros} cuadros. El peor, ${peor} ms`);
+</codigo-js>

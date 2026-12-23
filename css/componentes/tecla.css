@@ -1,23 +1,28 @@
 /*
- * Obsidiana · tecla (kbd).
+ * Obsidiana · tecla (kbd). La misma tecla que los botones, en miniatura.
  *
  *   <kbd class="ob-tecla">Ctrl</kbd>             compacta: --sm
- *   <span class="ob-teclas"><kbd class="ob-tecla ob-tecla--sm">Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span>
+ *   <span class="ob-teclas"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span>
+ *
+ * Escribe siempre «Ctrl» con data-ob-mod: en un Mac el JS la cambia por ⌘ (y «Alt» por ⌥). Vale
+ * también en el atajo de un menú: <span class="ob-menu__meta" data-ob-mod>Ctrl E</span> se lee ⌘E.
+ * Una flecha o un símbolo suelto lleva data-simbolo.
  */
 .ob-tecla {
+  --cara: var(--boton-2);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   display: inline-grid;
   place-items: center;
   height: 20px;
   min-width: 20px;
-  padding: 0 6px;
-  border: 1px solid var(--linea-fuerte);
+  padding: 0 5px;
   border-radius: var(--r-mini);
-  background: var(--boton-2);
-  box-shadow: var(--sombra-control);
+  box-shadow: var(--sombra-mini);
   font-family: var(--fuente-codigo);
-  font-size: var(--txt-mini);
+  font-size: var(--txt-micro);
   line-height: 1;
-  font-weight: 500;
+  font-weight: var(--txt-codigo-peso);
   color: var(--texto-2);
   white-space: nowrap;
 }
@@ -26,8 +31,54 @@
   min-width: 18px;
   padding: 0 4px;
 }
+/* La letra de código no trae ⌘, ⇧ ni las flechas: se piden a la del sistema, que las dibuja bien */
+.ob-tecla[data-simbolo] {
+  /* obsidiana-permitir: esos signos no existen en la letra de código */
+  font-family: system-ui, "Segoe UI Symbol", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+}
 .ob-teclas {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+}
+
+/*
+ * Las teclas a la vista: al dejar Ctrl (⌘) pulsado, cada control con data-ob-atajo enseña la suya,
+ * montada en su esquina. La capa la pone y la quita el guion.
+ */
+.ob-atajos {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-pista);
+  pointer-events: none;
+}
+.ob-atajos__tecla {
+  position: absolute;
+  padding: 2px;
+  border-radius: var(--r-elemento);
+  background: var(--sup-3);
+  box-shadow: var(--sombra-mini), 0 0 0 1px var(--linea-fuerte);
+  translate: calc(-100% + 9px) 0;
+  animation: ob-entrar-flotante var(--t-hover) var(--curva) backwards;
+  animation-delay: calc(var(--ob-i, 0) * 12ms);
+}
+.ob-atajos__titulo {
+  margin: var(--esp-4) 0 0;
+  color: var(--texto-3);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+  font-weight: var(--peso-medio);
+}
+.ob-atajos__titulo:first-child {
+  margin-top: 0;
+}
+[data-ob-atajos] .ob-descripcion--filas .ob-descripcion__par {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 36px;
+  padding-block: 6px;
+}
+[data-ob-atajos] .ob-descripcion--filas dt {
+  color: var(--texto-1);
 }

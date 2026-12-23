@@ -1,5 +1,5 @@
 /**
- * Preferencias de interfaz en `localStorage` (tema, barra lateral plegada, tamaño de página…).
+ * Preferencias de la interfaz en `localStorage` (tema, barra lateral, movimiento…).
  * Toda lectura y escritura tolera un navegador sin almacenamiento: nunca lanza.
  */
 export function leerPreferencia(clave: string): string | null {
@@ -19,8 +19,17 @@ export function guardarPreferencia(clave: string, valor: string | null): void {
   }
 }
 
-/** Claves de preferencias usadas por el armazón. La del tema debe coincidir con el script contra el parpadeo de index.html. */
+/**
+ * Claves que usa el kit. Son las mismas del motor, así que una página hecha con HTML y otra con
+ * React comparten la preferencia. La del tema se repite en el script de index.html.
+ */
 export const CLAVES_PREFERENCIA = {
-  tema: 'obsidiana-tema',
-  lateralPlegada: 'obsidiana-lateral-plegada',
+  /** 'claro' | 'oscuro' */
+  tema: 'obsidiana:tema',
+  /** 'plegada' | 'abierta' */
+  lateral: 'obsidiana:lateral',
+  /** 'reducido' | 'normal' */
+  movimiento: 'obsidiana:movimiento',
+  /** Lo último que se eligió en la paleta de comandos. */
+  recientes: 'obsidiana:recientes',
 } as const;

@@ -1,11 +1,10 @@
 /**
  * Formato de números y fechas en español.
  *
- * Una sola configuración regional para todo el kit (`LOCALE`): las cifras animadas (Cifra,
- * TiraCifras), los conteos de la tabla, los contadores de la barra lateral y la entrada de
- * números la leen de aquí. Con `es-CO` los miles van con punto y los decimales con coma
- * ("1.234,5"); cambia este valor si la herramienta nueva necesita otra convención (por ejemplo
- * `es-ES`, que no agrupa los miles de cuatro cifras).
+ * Una sola configuración regional para todo el kit (`LOCALE`): los conteos de la tabla, los
+ * contadores de la barra lateral y la entrada de números la leen de aquí. Con `es-CO` los miles van
+ * con punto y los decimales con coma ("1.234,5"). Las cifras que ruedan y las gráficas las escribe
+ * el motor, que la toma de <html data-locale>: si cambias una, cambia las dos.
  *
  * Los formateadores se crean una vez a nivel de módulo: crear un Intl.NumberFormat o un
  * Intl.DateTimeFormat por celda cuesta decenas de milisegundos en una tabla larga.
@@ -27,22 +26,27 @@ const UN_DECIMAL = new Intl.NumberFormat(LOCALE, {
 });
 const SIN_DECIMALES = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
+/** El menos de verdad: el guion del teclado se pierde al lado de una cifra. */
+const conMenos = (texto: string) => texto.replace(/^-/, '−');
+
 /** Número con separadores ("1.234", "12,346"); hasta 3 decimales. Vacío → "—". */
 export function formatearNumero(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return VACIO;
-  return ENTERO.format(n);
+  return conMenos(ENTERO.format(n));
 }
 
 /** Número con decimales fijos ("1.234,50"). Vacío → "—". */
 export function formatearDecimal(n: number | null | undefined, decimales = 2): string {
   if (n == null || Number.isNaN(n)) return VACIO;
-  if (decimales === 2) return DOS_DECIMALES.format(n);
-  if (decimales === 1) return UN_DECIMAL.format(n);
-  if (decimales === 0) return SIN_DECIMALES.format(n);
-  return new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  }).format(n);
+  if (decimales === 2) return conMenos(DOS_DECIMALES.format(n));
+  if (decimales === 1) return conMenos(UN_DECIMAL.format(n));
+  if (decimales === 0) return conMenos(SIN_DECIMALES.format(n));
+  return conMenos(
+    new Intl.NumberFormat(LOCALE, {
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+    }).format(n),
+  );
 }
 
 /**

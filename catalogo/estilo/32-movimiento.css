@@ -1,0 +1,363 @@
+/* ---------- Movimiento: el escenario ---------- */
+.cat-mov {
+  display: grid;
+  gap: var(--esp-3);
+}
+/* La bandeja con la pantalla pequeña y, al pie, sus tramos: una sola pieza */
+.cat-mov__escenario {
+  border: 1px solid transparent;
+  border-radius: var(--r-tarjeta);
+  background:
+    linear-gradient(var(--carril), var(--carril)) padding-box,
+    var(--canto-bandeja) border-box;
+  box-shadow: var(--sombra-hundido-fuerte);
+}
+.cat-mov__cuadro {
+  display: block;
+  width: 100%;
+  height: clamp(300px, calc(100dvh - 298px), 440px);
+  border: 0;
+  border-radius: calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px) 0 0;
+  opacity: 0;
+  transition: opacity var(--t-vista) var(--curva-suave);
+}
+.cat-mov__cuadro[data-listo] {
+  opacity: 1;
+}
+.cat-mov__tramos {
+  position: relative;
+  display: flex;
+  border-top: 1px solid var(--linea);
+}
+.cat-mov__tramo {
+  position: relative;
+  flex: var(--dura) 1 0;
+  height: 46px;
+  padding: 0 var(--esp-3) var(--esp-1);
+  text-align: left;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  color: var(--texto-3);
+  transition: color var(--t-estado) var(--curva-suave);
+}
+.cat-mov__tramo + .cat-mov__tramo::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 1px;
+  background: var(--linea);
+}
+.cat-mov__tramo:is(:hover, [aria-current]) {
+  color: var(--texto-1);
+}
+.cat-mov__tramo:focus-visible {
+  outline-offset: -4px;
+}
+/* El tiempo enciende el labio de abajo de la bandeja, como en la cápsula de proceso. Delante va el guion */
+.cat-mov__labio {
+  position: absolute;
+  inset: auto calc(var(--r-tarjeta) - 9px) 0;
+  height: 4px;
+  overflow: clip;
+  pointer-events: none;
+}
+.cat-mov__labio > i {
+  position: absolute;
+  inset: auto 9px 0;
+  height: 2px;
+  transform-origin: 0 0;
+}
+.cat-mov__avance {
+  background: var(--acento-relleno);
+  transform: scaleX(0);
+}
+.cat-mov__cabezal::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -9px;
+  width: 18px;
+  height: 4px;
+  background: var(--cursor);
+}
+.cat-mov__pie,
+.cat-mov__mandos {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+.cat-mov__pie {
+  justify-content: space-between;
+  gap: var(--esp-6);
+}
+.cat-mov__frase {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--texto-2);
+}
+/* El nombre ya va encendido en la tira: aquí solo hace falta cuando la tira no lo puede mostrar */
+.cat-mov__frase b {
+  display: none;
+  color: var(--texto-1);
+}
+.cat-mov__marcha {
+  min-width: 108px;
+}
+.cat-mov[data-quieto] .cat-mov__mandos {
+  display: none;
+}
+/* En el celular la tira es una regla: se arrastra con el dedo y el nombre baja a la frase */
+@media (max-width: 760px) {
+  .cat-mov__cuadro {
+    height: 460px;
+  }
+  .cat-mov__tramos {
+    touch-action: pan-y;
+  }
+  .cat-mov__tramo > span {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cat-mov__pie {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--esp-3);
+  }
+  .cat-mov__frase {
+    min-height: 44px;
+  }
+  .cat-mov__frase b {
+    display: inline;
+  }
+}
+
+/* En alto contraste los fondos se pierden: el guion y lo recorrido toman el color de lo resaltado */
+@media (forced-colors: active) {
+  .cat-mov__avance,
+  .cat-mov__cabezal::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Adentro del marco ---------- */
+.cat-mov-pantalla,
+.cat-mov-pantalla > body {
+  height: 100%;
+  overflow: hidden;
+  background: none;
+}
+.cat-mov-pantalla > body {
+  --txt-cifra: 52px;
+  --txt-cifra-alto: 54px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(196px, 252px) minmax(0, 1fr);
+  gap: var(--esp-10);
+  padding: var(--esp-5) var(--esp-6);
+}
+.cat-mov-cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.cat-mov-cuenta__nombre {
+  margin: 7px 0 var(--esp-7);
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+.cat-mov-cuenta__pie {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-3);
+  margin-top: auto;
+}
+.cat-mov-trabajo {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: var(--esp-3-5);
+  min-width: 0;
+}
+.cat-mov-trabajo__barra {
+  display: flex;
+  justify-content: space-between;
+}
+.cat-mov-ventana__estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  zoom: 1.7;
+}
+/* Aquí el velo deja ver la fila de donde salió la ventana */
+.cat-mov-pantalla[data-efectos] .ob-velo {
+  background: var(--oscurecer);
+}
+/* La rueda sobre la ventana pequeña sigue bajando la página grande */
+.cat-mov-ventana > .ob-dialogo__cuerpo {
+  overscroll-behavior: auto;
+}
+/* Las cinco filas se reparten el alto que haya, en píxeles enteros: no hay nada que desplazar */
+#lista {
+  --alto-fila: 34px;
+  --alto-encabezado-tabla: 34px;
+}
+#lista .ob-tabla {
+  height: calc(round(down, 100% - 34px, 5px) + 34px);
+}
+#lista .ob-tabla-desplazable {
+  overflow: clip;
+}
+#lista th {
+  position: static;
+}
+#lista .ob-tabla__sombra-derecha {
+  display: none;
+}
+#lista tr {
+  --ob-viaje: color-mix(in oklab, var(--gris-estado) 60%, var(--sup-1));
+}
+/* La que se abrió viaja teñida: entre cinco, el ojo sigue la que ya conoce */
+#lista tr[data-seleccionada] {
+  --ob-viaje: color-mix(in oklab, var(--cursor) 75%, var(--sup-1));
+}
+/* Cada cara con su borde, o las cinco filas juntas viajarían como un solo bloque */
+.cat-mov-pantalla .ob-viajero {
+  box-shadow: 0 0 0 1.5px var(--carril);
+}
+#tablero {
+  isolation: isolate;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 0;
+  overflow: clip;
+}
+#tablero .ob-ficha-kanban:not([data-arrastrada]) {
+  z-index: 1;
+}
+
+/* La huella: por dónde pasó la pieza */
+.cat-mov-huellas:not([data-de="guion"]) {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  pointer-events: none;
+}
+.cat-mov-huellas[data-de="mudar"] {
+  z-index: 0;
+}
+.cat-mov-huellas:not([data-de="guion"]) > i {
+  position: absolute;
+  border: 1px solid var(--acento);
+  opacity: calc(0.16 + 0.44 * var(--k));
+}
+/* Se dibuja siguiendo el camino, de la salida a la llegada */
+.cat-mov-huellas:not([data-quieta]) > * {
+  animation: ob-aparecer var(--t-vista) var(--curva) calc(var(--k, 1) * 260ms) backwards;
+}
+.cat-mov-huellas:not([data-de="guion"]) > i:first-child {
+  background: var(--acento-suave);
+  opacity: 1;
+}
+/* El camino se ve un momento y se borra. Con menos movimiento se queda: ahí es lo único que lo cuenta.
+   Va aquí y no en el guion porque el reloj de la escena se detiene en reposo */
+.cat-mov-huellas:not([data-quieta]) {
+  animation: cat-huella-se-va 500ms var(--curva-suave) 1600ms forwards;
+}
+@keyframes cat-huella-se-va {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.cat-mov-huellas > b {
+  position: absolute;
+  background: linear-gradient(var(--texto-3), transparent 74%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-align: center;
+  font-size: var(--txt-cifra);
+  line-height: var(--txt-cifra-alto);
+  font-weight: var(--txt-cifra-peso);
+  font-stretch: var(--ancho-cifra);
+  letter-spacing: var(--txt-cifra-espacio);
+}
+.cat-mov-huellas > [data-lado="arriba"] {
+  background-image: linear-gradient(transparent 46%, var(--texto-3));
+}
+.cat-mov-huellas[data-de="guion"] {
+  display: flex;
+  gap: 5px;
+}
+.cat-mov-huellas[data-de="guion"] > i {
+  display: grid;
+  opacity: calc(0.35 + 0.65 * var(--k));
+}
+.cat-mov-huellas[data-de="guion"] > i > * {
+  grid-area: 1 / 1;
+}
+
+/* Si falta ancho sobra la columna del producto, nunca la del estado: es la que cambia */
+@media (max-width: 1000px) {
+  .cat-mov-pantalla :is(col, th, td):nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .cat-mov-pantalla [data-ancho] {
+    display: none;
+  }
+  .cat-mov-pantalla > body {
+    grid-template-columns: 196px minmax(0, 1fr);
+    gap: var(--esp-6);
+  }
+}
+@media (max-width: 640px) {
+  .cat-mov-pantalla > body {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: var(--esp-4);
+    padding: var(--esp-4);
+  }
+  .cat-mov-cuenta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cat-mov-cuenta__nombre {
+    margin: 0;
+  }
+  .cat-mov-cuenta__pie {
+    grid-area: 1 / 2 / span 2 / 3;
+    align-content: space-between;
+    justify-items: end;
+    margin: 0;
+  }
+  .cat-mov-pantalla [data-ancho],
+  .cat-mov-huellas > b,
+  /* La ventana sube desde abajo: el camino queda detrás de ella */
+  .cat-mov-huellas[data-de="nacer"] {
+    display: none;
+  }
+  .cat-mov-pantalla col {
+    width: auto !important;
+  }
+  .cat-mov-ventana__estado {
+    flex-wrap: wrap;
+    gap: var(--esp-1);
+    zoom: 1.4;
+  }
+  .cat-mov-pantalla .ob-ficha-kanban {
+    padding: var(--esp-2);
+  }
+}
+
+/* ---------- Cómo se hace cada una ---------- */
+/* La llamada va en su propia línea: se leen de corrido, de una muestra a otra */
+[data-vista="movimiento"] .cat-muestra__texto > .ob-codigo-linea:last-child {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--esp-1-5);
+}

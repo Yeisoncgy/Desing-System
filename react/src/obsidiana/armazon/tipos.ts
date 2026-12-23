@@ -2,92 +2,102 @@ import type { ReactNode } from 'react';
 import type { ComponenteIcono } from '../iconos';
 
 /*
- * Tipos de configuración del armazón. Una herramienta nueva describe su marca, su navegación,
- * sus contadores, su pie y sus comandos con estos tipos y se los pasa a <Armazon>; ningún
- * componente del armazón sabe nada del dominio.
+ * Lo que una herramienta le dice al armazón: su marca, su navegación, sus contadores, su pie y sus
+ * comandos. El armazón no sabe nada de pedidos ni de clientes.
  */
 
-/** Marca de la barra lateral: versión completa (desplegada) y solo símbolo (plegada). */
+/** La marca de la barra lateral: completa y, plegada, solo el símbolo. */
 export interface MarcaArmazon {
-  /** Nombre de la herramienta: miga de pan, nombre accesible del enlace de la marca. */
+  /** Nombre de la herramienta: raíz de la miga y nombre accesible del enlace de la marca. */
   nombre: string;
-  /** Marca completa (símbolo y nombre), unos 26 px de alto. */
+  /** El logo con su nombre, unos 20 px de alto. */
   completa: ReactNode;
-  /** Solo el símbolo, para la barra plegada (64 px). */
+  /** Solo el símbolo, de 28 a 30 px. */
   simbolo: ReactNode;
-  /** Destino del enlace de la marca y de la raíz de la miga. Por defecto, '/'. */
+  /** Adónde lleva la marca. Por defecto, '/'. */
   ruta?: string;
 }
 
 export interface DestinoNavegacion {
-  /** Ruta del destino. '/' solo se activa con la ruta exacta; el resto, también con subrutas. */
+  /** '/' solo se enciende con la ruta exacta; las demás, también con lo que cuelga de ellas. */
   ruta: string;
   nombre: string;
   icono: ComponenteIcono;
-  /** Palabras adicionales para encontrarlo en la paleta. */
+  /** Otras palabras para encontrarlo en la paleta. */
   claves?: string;
 }
 
 export interface GrupoNavegacion {
-  /** Etiqueta pequeña del grupo ("Operación", "Análisis"). */
+  /** El título del grupo: «Operación». */
   nombre: string;
   destinos: readonly DestinoNavegacion[];
 }
 
-/**
- * Contador discreto junto a un destino de la barra lateral. Con la barra plegada se ve como cifra
- * pequeña bajo el icono y la pista lo dice completo ("Pedidos 23 pedidos abiertos").
- */
+/** Cuántos hay pendientes en un destino. Con la barra plegada va debajo del icono. */
 export interface ContadorNav {
   n: number;
-  /** Texto accesible en plural: "pedidos abiertos". */
+  /** Qué se cuenta, en plural: «pedidos abiertos». */
   descripcion: string;
-  /** En singular, para un contador en 1: "pedido abierto". */
+  /** En singular: «pedido abierto». */
   descripcionUno?: string;
 }
 
-/** Línea de estado del pie de la barra lateral ("Datos de ejemplo · Solo en memoria"). */
+/** Quién está usando la herramienta. Va en el pie de la barra lateral; plegada, queda su avatar. */
+export interface PersonaArmazon {
+  nombre: string;
+  /** Su cargo o su equipo. */
+  detalle?: string;
+  /** El color con que sale en las demás pantallas, de 1 a 6. */
+  tono?: 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+/** Una nota en el pie de la barra lateral: «Corte de las 8:00». */
 export interface EstadoPie {
   icono: ComponenteIcono;
   titulo: string;
   detalle?: string;
 }
 
-/** Acción del pie de la barra lateral (cerrar sesión, salir, restablecer). */
+/** Algo que se hace desde el pie de la barra lateral: salir, reducir el movimiento. */
 export interface AccionPie {
   id: string;
   etiqueta: string;
   icono: ComponenteIcono;
   alSeleccionar: () => void;
+  /** Si es algo que se enciende y se apaga, si está encendido. */
+  activa?: boolean;
 }
 
-/** Elemento elegible en la paleta de comandos. */
+/** Algo que se puede elegir en la paleta de comandos. */
 export interface ElementoPaleta {
   id: string;
   titulo: string;
   subtitulo?: string;
-  /** Texto adicional por el que se puede encontrar (código, cliente, sinónimos). */
+  /** Más texto por el que se puede encontrar: un código, una ciudad, un sinónimo. */
   claves?: string;
   icono?: ComponenteIcono;
-  /** Ruta a la que navega al elegirlo. */
+  /** O un SVG ya dibujado, si no es un icono del sistema. */
+  iconoHtml?: string;
+  /** Ruta a la que lleva. */
   ir?: string;
-  /** Acción al elegirlo (si no navega). */
+  /** O lo que hace, si no lleva a ninguna parte. */
   accion?: () => void;
-  /** Atajo que se muestra a la derecha, por ejemplo ['Ctrl', 'B']. */
+  /** Su atajo, a la derecha: ['Ctrl', 'B']. */
   atajo?: readonly string[];
 }
 
 /**
- * Datos buscables en la paleta (pedidos, clientes…). Solo aparecen cuando hay un término; cada
- * grupo muestra como mucho 8 resultados y, si hay más, «Ver las N coincidencias» lleva a la lista.
- * Pasa siempre el mismo arreglo mientras los datos no cambien: la paleta normaliza sus textos una
- * vez por arreglo (caché por identidad).
+ * Datos que se buscan desde la paleta: pedidos, clientes. Solo salen cuando hay algo escrito, como
+ * mucho ocho por grupo. Pasa el mismo arreglo mientras no cambien los datos: sus textos se preparan
+ * una vez por arreglo.
  */
 export interface FuentePaleta {
   id: string;
-  /** Título del grupo ("Pedidos", "Clientes"). */
+  /** El título del grupo: «Pedidos». */
   grupo: string;
   elementos: readonly ElementoPaleta[];
-  /** Ruta de la lista completa con esa búsqueda, para «Ver las N coincidencias». */
+  /** Ruta de la lista completa con esa búsqueda, para «Ver las 24 coincidencias en pedidos». */
   verTodos?: (busqueda: string) => string;
+  /** Al revés: sale de primero mientras no se ha escrito nada, y después se quita. Lo que hay por atender. */
+  sinEscribir?: boolean;
 }

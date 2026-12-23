@@ -1,0 +1,52 @@
+<!--{ "id": "taller", "titulo": "Taller de marca", "grupo": "Empezar", "icono": "ajustes", "claves": "color cliente tema personalizar contraste", "contexto": "Elige un color y mira el sistema entero con esa marca, en los dos temas a la vez" }-->
+<div class="cat-taller" data-cat-taller>
+  <section class="ob-tarjeta cat-taller__mandos" aria-label="Ajustes de la marca">
+    <div class="ob-tarjeta__cuerpo">
+      <div class="ob-campo">
+        <label class="ob-etiqueta" for="taller-color">Color de la marca</label>
+        <div class="cat-taller__color">
+          <label class="cat-taller__muestra"><input type="color" value="#4884ba" data-taller-selector aria-label="Elegir el color"></label>
+          <input class="ob-entrada ob-entrada--codigo" id="taller-color" value="#4884ba" spellcheck="false" autocomplete="off" data-taller-color aria-describedby="taller-ayuda">
+        </div>
+        <p class="ob-campo__ayuda" id="taller-ayuda" data-taller-aviso>El de su logo. Escríbelo o pégalo.</p>
+      </div>
+      <div class="ob-campo">
+        <span class="ob-etiqueta">Para probar</span>
+        <div class="cat-taller__marcas" data-taller-marcas role="radiogroup" aria-label="Marcas de ejemplo"></div>
+      </div>
+      <hr class="ob-separador">
+      <div class="ob-campo cat-taller__tinte" data-de="tono">
+        <label class="ob-etiqueta" for="taller-tono">Tinte del negro y de los grises</label>
+        <div class="ob-deslizador-caja"><input type="range" class="ob-deslizador" id="taller-tono" min="0" max="360" value="264" data-ob-deslizador data-salida="#taller-tono-salida" data-sufijo="°" data-taller-tono><output class="ob-deslizador-caja__salida" id="taller-tono-salida">264°</output></div>
+      </div>
+      <div class="ob-campo cat-taller__tinte" data-de="croma">
+        <label class="ob-etiqueta" for="taller-croma">Cuánto se nota el tinte</label>
+        <div class="ob-deslizador-caja"><input type="range" class="ob-deslizador" id="taller-croma" min="0" max="40" value="14" data-ob-deslizador data-salida="#taller-croma-salida" data-taller-croma><output class="ob-deslizador-caja__salida" id="taller-croma-salida">14</output></div>
+      </div>
+      <div class="ob-campo">
+        <label class="ob-etiqueta" for="taller-radio">Esquinas</label>
+        <div class="ob-deslizador-caja"><input type="range" class="ob-deslizador" id="taller-radio" min="0" max="160" value="100" step="10" data-ob-deslizador data-salida="#taller-radio-salida" data-sufijo=" %" data-taller-radio><output class="ob-deslizador-caja__salida" id="taller-radio-salida">100 %</output></div>
+      </div>
+      <div class="cat-taller__pie">
+        <button type="button" class="ob-boton ob-boton--primario" data-taller-aplicar>Aplicar a todo el catálogo</button>
+        <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-taller-reiniciar>Volver a Subproceso</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="cat-taller__resultado">
+    <div class="cat-taller__temas" data-taller-temas></div>
+    <div class="cat-taller__salida">
+      <section aria-labelledby="taller-contraste">
+        <h2 class="cat-parte__titulo" id="taller-contraste">Se lee en los dos temas</h2>
+        <p class="cat-parte__texto">Medido ahora mismo con ese color. Hace falta 4,5 para texto y 3 para bordes y marcas.</p>
+        <div class="cat-taller__contrastes" data-taller-contrastes></div>
+      </section>
+      <section aria-labelledby="taller-codigo">
+        <h2 class="cat-parte__titulo" id="taller-codigo">Lo que hay que pegar</h2>
+        <p class="cat-parte__texto">En tu hoja de estilos, después de <code class="ob-codigo-linea">obsidiana.css</code>. Luego, <code class="ob-codigo-linea">data-marca="cliente"</code> en el &lt;html&gt;.</p>
+        <div class="ob-bloque-codigo cat-bloque-codigo"><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm ob-bloque-codigo__copiar" data-ob-copiar>Copiar</button><pre class="ob-bloque-codigo__pre" tabindex="0"><code data-taller-salida></code></pre></div>
+      </section>
+    </div>
+  </div>
+</div>

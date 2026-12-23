@@ -1,72 +1,108 @@
-import { LOCALE } from '../lib/formato';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { IconoBuscar, IconoCerrar, IconoFiltro } from '../iconos';
 import { cn } from '../lib/cn';
+import { formatearNumero } from '../lib/formato';
 import { normalizarTexto } from '../lib/texto';
-import { AnimatePresence, motion } from 'motion/react';
-import { type ReactNode, useId, useState } from 'react';
+import { motor } from '../motor';
 import { Boton, BotonIcono } from '../ui/boton';
 import { Casilla } from '../ui/casilla';
-import { Emergente, EmergenteContenido, EmergenteDisparador } from '../ui/emergente';
+import {
+  Emergente,
+  EmergenteCerrar,
+  EmergenteContenido,
+  EmergenteDisparador,
+} from '../ui/emergente';
 import { Entrada } from '../ui/entrada';
+import { Contador, Ficha, Fichas } from '../ui/insignia';
 
 /*
- * Barra de filtros (DISENO.md › Filtros): campo de búsqueda, botón de filtros con contador,
- * popover de dos niveles (categoría y lista con búsqueda y "Seleccionar todo") y fichas de
- * filtros activos con cierre. Componente controlado: el estado vive fuera (en la URL o en el
- * estado de la pantalla).
+ * Barra de filtros: búsqueda, botón de filtros de dos niveles (categoría y valores), las fichas de
+ * lo que está puesto y, a la derecha, cuántos quedan. El estado vive fuera: en la dirección o en la
+ * pantalla.
+ *
+ *   <BarraFiltros etiqueta="Filtrar pedidos" marcadorBusqueda="Pedido, cliente o ciudad"
+ *     busqueda={texto} onBusqueda={setTexto}
+ *     categorias={[{ id: 'estado', etiqueta: 'Estado', opciones: [{ valor: 'pendiente', etiqueta: 'Pendiente', cuenta: 7 }] }]}
+ *     seleccion={filtros} onSeleccion={setFiltros}
+ *     conteo="12 de 48" />
+ *
+ * En una pantalla de tabla rinde más ponerlos por aparte: la búsqueda y el botón suben junto a las acciones
+ * de la página, y las fichas van dentro de la tabla, en su encabezado. Así caben más filas.
+ *
+ *   const filtros = { categorias: CATEGORIAS, seleccion, onSeleccion: setSeleccion };
+ *
+ *   <EncabezadoPagina titulo="Pedidos" acciones={<><BotonFiltros {...filtros} />…</>} />
+ *   <TablaDatos filtros={filtros} … />
  */
 
 export interface OpcionFiltro {
   valor: string;
   etiqueta: string;
-  /** Cantidad de registros con este valor. */
+  /** Un dato más apagado al lado: «14 – 20 dic» en una semana. */
+  nota?: string;
+  /** Cuántos hay con este valor. */
   cuenta?: number;
 }
 
 export interface CategoriaFiltro {
   id: string;
   etiqueta: string;
+  /** Un icono de 16 px. */
   icono?: ReactNode;
   opciones: readonly OpcionFiltro[];
 }
 
 export type SeleccionFiltros = Readonly<Record<string, readonly string[]>>;
 
-export interface PropsBarraFiltros {
-  busqueda: string;
-  onBusqueda: (texto: string) => void;
-  marcadorBusqueda?: string;
+export type AlcanceSeleccionarTodo = 'todas' | 'visibles';
+
+/** Lo que comparten el botón, las fichas y la tabla. */
+export interface FiltrosTabla {
   categorias: readonly CategoriaFiltro[];
   seleccion: SeleccionFiltros;
   onSeleccion: (seleccion: SeleccionFiltros) => void;
-  /** Controles a la derecha (exportar, columnas, nuevo). */
-  acciones?: ReactNode;
-  className?: string;
-  /**
-   * Número mínimo de opciones para que una categoría muestre su caja de búsqueda. Por defecto 6;
-   * con 1 la caja aparece siempre.
-   */
-  umbralBusqueda?: number;
-  /**
-   * Qué marca "Seleccionar todo". `todas` (por defecto) marca todas las
-   * opciones de la categoría aunque haya una búsqueda escrita; `visibles` reemplaza la selección
-   * por las opciones que deja la búsqueda.
-   */
-  seleccionarTodo?: AlcanceSeleccionarTodo;
-  /** Oculta "Quitar filtros" de la barra cuando la pantalla ya pone su propio botón de limpiar. */
-  ocultarQuitarFiltros?: boolean;
-  /**
-   * Fichas propias de la pantalla que van junto a las de los filtros, delante de ellas (por
-   * ejemplo "3 pedidos seleccionados"). Usa `FichaFiltro` para que se vean iguales.
-   */
-  fichas?: ReactNode;
 }
 
-export type AlcanceSeleccionarTodo = 'todas' | 'visibles';
+export interface PropsBarraFiltros {
+  /** Nombre accesible de la barra: «Filtrar pedidos». */
+  etiqueta?: string;
+  busqueda: string;
+  onBusqueda: (texto: string) => void;
+  marcadorBusqueda?: string;
+  /** Sin categorías no hay botón de filtros. */
+  categorias?: readonly CategoriaFiltro[];
+  seleccion?: SeleccionFiltros;
+  onSeleccion?: (seleccion: SeleccionFiltros) => void;
+  /** Cuántos quedan, a la derecha: «12 de 48». Se anuncia al cambiar. */
+  conteo?: ReactNode;
+  /** Controles a la derecha del conteo. */
+  acciones?: ReactNode;
+  /** Desde cuántas opciones una categoría trae su propia búsqueda. */
+  umbralBusqueda?: number;
+  /**
+   * Qué marca «Seleccionar todo» cuando hay algo escrito en la búsqueda de la categoría: todas sus
+   * opciones o solo las que se ven.
+   */
+  seleccionarTodo?: AlcanceSeleccionarTodo;
+  /** Quita el «Quitar filtros» que aparece con más de una categoría puesta. */
+  ocultarQuitarFiltros?: boolean;
+  /** Fichas propias de la pantalla, delante de las de los filtros. */
+  fichas?: ReactNode;
+  className?: string;
+}
 
 /**
- * Valores que deja "Seleccionar todo" en una categoría. Si su alcance ya está completo, lo quita
- * (la casilla funciona como interruptor); si no, marca el alcance completo.
+ * Lo que deja «Seleccionar todo» en una categoría. Si su alcance ya está completo, lo quita (la
+ * casilla es un interruptor); si no, marca el alcance completo.
  */
 export function aplicarSeleccionarTodo(
   opciones: readonly OpcionFiltro[],
@@ -84,338 +120,407 @@ export function aplicarSeleccionarTodo(
   return new Set(objetivo.map((o) => o.valor));
 }
 
-const FORMATO = new Intl.NumberFormat(LOCALE);
+const SIN_CATEGORIAS: readonly CategoriaFiltro[] = [];
+const SIN_SELECCION: SeleccionFiltros = {};
+const SIN_VALORES: readonly string[] = [];
+
+/** En el orden de las opciones, y sin dejar una categoría vacía. */
+function conValores(
+  seleccion: SeleccionFiltros,
+  categoria: CategoriaFiltro,
+  valores: ReadonlySet<string>,
+): SeleccionFiltros {
+  const lista = categoria.opciones.map((o) => o.valor).filter((v) => valores.has(v));
+  if (lista.length) return { ...seleccion, [categoria.id]: lista };
+  const { [categoria.id]: _, ...resto } = seleccion;
+  return resto;
+}
+
+/** La opción de una categoría, por su valor o por lo que dice. */
+export function buscarOpcion(
+  categoria: CategoriaFiltro | undefined,
+  dato: string,
+): OpcionFiltro | undefined {
+  return (
+    categoria?.opciones.find((o) => o.valor === dato) ??
+    categoria?.opciones.find((o) => normalizarTexto(o.etiqueta) === normalizarTexto(dato))
+  );
+}
+
+/** Deja en una categoría solo una opción o, con `menos`, todas menos esa. */
+export function soloEsa(
+  seleccion: SeleccionFiltros,
+  categoria: CategoriaFiltro,
+  opcion: OpcionFiltro,
+  menos = false,
+): SeleccionFiltros {
+  const quedan = categoria.opciones.filter((o) => (o === opcion) !== menos).map((o) => o.valor);
+  return conValores(seleccion, categoria, new Set(quedan));
+}
 
 export function BarraFiltros({
+  etiqueta = 'Filtrar',
   busqueda,
   onBusqueda,
   marcadorBusqueda = 'Buscar',
-  categorias,
-  seleccion,
+  categorias = SIN_CATEGORIAS,
+  seleccion = SIN_SELECCION,
   onSeleccion,
+  conteo,
   acciones,
-  className,
   umbralBusqueda = 6,
   seleccionarTodo = 'todas',
   ocultarQuitarFiltros = false,
   fichas,
+  className,
 }: PropsBarraFiltros) {
-  const activos = categorias.filter((c) => (seleccion[c.id]?.length ?? 0) > 0);
-  const totalActivos = activos.reduce((n, c) => n + (seleccion[c.id]?.length ?? 0), 0);
-
-  const quitar = (id: string) => {
-    const { [id]: _, ...resto } = seleccion;
-    onSeleccion(resto);
-  };
-
+  const campo = useRef<HTMLInputElement>(null);
+  const puestas = categorias.filter((c) => seleccion[c.id]?.length).length;
+  const fijar = (s: SeleccionFiltros) => onSeleccion?.(s);
   return (
-    <div className={cn('flex flex-col gap-2.5', className)}>
-      <div className="flex items-center gap-2">
-        <Entrada
-          type="search"
-          value={busqueda}
-          onChange={(e) => onBusqueda(e.target.value)}
-          placeholder={marcadorBusqueda}
-          aria-label={marcadorBusqueda}
-          icono={<IconoBuscar tamano={16} />}
-          claseContenedor="w-72"
-          accion={
-            busqueda ? (
-              <BotonIcono etiqueta="Limpiar búsqueda" tamano="sm" onClick={() => onBusqueda('')}>
-                <IconoCerrar tamano={14} />
-              </BotonIcono>
-            ) : undefined
-          }
-        />
-        <PopoverFiltros
-          categorias={categorias}
-          seleccion={seleccion}
-          onSeleccion={onSeleccion}
-          total={totalActivos}
-          umbralBusqueda={umbralBusqueda}
-          seleccionarTodo={seleccionarTodo}
-        />
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-          {fichas}
-          <AnimatePresence initial={false}>
-            {activos.map((c) => (
-              <Ficha
-                key={c.id}
-                categoria={c}
-                valores={seleccion[c.id] ?? []}
-                onQuitar={() => quitar(c.id)}
-              />
-            ))}
-          </AnimatePresence>
-          {activos.length > 1 && !ocultarQuitarFiltros ? (
-            <button
-              type="button"
-              onClick={() => onSeleccion({})}
-              className="ml-1 h-7 shrink-0 rounded-elemento px-2 text-etiqueta font-medium text-texto-3 transition-colors duration-(--t-hover) hover:bg-lavado-2 hover:text-texto-1"
+    <div className={cn('ob-barra-herramientas', className)} role="toolbar" aria-label={etiqueta}>
+      <Entrada
+        ref={campo}
+        type="search"
+        value={busqueda}
+        onChange={(e) => onBusqueda(e.target.value)}
+        placeholder={marcadorBusqueda}
+        aria-label={marcadorBusqueda}
+        icono={<IconoBuscar tamano={16} />}
+        claseContenedor="ob-barra-herramientas__busqueda"
+        accion={
+          busqueda ? (
+            <BotonIcono
+              etiqueta="Borrar la búsqueda"
+              tamano="sm"
+              onClick={() => {
+                onBusqueda('');
+                campo.current?.focus(); // el botón se va: el foco no se pierde con él
+              }}
             >
-              Quitar filtros
-            </button>
+              <IconoCerrar tamano={14} />
+            </BotonIcono>
+          ) : undefined
+        }
+      />
+      {categorias.length > 0 ? (
+        <>
+          <BotonFiltros
+            categorias={categorias}
+            seleccion={seleccion}
+            onSeleccion={fijar}
+            umbralBusqueda={umbralBusqueda}
+            seleccionarTodo={seleccionarTodo}
+          />
+          <FichasFiltros categorias={categorias} seleccion={seleccion} onSeleccion={fijar} propias={fichas}>
+            {puestas > 1 && !ocultarQuitarFiltros ? (
+              <button type="button" className="ob-barra-herramientas__limpiar" onClick={() => fijar({})}>
+                Quitar filtros
+              </button>
+            ) : null}
+          </FichasFiltros>
+        </>
+      ) : fichas ? (
+        <Fichas>{fichas}</Fichas>
+      ) : null}
+      {conteo || acciones ? (
+        <div className="ob-barra-herramientas__derecha">
+          {conteo ? (
+            <span className="ob-barra-herramientas__texto" aria-live="polite">
+              {conteo}
+            </span>
           ) : null}
+          {acciones}
         </div>
-        {acciones ? (
-          <div className="ml-auto flex shrink-0 items-center gap-2">{acciones}</div>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
 }
 
-function Ficha({
+/* --- Las fichas de lo que está puesto ---------------------------------------------------------------- */
+
+export interface PropsFichasFiltros extends FiltrosTabla {
+  /** Fichas propias de la pantalla, delante. */
+  propias?: ReactNode;
+  /** Algo más, detrás. */
+  children?: ReactNode;
+}
+
+/** Una ficha por categoría con algo elegido. <TablaDatos filtros={…}> las lleva en su encabezado. */
+export function FichasFiltros({ categorias, seleccion, onSeleccion, propias, children }: PropsFichasFiltros) {
+  // En el orden en que se pusieron: la nueva va de última. La que se quita sigue en la lista hasta que se va
+  const [orden, setOrden] = useState<readonly string[]>([]);
+  const nuevas = Object.keys(seleccion).filter((id) => seleccion[id]?.length && !orden.includes(id));
+  if (nuevas.length) setOrden([...orden, ...nuevas]);
+  return (
+    <Fichas>
+      {propias}
+      {orden.map((id) => {
+        const c = categorias.find((x) => x.id === id);
+        return c ? (
+          <FichaCategoria
+            key={id}
+            categoria={c}
+            valores={seleccion[id] ?? SIN_VALORES}
+            onQuitar={() => onSeleccion(conValores(seleccion, c, new Set()))}
+            onIda={() => setOrden((o) => o.filter((x) => x !== id))}
+          />
+        ) : null;
+      })}
+      {children}
+    </Fichas>
+  );
+}
+
+/** Lo elegido en pocas palabras: uno o dos nombres, «Altamira y 3 más» o «todos menos Altamira». */
+function enPalabras({ opciones }: CategoriaFiltro, valores: readonly string[]): string {
+  const nombres = valores.map((v) => opciones.find((o) => o.valor === v)?.etiqueta ?? v);
+  const faltan = opciones.filter((o) => !valores.includes(o.valor));
+  if (nombres.length > 2 && faltan.length === 1) return `todos menos ${faltan[0]?.etiqueta}`;
+  return nombres.length <= 2 ? nombres.join(', ') : `${nombres[0]} y ${nombres.length - 1} más`;
+}
+
+/** Quitar una ficha le pasa el foco a la de al lado y, si era la última, al botón de los filtros. */
+function pasarFoco(ficha: HTMLElement | null) {
+  if (!ficha?.contains(document.activeElement)) return;
+  const vecina = [ficha.nextElementSibling, ficha.previousElementSibling].find((x) =>
+    x?.matches('.ob-ficha:not([data-estado="saliendo"])'),
+  );
+  const boton = ficha.closest('.ob-barra-herramientas, .ob-pagina, body')?.querySelector('[data-boton-filtros]');
+  (vecina?.querySelector('button') ?? (boton as HTMLElement | null))?.focus({ preventScroll: true });
+}
+
+/** La ficha de una categoría. Sin valores se despide y avisa cuando ya se fue. */
+function FichaCategoria({
   categoria,
   valores,
   onQuitar,
+  onIda,
 }: {
   categoria: CategoriaFiltro;
   valores: readonly string[];
   onQuitar: () => void;
+  onIda: () => void;
 }) {
-  const etiquetas = valores.map(
-    (v) => categoria.opciones.find((o) => o.valor === v)?.etiqueta ?? v,
-  );
-  const texto =
-    etiquetas.length <= 2 ? etiquetas.join(', ') : `${etiquetas[0]} y ${etiquetas.length - 1} más`;
+  const ficha = useRef<HTMLSpanElement>(null);
+  const hay = valores.length > 0;
+  // Mientras sale sigue diciendo lo que decía
+  const [ultimos, setUltimos] = useState(valores);
+  if (hay && valores !== ultimos) setUltimos(valores);
+  const irse = useEffectEvent(() => {
+    // Las demás se corren hasta cerrar el hueco
+    const otras = [...(ficha.current?.parentElement?.children ?? [])].filter((x) => x !== ficha.current);
+    motor.movimiento.deslizar(otras, () => flushSync(onIda));
+  });
+  useEffect(() => {
+    if (hay) return;
+    const espera = motor.movimiento.reducido() ? 0 : motor.movimiento.tiempo('--t-salida', 140);
+    const reloj = setTimeout(irse, espera);
+    return () => clearTimeout(reloj);
+  }, [hay]);
+  const nombres = ultimos.map((v) => categoria.opciones.find((o) => o.valor === v)?.etiqueta ?? v);
   return (
-    <FichaFiltro
+    <Ficha
+      ref={ficha}
       categoria={categoria.etiqueta}
       etiquetaQuitar={`Quitar filtro ${categoria.etiqueta}`}
-      onQuitar={onQuitar}
+      title={`${categoria.etiqueta}: ${nombres.join(', ')}`}
+      data-categoria={categoria.id}
+      data-estado={hay ? 'entrando' : 'saliendo'}
+      onQuitar={() => {
+        pasarFoco(ficha.current);
+        onQuitar();
+      }}
     >
-      {texto}
-    </FichaFiltro>
+      {enPalabras(categoria, ultimos)}
+    </Ficha>
   );
 }
 
-/** Ficha de filtro activo con cierre; la usan la barra y las fichas propias de cada pantalla. */
+/** @deprecated Usa `Ficha`. */
 export function FichaFiltro({
   categoria,
   children,
   etiquetaQuitar,
   onQuitar,
 }: {
-  /** Nombre atenuado delante del valor ("Cliente"); opcional. */
   categoria?: string;
   children: ReactNode;
   etiquetaQuitar: string;
   onQuitar: () => void;
 }) {
   return (
-    <motion.span
-      layout
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-      className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border border-acento/25 bg-acento-tenue pr-0.5 pl-2.5 text-etiqueta font-medium text-texto-1"
-    >
-      {categoria ? <span className="font-normal text-texto-2">{categoria}</span> : null}
-      <span className="max-w-56 truncate">{children}</span>
-      <BotonIcono etiqueta={etiquetaQuitar} className="size-6 text-texto-3" onClick={onQuitar}>
-        <IconoCerrar tamano={12} />
-      </BotonIcono>
-    </motion.span>
+    <Ficha categoria={categoria} etiquetaQuitar={etiquetaQuitar} onQuitar={onQuitar}>
+      {children}
+    </Ficha>
   );
 }
 
-function PopoverFiltros({
+/* --- El botón y su lista ------------------------------------------------------------------------------ */
+
+export interface PropsBotonFiltros extends FiltrosTabla {
+  /** Desde cuántas opciones una categoría trae su propia búsqueda. */
+  umbralBusqueda?: number;
+  seleccionarTodo?: AlcanceSeleccionarTodo;
+}
+
+/** «Filtros»: abre la lista de categorías y sus valores, y dice cuántos hay puestos. */
+export function BotonFiltros({
   categorias,
   seleccion,
   onSeleccion,
-  total,
-  umbralBusqueda,
-  seleccionarTodo,
-}: {
-  categorias: readonly CategoriaFiltro[];
-  seleccion: SeleccionFiltros;
-  onSeleccion: (s: SeleccionFiltros) => void;
-  total: number;
-  umbralBusqueda: number;
-  seleccionarTodo: AlcanceSeleccionarTodo;
-}) {
+  umbralBusqueda = 6,
+  seleccionarTodo = 'todas',
+}: PropsBotonFiltros) {
+  const id = useId();
   const [abierto, setAbierto] = useState(false);
-  const idPanel = useId();
-  const [categoriaId, setCategoriaId] = useState(categorias[0]?.id ?? '');
+  const [elegida, setElegida] = useState(categorias[0]?.id);
   const [busqueda, setBusqueda] = useState('');
-  const categoria = categorias.find((c) => c.id === categoriaId) ?? categorias[0];
-  const elegidos = new Set(categoria ? (seleccion[categoria.id] ?? []) : []);
-  const conBusqueda = (categoria?.opciones.length ?? 0) >= umbralBusqueda;
-  const termino = conBusqueda ? normalizarTexto(busqueda) : '';
-  const visibles = categoria
-    ? categoria.opciones.filter((o) => !termino || normalizarTexto(o.etiqueta).includes(termino))
-    : [];
-  // La casilla refleja el mismo conjunto que marca "Seleccionar todo".
-  const alcance = seleccionarTodo === 'todas' ? (categoria?.opciones ?? []) : visibles;
-  const todosElegidos = alcance.length > 0 && alcance.every((o) => elegidos.has(o.valor));
-  const algunoElegido = alcance.some((o) => elegidos.has(o.valor));
+  const categoria = categorias.find((c) => c.id === elegida) ?? categorias[0];
+  if (!categoria) return null;
 
-  const fijar = (valores: Set<string>) => {
-    if (!categoria) return;
-    const lista = categoria.opciones.map((o) => o.valor).filter((v) => valores.has(v));
-    if (lista.length === 0) {
-      const { [categoria.id]: _, ...resto } = seleccion;
-      onSeleccion(resto);
-    } else onSeleccion({ ...seleccion, [categoria.id]: lista });
+  const total = categorias.reduce((n, c) => n + (seleccion[c.id]?.length ?? 0), 0);
+  const elegidos = new Set(seleccion[categoria.id]);
+  const conBusqueda = categoria.opciones.length >= umbralBusqueda;
+  const termino = conBusqueda ? normalizarTexto(busqueda) : '';
+  const visibles = categoria.opciones.filter(
+    (o) => !termino || normalizarTexto(o.etiqueta).includes(termino),
+  );
+  // La casilla dice lo mismo que marca «Seleccionar todo»
+  const alcance = seleccionarTodo === 'todas' ? categoria.opciones : visibles;
+  const cuantos = alcance.filter((o) => elegidos.has(o.valor)).length;
+  const buscarEn = `Buscar en ${categoria.etiqueta.toLowerCase()}`;
+
+  const mostrar = (nueva: string | undefined) => {
+    setElegida(nueva);
+    setBusqueda('');
+  };
+  const fijar = (valores: ReadonlySet<string>) => onSeleccion(conValores(seleccion, categoria, valores));
+  // Las categorías son pestañas: flechas, Inicio y Fin
+  const alTeclear = (e: KeyboardEvent<HTMLElement>) => {
+    const n = categorias.length;
+    const i = categorias.indexOf(categoria);
+    const destino = {
+      ArrowDown: (i + 1) % n,
+      ArrowRight: (i + 1) % n,
+      ArrowUp: (i - 1 + n) % n,
+      ArrowLeft: (i - 1 + n) % n,
+      Home: 0,
+      End: n - 1,
+    }[e.key];
+    if (destino === undefined) return;
+    e.preventDefault();
+    mostrar(categorias[destino]?.id);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[destino]?.focus();
   };
 
   return (
     <Emergente
       open={abierto}
-      onOpenChange={(a) => {
-        setAbierto(a);
-        if (!a) setBusqueda('');
+      onOpenChange={(si) => {
+        setAbierto(si);
+        if (!si) setBusqueda('');
       }}
     >
       <EmergenteDisparador asChild>
-        <Boton variante="secundario">
+        <Boton contador={total} data-filtrando={total ? '' : undefined} data-boton-filtros="">
           <IconoFiltro tamano={16} />
           Filtros
-          {total > 0 ? (
-            <span className="cifras grid h-4.5 min-w-4.5 place-items-center rounded-pildora bg-acento-relleno px-1 text-mini font-semibold text-sobre-acento">
-              {total}
-            </span>
-          ) : null}
         </Boton>
       </EmergenteDisparador>
-      <EmergenteContenido className="w-(--ancho-filtros) p-0">
-        <div className="grid min-h-75 grid-cols-[var(--ancho-categorias-filtro)_minmax(0,1fr)]">
+      <EmergenteContenido sinRelleno className="ob-filtros" aria-label="Filtros">
+        <div className="ob-filtros__cuerpo">
           <div
+            className="ob-filtros__categorias"
             role="tablist"
             aria-orientation="vertical"
             aria-label="Categorías"
-            // Flechas arriba y abajo, Inicio y Fin cambian de categoría (patrón de pestañas WAI-ARIA).
-            onKeyDown={(e) => {
-              const i = categorias.findIndex((c) => c.id === categoria?.id);
-              const destino =
-                e.key === 'ArrowDown'
-                  ? (i + 1) % categorias.length
-                  : e.key === 'ArrowUp'
-                    ? (i - 1 + categorias.length) % categorias.length
-                    : e.key === 'Home'
-                      ? 0
-                      : e.key === 'End'
-                        ? categorias.length - 1
-                        : -1;
-              const c = categorias[destino];
-              if (!c) return;
-              e.preventDefault();
-              setCategoriaId(c.id);
-              setBusqueda('');
-              e.currentTarget.querySelector<HTMLElement>(`[data-categoria="${c.id}"]`)?.focus();
-            }}
-            className="flex flex-col gap-0.5 border-r border-linea p-1.5"
+            onKeyDown={alTeclear}
           >
-            {categorias.map((c) => {
-              const n = seleccion[c.id]?.length ?? 0;
-              const activa = c.id === categoria?.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="tab"
-                  data-categoria={c.id}
-                  aria-selected={activa}
-                  aria-controls={`${idPanel}-panel`}
-                  id={`${idPanel}-${c.id}`}
-                  tabIndex={activa ? 0 : -1}
-                  onClick={() => {
-                    setCategoriaId(c.id);
-                    setBusqueda('');
-                  }}
-                  className={cn(
-                    'flex h-8 items-center gap-2.5 rounded-elemento px-2.5 text-left font-medium text-texto-2',
-                    'transition-colors duration-(--t-hover) hover:bg-lavado hover:text-texto-1',
-                    activa && 'bg-lavado-2 text-texto-1',
-                  )}
-                >
-                  {c.icono ? <span className="flex text-texto-3">{c.icono}</span> : null}
-                  <span className="truncate">{c.etiqueta}</span>
-                  {n > 0 ? (
-                    <span className="cifras ml-auto grid h-4.5 min-w-4.5 place-items-center rounded-pildora bg-acento-relleno px-1 text-mini font-semibold text-sobre-acento">
-                      {n}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
+            {categorias.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="tab"
+                id={`${id}-${c.id}`}
+                className="ob-filtros__categoria"
+                aria-selected={c === categoria}
+                aria-controls={`${id}-panel`}
+                tabIndex={c === categoria ? 0 : -1}
+                onClick={() => mostrar(c.id)}
+              >
+                {c.icono}
+                <span className="ob-filtros__categoria-texto">{c.etiqueta}</span>
+                {seleccion[c.id]?.length ? <Contador>{seleccion[c.id]?.length}</Contador> : null}
+              </button>
+            ))}
           </div>
           <div
+            className="ob-filtros__panel"
             role="tabpanel"
-            id={`${idPanel}-panel`}
-            aria-labelledby={categoria ? `${idPanel}-${categoria.id}` : undefined}
-            className="flex min-w-0 flex-col"
+            id={`${id}-panel`}
+            aria-labelledby={`${id}-${categoria.id}`}
           >
             {conBusqueda ? (
-              <div className="flex items-center gap-2 border-b border-linea px-3">
-                <IconoBuscar tamano={14} className="text-texto-3" />
+              <div className="ob-filtros__buscar">
+                <IconoBuscar tamano={14} />
                 <input
+                  type="text"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder={`Buscar en ${categoria?.etiqueta.toLowerCase() ?? ''}`}
-                  aria-label={`Buscar en ${categoria?.etiqueta.toLowerCase() ?? 'opciones'}`}
-                  className="h-10 w-full bg-transparent text-cuerpo text-texto-1 outline-none placeholder:text-texto-3"
+                  placeholder={buscarEn}
+                  aria-label={buscarEn}
                 />
               </div>
             ) : null}
-            <div className="max-h-60 min-h-0 flex-1 overflow-auto p-1.5">
+            <div className="ob-filtros__lista">
+              <label className="ob-filtros__opcion ob-filtros__opcion--todo">
+                <Casilla
+                  checked={
+                    cuantos > 0 && cuantos < alcance.length
+                      ? 'indeterminate'
+                      : cuantos > 0 && cuantos === alcance.length
+                  }
+                  onCheckedChange={() =>
+                    fijar(
+                      aplicarSeleccionarTodo(
+                        categoria.opciones,
+                        visibles,
+                        elegidos,
+                        seleccionarTodo,
+                      ),
+                    )
+                  }
+                />
+                Seleccionar todo
+              </label>
+              <div className="ob-filtros__division" />
+              {visibles.map((o) => (
+                <label key={o.valor} className="ob-filtros__opcion">
+                  <Casilla
+                    checked={elegidos.has(o.valor)}
+                    onCheckedChange={(si) => {
+                      const nuevos = new Set(elegidos);
+                      if (si) nuevos.add(o.valor);
+                      else nuevos.delete(o.valor);
+                      fijar(nuevos);
+                    }}
+                  />
+                  <span className="ob-filtros__opcion-texto">{o.etiqueta}</span>
+                  {o.nota ? <span className="ob-texto-3">{o.nota}</span> : null}
+                  {o.cuenta === undefined ? null : (
+                    <span className="ob-filtros__cuenta">{formatearNumero(o.cuenta)}</span>
+                  )}
+                </label>
+              ))}
               {visibles.length === 0 ? (
-                <p className="px-2.5 py-6 text-center text-etiqueta text-texto-3">
-                  {termino ? 'Sin resultados' : 'Sin opciones'}
-                </p>
-              ) : (
-                <>
-                  {/* biome-ignore lint/a11y/noLabelWithoutControl: la casilla de Radix es el control */}
-                  <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-elemento px-2.5 font-medium transition-colors duration-(--t-hover) hover:bg-lavado">
-                    <Casilla
-                      checked={todosElegidos ? true : algunoElegido ? 'indeterminate' : false}
-                      onCheckedChange={() => {
-                        if (!categoria) return;
-                        fijar(
-                          aplicarSeleccionarTodo(
-                            categoria.opciones,
-                            visibles,
-                            elegidos,
-                            seleccionarTodo,
-                          ),
-                        );
-                      }}
-                    />
-                    Seleccionar todo
-                  </label>
-                  <div className="mx-2.5 my-1 h-px bg-linea" />
-                  {visibles.map((o) => (
-                    // biome-ignore lint/a11y/noLabelWithoutControl: la casilla de Radix es el control
-                    <label
-                      key={o.valor}
-                      className="flex h-8 cursor-pointer items-center gap-2.5 rounded-elemento px-2.5 transition-colors duration-(--t-hover) hover:bg-lavado"
-                    >
-                      <Casilla
-                        checked={elegidos.has(o.valor)}
-                        onCheckedChange={(v) => {
-                          const nuevo = new Set(elegidos);
-                          if (v === true) nuevo.add(o.valor);
-                          else nuevo.delete(o.valor);
-                          fijar(nuevo);
-                        }}
-                      />
-                      <span className="truncate">{o.etiqueta}</span>
-                      {o.cuenta !== undefined ? (
-                        <span className="cifras ml-auto text-etiqueta text-texto-3">
-                          {FORMATO.format(o.cuenta)}
-                        </span>
-                      ) : null}
-                    </label>
-                  ))}
-                </>
-              )}
+                <p className="ob-filtros__vacio">{termino ? 'Sin resultados' : 'Sin opciones'}</p>
+              ) : null}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 border-t border-linea py-2.5 pr-2.5 pl-3.5">
-          <span className="text-etiqueta text-texto-3">
+        <div className="ob-filtros__pie">
+          <span className="ob-filtros__resumen">
             {total === 0
               ? 'Sin filtros activos'
               : `${total} ${total === 1 ? 'valor elegido' : 'valores elegidos'}`}
@@ -423,15 +528,16 @@ function PopoverFiltros({
           <Boton
             variante="fantasma"
             tamano="sm"
-            className="ml-auto"
             disabled={total === 0}
             onClick={() => onSeleccion({})}
           >
             Limpiar
           </Boton>
-          <Boton variante="primario" tamano="sm" onClick={() => setAbierto(false)}>
-            Listo
-          </Boton>
+          <EmergenteCerrar asChild>
+            <Boton variante="primario" tamano="sm">
+              Listo
+            </Boton>
+          </EmergenteCerrar>
         </div>
       </EmergenteContenido>
     </Emergente>

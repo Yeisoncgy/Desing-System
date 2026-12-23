@@ -1,24 +1,30 @@
 /*
- * Obsidiana · capa común de los flotantes (menú, popover, lista del selector, calendario, pista).
+ * Obsidiana · capa común de los flotantes (menú, popover, lista del selector, calendario, pista,
+ * tarjeta emergente).
  *
  * Un flotante empieza con [hidden]. El JS lo coloca junto a su ancla (position: fixed, volteo en
- * los bordes y desplazamiento para no salirse) y fija transform-origin en el lado del ancla.
- *   data-estado="abierto"   entra: escala 0,97 → 1 con fundido, 140 ms, desde su origen
- *   data-estado="cerrando"  sale: 100 ms, y el JS lo vuelve a ocultar
+ * los bordes y desplazamiento para no salirse) y fija transform-origin en el punto del ancla: por
+ * eso crece desde lo que lo llamó y vuelve ahí.
+ *   data-estado="abierto"   entra: --escala-flotante → 1 con fundido, --t-menu
+ *   data-estado="cerrando"  sale: --t-salida, y el JS lo vuelve a ocultar
  * data-lado="top|bottom|left|right" indica el lado real tras el volteo.
+ *
+ * Tarjeta emergente (vista previa al detenerse sobre un enlace):
+ *   <a data-ob-emergente="ficha-altamira">Altamira</a>
+ *   <div class="ob-tarjeta-emergente" id="ficha-altamira" hidden>…</div>
  */
 .ob-menu,
 .ob-popover,
 .ob-lista-flotante,
-.ob-calendario-flotante {
+.ob-calendario-flotante,
+.ob-tarjeta-emergente {
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
   position: fixed;
   top: 0;
   left: 0;
   z-index: var(--z-flotante);
   border-radius: var(--r-interno);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea-fuerte);
   box-shadow: var(--sombra-flotante);
   color: var(--texto-1);
   font-size: var(--txt-cuerpo);
@@ -26,15 +32,70 @@
   outline: none;
   transform-origin: var(--ob-origen, top left);
 }
-:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista)[data-estado="abierto"] {
-  animation: ob-entrar-flotante var(--t-menu) var(--curva);
+:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente):not([data-estatico]) {
+  opacity: 0;
+  scale: var(--escala-flotante);
+  transition: opacity var(--t-salida) var(--curva-suave), scale var(--t-salida) var(--curva-suave);
 }
-:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista)[data-estado="cerrando"] {
-  animation: ob-salir-flotante 100ms ease-out forwards;
+:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente)[data-estado="abierto"]:not([data-estatico]) {
+  opacity: 1;
+  scale: 1;
+  transition: opacity var(--t-menu) var(--curva), scale var(--t-menu) var(--curva);
+}
+:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente)[data-estado="cerrando"] {
+  scale: var(--escala-flotante-salida);
   pointer-events: none;
 }
+/* Si llega al documento ya abierto (el kit de React), entra desde aquí */
+@starting-style {
+  :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-tarjeta-emergente)[data-estado="abierto"]:not([data-estatico]) {
+    opacity: 0;
+    scale: var(--escala-flotante);
+  }
+}
 /* Flotante en el flujo (catálogo, documentación): sin posición fija */
-:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante)[data-estatico] {
+:is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-tarjeta-emergente)[data-estatico] {
   position: relative;
   z-index: auto;
+}
+
+.ob-tarjeta-emergente {
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  border-radius: var(--r-tarjeta);
+  padding: var(--esp-4);
+}
+.ob-tarjeta-emergente__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+.ob-tarjeta-emergente__titulo {
+  font-size: var(--txt-titulo-tarjeta);
+  line-height: var(--txt-titulo-tarjeta-alto);
+  font-weight: var(--txt-titulo-tarjeta-peso);
+  font-stretch: var(--ancho-titulo);
+}
+.ob-tarjeta-emergente__texto {
+  color: var(--texto-3);
+  font-size: var(--txt-etiqueta);
+  line-height: var(--txt-etiqueta-alto);
+}
+.ob-tarjeta-emergente__datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-3-5) 0 0;
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--linea);
+}
+.ob-tarjeta-emergente__datos dt {
+  font-size: var(--txt-mini);
+  line-height: var(--txt-mini-alto);
+  color: var(--texto-3);
+}
+.ob-tarjeta-emergente__datos dd {
+  margin: 2px 0 0;
+  font-weight: var(--peso-medio);
+  font-feature-settings: var(--rasgos-cifras);
 }

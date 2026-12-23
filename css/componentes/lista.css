@@ -6,10 +6,10 @@
  *     <li class="ob-lista__elemento">
  *       <span class="ob-lista__icono" data-icono="documento"></span>
  *       <div class="ob-lista__cuerpo"><p class="ob-lista__titulo">Pedido PE-26014</p><p class="ob-lista__subtitulo">Altamira · 14 nov</p></div>
- *       <div class="ob-lista__fin"><span class="ob-pildora" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></div>
+ *       <div class="ob-lista__fin"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En curso</span></div>
  *     </li>
  *   </ul>
- *   interactiva: el elemento es <a> o <button> con .ob-lista__elemento (hover y filo a la izquierda)
+ *   interactiva: el elemento es <a> o <button> con .ob-lista__elemento (la elegida lleva aria-current)
  *   separada por líneas: --lineas · en tarjetas sueltas: --tarjetas · entrada escalonada: .ob-escalonar
  *
  * Lista de descripción (pares etiqueta / valor)
@@ -35,35 +35,23 @@
   text-align: left;
   color: var(--texto-1);
 }
-:is(a, button).ob-lista__elemento {
-  transition: background-color var(--t-hover) ease;
-}
-:is(a, button).ob-lista__elemento::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--filo-hover);
-  opacity: 0;
-  transition: opacity var(--t-hover) ease;
-}
 :is(a, button).ob-lista__elemento:hover {
-  background: var(--lavado);
+  background: var(--lavado-2);
 }
-:is(a, button).ob-lista__elemento:hover::before {
-  opacity: 1;
+:is(a, button).ob-lista__elemento:is([aria-current="true"], [aria-selected="true"]):hover {
+  background: linear-gradient(var(--lavado-2), var(--lavado-2)), var(--fila-elegida);
 }
-.ob-lista__elemento[aria-current="true"],
-.ob-lista__elemento[aria-selected="true"] {
-  background: var(--acento-tenue);
+.ob-lista__elemento:is([aria-current="true"], [aria-selected="true"]) {
+  background: var(--fila-elegida);
 }
 .ob-lista__elemento:is([aria-current="true"], [aria-selected="true"])::before {
-  opacity: 1;
-  background: var(--filo-llama);
-  box-shadow: var(--resplandor-acento);
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  background: var(--cursor);
 }
 .ob-lista__elemento:focus-visible {
   outline-offset: -2px;
@@ -71,12 +59,9 @@
 .ob-lista__icono {
   display: grid;
   flex: none;
-  width: 32px;
-  height: 32px;
+  min-width: 20px; /* mínimos: un avatar también cabe aquí, y mide más */
+  min-height: 20px;
   place-items: center;
-  border: 1px solid var(--linea);
-  border-radius: var(--r-control);
-  background: var(--sup-2);
   color: var(--texto-3);
 }
 .ob-lista__cuerpo {
@@ -89,7 +74,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-lista__subtitulo {
@@ -112,23 +97,35 @@
 .ob-lista--lineas {
   gap: 0;
 }
-.ob-lista--lineas > li + li > .ob-lista__elemento,
-.ob-lista--lineas > .ob-lista__elemento + .ob-lista__elemento {
-  border-top: 1px solid var(--linea);
-  border-radius: 0;
-}
 .ob-lista--lineas .ob-lista__elemento {
-  padding-left: 0;
-  padding-right: 0;
-  border-radius: 0;
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+  padding-inline: 10px;
+}
+.ob-lista--lineas > li + li > .ob-lista__elemento::after,
+.ob-lista--lineas > .ob-lista__elemento + .ob-lista__elemento::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 10px;
+  left: 10px;
+  border-top: 1px solid var(--linea);
+  transition: opacity var(--t-hover) var(--curva-suave);
+}
+/* La fila bajo el cursor es una pieza entera: sus dos líneas se apartan */
+.ob-lista--lineas > li:is(:hover, :hover + li):has(> :is(a, button)) > .ob-lista__elemento::after,
+.ob-lista--lineas > :is(a, button).ob-lista__elemento:is(:hover, :hover + *)::after {
+  opacity: 0;
 }
 .ob-lista--tarjetas {
   gap: 6px;
 }
 .ob-lista--tarjetas .ob-lista__elemento {
-  min-height: 40px;
-  border: 1px solid var(--linea);
-  background: var(--sup-2);
+  min-height: 42px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--sup-2), var(--sup-2)) padding-box,
+    var(--canto) border-box;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -136,7 +133,8 @@
 /* ------------------------------------------------------------------------------------------ */
 .ob-descripcion {
   display: grid;
-  grid-template-columns: repeat(var(--columnas, 2), minmax(0, 1fr));
+  --ob-col: calc((100% - (var(--columnas, 2) - 1) * var(--esp-6)) / var(--columnas, 2));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 150px), var(--ob-col)), 1fr));
   gap: var(--esp-4) var(--esp-6);
 }
 .ob-descripcion__par {
@@ -154,7 +152,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-descripcion dd[data-cifras] {
@@ -163,7 +161,7 @@
 .ob-descripcion dd[data-codigo] {
   font-family: var(--fuente-codigo);
   font-size: var(--txt-codigo);
-  font-weight: 450;
+  font-weight: var(--txt-codigo-peso);
 }
 .ob-descripcion--filas {
   grid-template-columns: 1fr;
@@ -175,6 +173,7 @@
   align-items: center;
   gap: var(--esp-4);
   min-height: 40px;
+  padding-block: 9px;
   border-bottom: 1px solid var(--linea);
 }
 .ob-descripcion--filas .ob-descripcion__par:last-child {

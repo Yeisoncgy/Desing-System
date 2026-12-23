@@ -1,0 +1,65 @@
+<!--{ "id": "pantalla-panel", "titulo": "Panel", "grupo": "Pantallas", "icono": "panel", "libre": true, "claves": "dashboard resumen inicio ejemplo pantalla" }-->
+<!--# Los números los pone catalogo/guion/53-panel.js con CATALOGO. Los de aquí son los mismos, para el primer instante -->
+<div class="ob-pagina" data-cat-panel>
+  <header class="ob-pagina__encabezado">
+    <div class="ob-pagina__titulos"><h1 class="ob-pagina__titulo">Panel</h1><p class="ob-pagina__contexto">Martes 22 de diciembre · corte de las 8:00</p></div>
+    <div class="ob-pagina__acciones">
+      <div class="cat-periodo">
+        <button type="button" class="ob-boton ob-boton--icono" data-pp-mes="-1" aria-label="Mes anterior" data-ob-pista="Mes anterior">{i:chevron-izquierda}</button>
+        <div class="ob-fecha" data-ob-fecha="rango" data-desde="2026-12-01" data-hasta="2026-12-31" data-pp-periodo><input class="ob-entrada" aria-label="Periodo" readonly></div>
+        <button type="button" class="ob-boton ob-boton--icono" data-pp-mes="1" aria-label="Mes siguiente" data-ob-pista="Mes siguiente" disabled>{i:chevron-derecha}</button>
+      </div>
+      <button type="button" class="ob-boton ob-boton--secundario" data-cat-exportar data-ob-atajo="E">{i:exportar}Exportar</button>
+    </div>
+  </header>
+  <div class="ob-pila">
+    <section class="ob-grupo-cifras" aria-label="Resumen del periodo">
+      <div class="ob-cifra" data-principal>
+        <div class="ob-cifra__etiqueta" data-pp="etiqueta">Entregado en diciembre</div>
+        <div class="ob-cifra__fila">
+          <div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="13009" data-pp="entregadas">13.009</span><span class="ob-cifra__unidad">unidades</span></div>
+          <div class="ob-cifra__grafica"><span class="ob-sparkline" data-ob-grafica="sparkline" data-pp="linea" aria-label="Unidades entregadas, día por día"></span></div>
+        </div>
+        <div class="ob-cifra__contexto" data-pp="entregadas-contexto"></div>
+      </div>
+      <div class="ob-cifra">
+        <div class="ob-cifra__etiqueta">Pedidos abiertos</div>
+        <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="18" data-bueno="baja" data-pp="abiertos">18</span></div></div>
+        <div class="ob-cifra__contexto" data-pp="abiertos-contexto"></div>
+      </div>
+      <div class="ob-cifra">
+        <div class="ob-cifra__etiqueta">Por cobrar</div>
+        <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" data-ob-cifra="130065" data-bueno="baja" data-pp="cobrar">130.065</span></div></div>
+        <div class="ob-cifra__contexto" data-pp="cobrar-contexto"></div>
+      </div>
+      <div class="ob-cifra">
+        <div class="ob-cifra__etiqueta">A tiempo</div>
+        <div class="ob-cifra__fila"><div class="ob-cifra__valor"><span class="ob-cifra__numero" data-ob-cifra="90" data-bueno="sube" data-pp="tiempo">90</span><span class="ob-cifra__unidad">%</span></div></div>
+        <div class="ob-cifra__contexto" data-pp="tiempo-contexto"></div>
+      </div>
+    </section>
+    <div class="cat-panel">
+      <section class="ob-tarjeta cat-panel__semanas" aria-labelledby="pp-semanas-titulo">
+        <header class="ob-tarjeta__encabezado">
+          <h2 class="ob-tarjeta__titulo" id="pp-semanas-titulo">Entregas por semana</h2>
+          <div class="ob-leyenda" id="pp-leyenda"></div>
+          <div class="ob-tarjeta__acciones"><button type="button" class="ob-boton ob-boton--icono ob-boton--sm" aria-label="Ver como tabla" data-ob-pista="Ver como tabla" data-ob-ver-tabla="pp-semanas">{i:tabla}</button></div>
+        </header>
+        <div class="ob-tarjeta__cuerpo"><div class="ob-grafica" id="pp-semanas" data-ob-grafica="barras" data-apiladas data-eje="Semana" data-margen="34" data-unidad="pedidos" data-previsto-nombre="Por entregar" data-leyenda="pp-leyenda" data-ob-lleva="pantalla-pedidos" data-lleva-texto="Ver sus pedidos" role="img" aria-label="Entregas por semana y por medio de transporte"></div></div>
+      </section>
+      <section class="ob-tarjeta cat-mirar" aria-labelledby="pp-mirar-titulo">
+        <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo" id="pp-mirar-titulo">Hay que mirar</h2><span class="ob-tarjeta__meta" data-pp="cuantas"></span></header>
+        <ul class="ob-lista ob-escalonar cat-mirar__lista" data-pp="lista" data-ob-sin-luz></ul>
+        <p class="cat-mirar__pie"><span class="ob-glifo" data-forma="lleno"></span><span><span data-ob-cifra="3" data-pp="resueltas">3</span> resueltos hoy</span></p>
+      </section>
+      <section class="ob-tarjeta" aria-labelledby="pp-calor-titulo">
+        <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo" id="pp-calor-titulo">Cuándo se junta el trabajo</h2><span class="ob-tarjeta__meta" data-pp="pico"></span></header>
+        <div class="ob-tarjeta__cuerpo"><div class="ob-grafica" data-ob-grafica="calor" data-margen="34" data-pp="calor" role="img" aria-label="Unidades por entregar cada día"></div></div>
+      </section>
+      <section class="ob-tarjeta" aria-labelledby="pp-meta-titulo">
+        <header class="ob-tarjeta__encabezado"><h2 class="ob-tarjeta__titulo" id="pp-meta-titulo">Meta por ciudad</h2><span class="ob-tarjeta__meta">Frente a un mes normal</span></header>
+        <div class="ob-tarjeta__cuerpo"><div class="ob-grafica" data-ob-grafica="meta" data-pp="meta" role="img" aria-label="Pedidos de cada ciudad frente a su meta"></div></div>
+      </section>
+    </div>
+  </div>
+</div>

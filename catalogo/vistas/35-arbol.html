@@ -1,0 +1,93 @@
+<!--{ "id": "arbol", "titulo": "Árbol y divisor", "grupo": "Datos", "icono": "carpeta", "claves": "carpetas jerarquia centros de costo paneles dividir maestro detalle", "contexto": "Lo que tiene hijos, y dos paneles que se reparten la pantalla" }-->
+<muestra titulo="Centros de costo" texto="Elige uno y mira al lado. La junta se arrastra o se pliega." escena="libre" ancha>
+<div class="ob-division ob-division--cajas cat-centros" data-ob-division data-min="28" data-max="60" data-densidad="compacta" style="--ob-parte: 37%">
+  <div class="ob-division__panel">
+    <ul class="ob-arbol ob-arbol--bandeja" role="tree" aria-label="Centros de costo" data-ob-arbol>
+      <li role="treeitem" aria-expanded="true" data-id="operacion"><div class="ob-arbol__fila">{i:carpeta}<span class="ob-arbol__texto">Operación</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.732"><span class="ob-progreso__barra"></span></span><span>73 %</span></span></div>
+        <ul role="group">
+          <li role="treeitem" data-id="norte" aria-selected="true"><div class="ob-arbol__fila">{i:inventario}<span class="ob-arbol__texto">Bodega norte</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.651"><span class="ob-progreso__barra"></span></span><span>65 %</span></span></div></li>
+          <li role="treeitem" data-id="puerto"><div class="ob-arbol__fila">{i:contenedor}<span class="ob-arbol__texto">Patio del puerto</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" data-tono="ambar" style="--valor: 0.961"><span class="ob-progreso__barra"></span></span><span>96 %</span></span></div></li>
+          <li role="treeitem" aria-expanded="true" data-id="transporte"><div class="ob-arbol__fila">{i:carpeta}<span class="ob-arbol__texto">Transporte</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.552"><span class="ob-progreso__barra"></span></span><span>55 %</span></span></div>
+            <ul role="group">
+              <li role="treeitem" data-id="propia"><div class="ob-arbol__fila">{i:camion}<span class="ob-arbol__texto">Flota propia</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.658"><span class="ob-progreso__barra"></span></span><span>66 %</span></span></div></li>
+              <li role="treeitem" data-id="terceros"><div class="ob-arbol__fila">{i:barco}<span class="ob-arbol__texto">Terceros</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.369"><span class="ob-progreso__barra"></span></span><span>37 %</span></span></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li role="treeitem" aria-expanded="true" data-id="administracion"><div class="ob-arbol__fila">{i:carpeta}<span class="ob-arbol__texto">Administración</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.778"><span class="ob-progreso__barra"></span></span><span>78 %</span></span></div>
+        <ul role="group">
+          <li role="treeitem" data-id="nomina"><div class="ob-arbol__fila">{i:usuarios}<span class="ob-arbol__texto">Nómina</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.845"><span class="ob-progreso__barra"></span></span><span>85 %</span></span></div></li>
+          <li role="treeitem" data-id="legal"><div class="ob-arbol__fila">{i:documento}<span class="ob-arbol__texto">Legal</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.256"><span class="ob-progreso__barra"></span></span><span>26 %</span></span></div></li>
+        </ul>
+      </li>
+      <li role="treeitem" aria-expanded="false" data-id="ventas"><div class="ob-arbol__fila">{i:carpeta}<span class="ob-arbol__texto">Ventas</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.753"><span class="ob-progreso__barra"></span></span><span>75 %</span></span></div>
+        <ul role="group">
+          <li role="treeitem" data-id="comisiones"><div class="ob-arbol__fila">{i:porcentaje}<span class="ob-arbol__texto">Comisiones</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.887"><span class="ob-progreso__barra"></span></span><span>89 %</span></span></div></li>
+          <li role="treeitem" data-id="ferias"><div class="ob-arbol__fila">{i:tienda}<span class="ob-arbol__texto">Ferias</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.423"><span class="ob-progreso__barra"></span></span><span>42 %</span></span></div></li>
+        </ul>
+      </li>
+      <li role="treeitem" aria-expanded="false" data-id="compras"><div class="ob-arbol__fila">{i:carpeta}<span class="ob-arbol__texto">Compras</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.839"><span class="ob-progreso__barra"></span></span><span>84 %</span></span></div>
+        <ul role="group">
+          <li role="treeitem" data-id="empaques"><div class="ob-arbol__fila">{i:caja}<span class="ob-arbol__texto">Empaques</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" style="--valor: 0.723"><span class="ob-progreso__barra"></span></span><span>72 %</span></span></div></li>
+          <li role="treeitem" data-id="repuestos"><div class="ob-arbol__fila">{i:llave}<span class="ob-arbol__texto">Repuestos</span><span class="ob-arbol__meta"><span class="ob-progreso ob-progreso--fina" data-tono="rojo" style="--valor: 1"><span class="ob-progreso__barra"></span></span><span>106 %</span></span></div></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+  <div class="ob-divisor" role="separator" tabindex="0" aria-label="Ancho del árbol"></div>
+  <section class="ob-division__panel ob-tarjeta cat-centro" data-cat-centro>
+    <header class="ob-tarjeta__encabezado">
+      <div><h4 class="ob-tarjeta__titulo" data-cat-c="nombre">Bodega norte</h4><p class="ob-tarjeta__subtitulo" data-cat-c="ruta">Operación</p></div>
+      <div class="ob-tarjeta__acciones"><span class="ob-texto-2" data-cat-c="responsable">Ana Navarro</span><span class="ob-avatar ob-avatar--sm" data-tono="1" aria-hidden="true" data-cat-c="avatar">AN</span></div>
+    </header>
+    <div class="ob-tarjeta__cuerpo ob-pila">
+      <div class="ob-cifra">
+        <div class="ob-cifra__valor"><span class="ob-cifra__prefijo">USD</span><span class="ob-cifra__numero" data-ob-cifra="31250" data-cat-c="gastado">31.250</span><span class="ob-cifra__unidad">de <span data-ob-cifra="48000" data-cat-c="presupuesto">48.000</span></span></div>
+      </div>
+      <div class="ob-progreso-caja">
+        <div class="ob-progreso" role="progressbar" aria-label="Gastado del presupuesto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" style="--valor: 0.651" data-cat-c="barra"><span class="ob-progreso__barra"></span></div>
+        <div class="ob-progreso-caja__cabeza"><span data-cat-c="queda">Quedan USD 16.750</span><span><span data-ob-cifra="65" data-cat-c="parte">65</span> %</span></div>
+      </div>
+      <div class="ob-grafica" data-ob-grafica="barras" data-valores="1856,1856,2166,2475,2166,2475,2785,2475,2785,3094,3713,3404" data-etiquetas="ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic" data-prefijo="USD" style="height: 104px" role="img" aria-label="Gasto de cada mes de 2026" data-cat-c="meses"></div>
+      <ul class="ob-lista ob-lista--lineas" aria-label="Últimos movimientos" data-cat-c="movimientos">
+        <li class="ob-lista__elemento"><span class="ob-lista__cuerpo ob-lista__titulo" data-cat-m>Arriendo de montacargas</span><span class="ob-lista__fin"><span class="ob-texto-3" data-cat-m>21 dic</span><span data-cat-m>1.566</span></span></li>
+        <li class="ob-lista__elemento"><span class="ob-lista__cuerpo ob-lista__titulo" data-cat-m>Energía</span><span class="ob-lista__fin"><span class="ob-texto-3" data-cat-m>18 dic</span><span data-cat-m>919</span></span></li>
+        <li class="ob-lista__elemento"><span class="ob-lista__cuerpo ob-lista__titulo" data-cat-m>Estibas</span><span class="ob-lista__fin"><span class="ob-texto-3" data-cat-m>15 dic</span><span data-cat-m>443</span></span></li>
+      </ul>
+    </div>
+  </section>
+</div>
+  <guion>
+const panel = document.querySelector(".ob-division__panel.ob-tarjeta");
+const [nombre, gastado, barra, meses] = [".ob-tarjeta__titulo", "[data-ob-cifra]", "[role=progressbar]", "[data-ob-grafica]"].map((s) => panel.querySelector(s));
+const centros = { // los tuyos, por el data-id de su nodo
+  norte: { gastado: 31250, presupuesto: 48000, meses: [1856, 1856, 2166, 2475, 2166, 2475, 2785, 2475, 2785, 3094, 3713, 3404] },
+  puerto: { gastado: 57660, presupuesto: 60000, meses: [4100, 3900, 4300, 4600, 4800, 4700, 5000, 4900, 5100, 5300, 5460, 5500] }
+};
+document.querySelector("[data-ob-arbol]").addEventListener("ob:elegir", (e) => {
+  const c = centros[e.detail.id];
+  if (!c) return;
+  nombre.textContent = e.detail.texto;
+  // Lo mismo con otros números: no se vuelve a dibujar, viaja a su valor
+  Obsidiana.cifra(gastado, c.gastado);
+  Obsidiana.progreso(barra, c.gastado / c.presupuesto);
+  Obsidiana.graficas.barras(meses, { valores: c.meses });
+});
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Abrir el primer nivel de entrada, y todos si caben en la pantalla
+Sí | Poner a la derecha de cada fila el dato que ayuda a elegir
+Sí | Recordar la medida del divisor con <code class="ob-codigo-linea">data-recordar</code>
+No | Más de cuatro niveles: para eso está la búsqueda
+</uso>
+<teclas>
+→ | abre, o baja al primer hijo
+← | cierra, o sube al padre
+Inicio | primer nodo
+Enter | elige, y en el divisor pliega
+Mayús+→ | mueve el divisor de diez en diez
+</teclas>
+</div>

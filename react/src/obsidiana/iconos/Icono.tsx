@@ -25,7 +25,7 @@ export const RELLENO = { fill: 'currentColor', fillOpacity: 0.12 } as const;
 
 /**
  * Animación que se activa al pasar el cursor por el control que contiene el icono.
- * Las variables `--ia-*` se definen en iconos.css solo durante el hover (o con .icono-reproducir).
+ * Las variables `--ia-*` se definen en iconos.css solo durante el hover (o con .ob-icono-reproducir).
  */
 export function anim(nombre: string, origen?: string): CSSProperties {
   return {

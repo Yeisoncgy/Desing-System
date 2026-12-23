@@ -1,0 +1,366 @@
+/*
+ * Pantalla Asistente: la conversación a la izquierda; a la derecha, la hoja que cambia. Son las reglas de
+ * catalogo/estilo/55-asistente.css. Las dos partes se desplazan por dentro, así que llevan fondo macizo y la
+ * misma luz de la hoja, en el mismo sitio. Va en la capa de las piezas: Tailwind sigue pudiendo encima.
+ */
+@layer components {
+  .asistente {
+    --asistente-luz: var(--grano), var(--lienzo-luz);
+    /* Lo que la hoja ya guarda para su barra */
+    --asistente-reserva: calc(var(--relleno-pagina) - var(--relleno-derecho, var(--relleno-pagina)));
+    height: calc(100dvh - var(--alto-superior) - var(--margen-hoja) - 2px);
+    min-height: 440px;
+    container: asistente / size;
+  }
+  .asistente > .ob-division {
+    height: 100%;
+  }
+  .asistente .ob-division__panel:first-child {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: none; /* no se desplaza: debajo del cuadro de escribir se ve la hoja */
+  }
+  .asistente .ob-hilo {
+    padding: var(--esp-6) calc(var(--relleno-pagina) - var(--ob-barra, 0px)) var(--esp-5) var(--relleno-pagina);
+  }
+  .asistente .ob-hilo__volver {
+    bottom: calc(-1 * var(--esp-2)); /* en el margen que va bajo la conversación: tapa lo menos posible */
+  }
+  .asistente__redactor {
+    padding: 0 var(--relleno-pagina) var(--esp-5);
+  }
+  .asistente .ob-division__panel:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    padding: var(--esp-6) calc(var(--relleno-pagina) - var(--asistente-reserva)) var(--esp-6) var(--relleno-pagina);
+    overflow-x: hidden;
+    container: hoja / inline-size;
+  }
+  .asistente :is(.ob-hilo, .ob-division__panel:last-child) {
+    background-color: var(--ob-superficie);
+    background-image: var(--asistente-luz);
+    background-attachment: local;
+    background-size: var(--grano-lado), 100cqi 200px;
+    background-repeat: repeat, no-repeat;
+  }
+  .asistente .ob-division__panel:last-child {
+    background-position: 0 0, 100% 0;
+  }
+  .asistente__cabeza {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--esp-4);
+  }
+  .asistente__tabla {
+    flex: none;
+  }
+
+  /* Qué cambia y por qué: ocupan el alto que sobra */
+  .asistente__prueba {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(218px, 5fr) minmax(0, 7fr); /* 218: «USD 215.000» y «+30.000» en un renglón */
+    min-height: 168px;
+  }
+  .asistente__prueba > * {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--esp-3-5) var(--esp-4-5);
+  }
+  .asistente__rotulo {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    font-size: var(--txt-etiqueta);
+    line-height: var(--txt-etiqueta-alto);
+    color: var(--texto-3);
+  }
+  .asistente__rotulo > h2 {
+    flex: none;
+    font-weight: var(--peso-medio);
+    font-stretch: var(--ancho-texto);
+    color: var(--texto-2);
+  }
+  .asistente__rotulo > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Cada cuenta en su mitad, sea cual sea el alto */
+  .asistente__cifra {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--esp-1-5);
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    font-size: var(--txt-etiqueta);
+    line-height: var(--txt-etiqueta-alto);
+    color: var(--texto-3);
+  }
+  .asistente__cifra + .asistente__cifra {
+    border-top: 1px solid var(--linea);
+  }
+  .asistente__valor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--esp-2-5);
+    font-size: var(--txt-cuerpo);
+    line-height: var(--txt-cuerpo-alto);
+    color: var(--texto-1);
+  }
+  .asistente__valor > .ob-propuesta[data-nada] {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--t-salida) var(--curva-suave),
+      visibility 0s var(--t-salida);
+  }
+  .asistente__valor small {
+    font-size: var(--txt-cuerpo);
+    font-weight: var(--peso-medio);
+    font-stretch: var(--ancho-texto);
+    letter-spacing: 0;
+    color: var(--texto-3);
+  }
+  /* El cupo de punta a punta: lo que deben, lo libre y, hundido, lo que se propone */
+  .asistente__uso {
+    position: relative;
+    height: 8px;
+    margin: var(--esp-1-5) 0 var(--esp-1);
+    overflow: hidden;
+    border-radius: var(--r-mini);
+    background: var(--carril);
+    box-shadow: var(--sombra-hundido-fuerte), inset 0 0 0 1px var(--cursor);
+  }
+  .asistente__uso > i {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--texto-3) 46%, var(--sup-1));
+    transform-origin: 0 50%;
+    transition: transform var(--t-cifra) var(--curva);
+  }
+  .asistente__uso > i + i {
+    background: var(--grafica-barra);
+  }
+  /* Al abrir crece con las cifras. Le gana a la medida, que va escrita en cada una */
+  @starting-style {
+    .asistente__uso > i {
+      transform: scaleX(0) !important;
+    }
+  }
+  @media (forced-colors: active) {
+    .asistente__uso,
+    .asistente__uso > i {
+      forced-color-adjust: none;
+    }
+  }
+  .asistente__porque {
+    position: relative;
+    border-left: 1px solid var(--linea);
+    border-radius: 0 calc(var(--r-tarjeta) - 1px) calc(var(--r-tarjeta) - 1px) 0;
+    outline: none;
+  }
+  .asistente__porque > .ob-t-titulo-tarjeta {
+    margin-top: 2px;
+  }
+  .asistente__grafica {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 72px;
+    margin-top: var(--esp-2);
+    transition: opacity var(--t-estado) var(--curva-suave);
+  }
+  .asistente__grafica > .ob-grafica {
+    flex: 1;
+    width: auto;
+  }
+  .asistente__grafica--sin {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .asistente__sin {
+    position: absolute;
+    top: 56px;
+    left: var(--esp-4-5);
+    color: var(--texto-2);
+    opacity: 0;
+    visibility: hidden;
+  }
+  .asistente__grafica--sin + .asistente__sin {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--t-estado) var(--curva-suave);
+  }
+  /* Tarde va hacia abajo y en rojo */
+  .asistente__grafica .ob-grafica__barra--negativa {
+    fill: var(--rojo);
+  }
+
+  @container hoja (min-width: 800px) {
+    .asistente__valor > .ob-t-cifra-2 {
+      font-size: var(--txt-cifra);
+      line-height: var(--txt-cifra-alto);
+      letter-spacing: var(--txt-cifra-espacio);
+    }
+  }
+  @container asistente (max-width: 1060px) {
+    .asistente .ob-division__panel {
+      --relleno-pagina: 24px;
+    }
+  }
+  /* En un portátil bajo, filas más juntas: así la prueba cabe sin desplazar */
+  @container asistente (max-height: 700px) {
+    .asistente .ob-hilo {
+      gap: var(--esp-5);
+      padding-top: var(--esp-5);
+    }
+    .asistente .ob-division__panel:last-child {
+      gap: var(--esp-3);
+      padding-block: var(--esp-5);
+    }
+    .asistente__tabla {
+      --alto-fila: 36px;
+      --alto-encabezado-tabla: 34px;
+    }
+  }
+  @container asistente (max-height: 560px) {
+    .asistente__cifra {
+      padding-block: 2px;
+    }
+    .asistente__deben {
+      display: none;
+    }
+  }
+  /*
+   * La hoja angosta, porque corrieron la junta, por media pantalla o en un celular. Caben tres columnas: lo que
+   * debe pasa debajo del nombre, y el valor nuevo, debajo del de hoy.
+   */
+  .asistente__debe {
+    display: none;
+  }
+  @container hoja (max-width: 502px) {
+    .asistente__tabla .ob-tabla {
+      table-layout: auto;
+    }
+    .asistente__tabla :is(col, th, td):nth-child(3) {
+      display: none;
+    }
+    /* La tabla escribe el ancho en cada columna; aquí la última toma lo que sobre */
+    .asistente__tabla col:nth-child(1) {
+      width: 27% !important;
+    }
+    .asistente__tabla col:nth-child(2) {
+      width: 28% !important;
+    }
+    .asistente__tabla col:nth-child(4) {
+      width: auto !important;
+    }
+    .asistente__tabla td {
+      height: 62px;
+    }
+    .asistente__debe {
+      display: block;
+      font-size: var(--txt-etiqueta);
+      line-height: var(--txt-etiqueta-alto);
+      color: var(--texto-3);
+    }
+    .asistente__tabla .ob-propuesta {
+      flex-flow: column nowrap;
+      align-items: flex-start;
+    }
+    .asistente__tabla [data-alineacion="derecha"] > .ob-propuesta {
+      align-items: flex-end;
+    }
+    .asistente__tabla .ob-propuesta ins {
+      padding-block: 3px; /* con los dos valores, el blanco para el dedo ya mide 52 */
+    }
+    /* El valor que se va se funde donde estaba: encima o debajo, no al lado */
+    .asistente__tabla .ob-propuesta :is(s, ins) {
+      left: 0;
+    }
+    .asistente__tabla [data-alineacion="derecha"] > .ob-propuesta :is(s, ins) {
+      right: 0;
+      left: auto;
+    }
+    .asistente__prueba {
+      min-height: 212px;
+    }
+  }
+  @container hoja (max-width: 440px) {
+    .asistente__prueba {
+      flex: none;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .asistente__cifra {
+      padding-block: var(--esp-3);
+    }
+    .asistente__porque {
+      border-top: 1px solid var(--linea);
+      border-left: 0;
+      border-radius: 0;
+    }
+    .asistente__grafica {
+      flex: none;
+      height: 150px;
+    }
+  }
+
+  /* En el celular todo es una sola página: la conversación, el cuadro de escribir y la hoja */
+  @media (max-width: 760px) {
+    .asistente {
+      height: auto;
+      min-height: 0;
+      container-type: inline-size;
+    }
+    .asistente :is(.ob-hilo, .ob-division__panel:last-child) {
+      flex: none;
+      overflow: visible;
+      background: none;
+    }
+  }
+  /* En papel, la conversación y debajo la hoja, enteras */
+  @media print {
+    .asistente {
+      height: auto;
+      min-height: 0;
+      container-type: inline-size;
+    }
+    .asistente > .ob-division {
+      display: block;
+      height: auto;
+    }
+    .asistente :is(.ob-division__panel:first-child, .ob-hilo, .ob-division__panel:last-child) {
+      overflow: visible;
+      padding: 0;
+      background: none;
+    }
+    .asistente .ob-division__panel:last-child {
+      margin-top: var(--esp-6);
+    }
+    .asistente .ob-divisor,
+    .asistente__redactor,
+    .asistente__repetir,
+    .asistente__tabla td:first-child::before {
+      display: none;
+    }
+    .asistente__grafica {
+      flex: none;
+      height: 200px; /* así cabe en la misma hoja que la tabla */
+    }
+    .asistente__uso {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+}

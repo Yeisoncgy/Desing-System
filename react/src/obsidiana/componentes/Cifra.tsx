@@ -1,34 +1,76 @@
-import { LOCALE } from '../lib/formato';
+import { Children, type ComponentProps, type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { cn } from '../lib/cn';
-import NumberFlow, { type Format } from '@number-flow/react';
-import type { ReactNode } from 'react';
+import { formatearDecimal } from '../lib/formato';
+import { useVistaConocida } from '../lib/movimiento';
+import { motor } from '../motor';
 
 /*
- * Cifra (DISENO.md › Cifra): etiqueta, valor con unidad, línea de contexto y, opcionalmente, una
- * micrográfica. El valor usa NumberFlow (600 ms al entrar y al cambiar). Las unidades y monedas
- * van a 13 px en texto-3, alineadas a la línea base de la cifra, nunca del mismo tamaño que ella.
+ * Cifras. Una manda y las demás acompañan; la unidad va pequeña y lo que cambió va en palabras.
+ *
+ *   <GrupoCifras etiqueta="Resumen de diciembre">
+ *     <Cifra manda etiqueta="Entregado en diciembre" valor={13009} unidad="unidades"
+ *       contexto={<><Delta valor={-11687} /> frente al 22 de noviembre</>}
+ *       grafica={<Grafica tipo="sparkline" etiqueta="Lo entregado día a día" datos={{ valores }} />} />
+ *     <Cifra etiqueta="Pedidos abiertos" valor={18} contexto="3 vencidos" recordar="abiertos" bueno="baja" />
+ *     <Cifra etiqueta="Por cobrar" prefijo="USD" valor={130065} contexto="6 clientes" />
+ *   </GrupoCifras>
+ *
+ * Con `recordar`, sale de la última que viste y suma al contexto cuánto cambió: «−3 desde ayer». Por
+ * dentro solo lleva <span>, así que también cabe en una tarjeta que es un botón.
  */
 
-export interface PropsCifra {
-  etiqueta: ReactNode;
-  icono?: ReactNode;
-  valor: number | null;
-  /** Moneda o unidad delante de la cifra ("USD"). */
-  prefijo?: string;
-  /** Unidad detrás de la cifra ("t", "%", "días"). */
-  unidad?: string;
-  formato?: Format;
-  /** Línea de contexto bajo la cifra. */
-  contexto?: ReactNode;
-  /** Micrográfica opcional a la derecha del valor. */
-  grafica?: ReactNode;
-  tamano?: 'principal' | 'secundaria';
-  /** Valor a mostrar cuando `valor` es null. */
-  vacio?: string;
+export interface PropsNumeroVivo {
+  /** Sin dato, null: se escribe «—». */
+  valor: number | null | undefined;
+  decimales?: number;
+  /** Con qué nombre se guarda la última que viste, para salir de ella la próxima vez. */
+  recordar?: string;
+  /** Hacia dónde es buena noticia lo que cambió desde entonces. Sin decirlo, va sin color. */
+  bueno?: 'sube' | 'baja';
   className?: string;
 }
 
-const FORMATO_ENTERO: Format = { maximumFractionDigits: 0 };
+/**
+ * El número que rueda: una vez, al entrar en la vista, y después cada vez que cambia. Lo pinta el
+ * motor; aquí solo se le dice el valor.
+ */
+export function NumeroVivo({ valor, decimales, recordar, bueno, className }: PropsNumeroVivo) {
+  const numero = useRef<HTMLSpanElement>(null);
+  const conocida = useVistaConocida();
+  // Cada vez que se pinta y no solo cuando cambia el valor: si React reescribió el contexto de la cifra,
+  // el motor vuelve a poner ahí cuánto cambió. Con el mismo valor no se mueve nada
+  useLayoutEffect(() => {
+    if (numero.current) motor.cifra(numero.current, valor ?? null, { quieta: conocida });
+  });
+  return (
+    <span
+      ref={numero}
+      className={className}
+      data-decimales={decimales || undefined}
+      data-recordar={recordar}
+      data-bueno={bueno}
+    />
+  );
+}
+
+export interface PropsCifra
+  extends Omit<PropsNumeroVivo, 'className'>,
+    Omit<ComponentProps<'span'>, 'children' | 'prefix'> {
+  etiqueta: ReactNode;
+  icono?: ReactNode;
+  /** Moneda delante: «USD». */
+  prefijo?: ReactNode;
+  /** Unidad detrás: «días», «%». */
+  unidad?: ReactNode;
+  /** La línea de abajo: contra qué se compara o de dónde sale. */
+  contexto?: ReactNode;
+  /** Una <Grafica tipo="sparkline"> a la derecha. En la que manda ocupa lo que sobra. */
+  grafica?: ReactNode;
+  /** `secundaria` para una tarjeta o al lado de una gráfica. */
+  tamano?: 'principal' | 'secundaria';
+  /** La que responde la pregunta de la pantalla: en un grupo va primero y mide el doble. */
+  manda?: boolean;
+}
 
 export function Cifra({
   etiqueta,
@@ -36,103 +78,91 @@ export function Cifra({
   valor,
   prefijo,
   unidad,
-  formato = FORMATO_ENTERO,
+  decimales,
+  recordar,
+  bueno,
   contexto,
   grafica,
   tamano = 'principal',
-  vacio = '—',
+  manda,
   className,
+  ...props
 }: PropsCifra) {
-  const principal = tamano === 'principal';
+  const hay = valor != null && Number.isFinite(valor);
   return (
-    <div className={cn('@container flex min-w-0 flex-col', className)}>
-      <div className="flex min-w-0 items-center gap-2 font-medium text-texto-2">
-        {icono ? <span className="flex flex-none text-texto-3">{icono}</span> : null}
-        <span className="truncate">{etiqueta}</span>
-      </div>
-      <div className={cn('flex min-w-0 items-end gap-4', principal ? 'mt-3' : 'mt-2')}>
-        <div
-          className={cn(
-            'cifras flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-texto-1',
-            // En cajas estrechas la cifra baja un escalón para no salirse nunca de su caja.
-            principal ? 'text-cifra font-medium @max-[220px]:text-cifra-2' : 'text-cifra-2',
-          )}
-        >
-          {prefijo ? (
-            <span className="text-cuerpo font-medium tracking-normal text-texto-3">{prefijo}</span>
-          ) : null}
-          {valor === null ? (
-            <span className="text-texto-3">{vacio}</span>
-          ) : (
-            <NumberFlow
-              value={valor}
-              locales={LOCALE}
-              format={formato}
-              transformTiming={{ duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
-              spinTiming={{ duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
-              opacityTiming={{ duration: 300, easing: 'ease-out' }}
-            />
-          )}
-          {unidad ? (
-            <span className="text-cuerpo font-medium tracking-normal text-texto-3">{unidad}</span>
-          ) : null}
-        </div>
-        {grafica ? <div className="mb-1 ml-auto flex-none">{grafica}</div> : null}
-      </div>
-      {contexto ? (
-        <div
-          className={cn(
-            'flex min-w-0 items-center gap-1.5 text-etiqueta text-texto-3',
-            principal ? 'mt-3' : 'mt-1.5',
-          )}
-        >
-          {contexto}
-        </div>
-      ) : null}
-    </div>
+    <span
+      className={cn('ob-cifra', tamano === 'secundaria' && 'ob-cifra--secundaria', className)}
+      data-principal={manda ? '' : undefined}
+      {...props}
+    >
+      <span className="ob-cifra__etiqueta">
+        {icono}
+        {etiqueta}
+      </span>
+      <span className="ob-cifra__fila">
+        <span className="ob-cifra__valor">
+          {hay && prefijo ? <span className="ob-cifra__prefijo">{prefijo}</span> : null}
+          <NumeroVivo
+            className="ob-cifra__numero"
+            valor={valor}
+            decimales={decimales}
+            recordar={recordar}
+            bueno={bueno}
+          />
+          {hay && unidad ? <span className="ob-cifra__unidad">{unidad}</span> : null}
+        </span>
+        {grafica ? <span className="ob-cifra__grafica">{grafica}</span> : null}
+      </span>
+      {contexto || recordar ? <span className="ob-cifra__contexto">{contexto}</span> : null}
+    </span>
   );
 }
 
-/** Micrográfica: línea de tendencia mínima (12 puntos o menos), sin ejes. */
-export function MicroLinea({
-  valores,
-  tono = 'acento',
-  ancho = 72,
-  alto = 24,
-}: {
-  valores: readonly number[];
-  tono?: 'acento' | 'vivo' | 'ambar' | 'rojo' | 'verde';
-  ancho?: number;
-  alto?: number;
-}) {
-  if (valores.length < 2) return null;
-  const min = Math.min(...valores);
-  const max = Math.max(...valores);
-  const rango = max - min || 1;
-  const puntos = valores.map((v, i) => {
-    const x = (i / (valores.length - 1)) * ancho;
-    const y = alto - 2 - ((v - min) / rango) * (alto - 4);
-    return [x, y] as const;
-  });
-  const d = puntos.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-  const ultimo = puntos[puntos.length - 1];
+export interface PropsDelta {
+  valor: number;
+  decimales?: number;
+  /** «%», «días». */
+  unidad?: string;
+  /** Cuándo es buena noticia. En devoluciones o en días de espera, cuando baja. */
+  bueno?: 'sube' | 'baja';
+  /** Con `false`, la cantidad sola, con su color: «3 vencidos». */
+  signo?: boolean;
+  className?: string;
+}
+
+/** Lo que cambió, con su signo. El color dice si es bueno o malo, no si sube o baja. */
+export function Delta({ valor, decimales = 0, unidad, bueno = 'sube', signo = true, className }: PropsDelta) {
+  const tono = valor === 0 ? undefined : valor > 0 === (bueno === 'sube') ? 'verde' : 'rojo';
   return (
-    <svg
-      width={ancho}
-      height={alto}
-      viewBox={`0 0 ${ancho} ${alto}`}
-      aria-hidden
-      className="overflow-visible"
+    <span className={cn('ob-delta', className)} data-tono={tono}>
+      {signo && valor > 0 ? '+' : null}
+      {formatearDecimal(valor, decimales)}
+      {unidad ? ` ${unidad}` : null}
+    </span>
+  );
+}
+
+/** Varias cifras en una sola tarjeta, separadas por dentro. */
+export function GrupoCifras({
+  children,
+  etiqueta,
+  columnas,
+  className,
+}: {
+  children: ReactNode;
+  /** Nombre accesible del grupo. */
+  etiqueta?: string;
+  /** Sin decirlo, tantas como cifras. Con una que manda no hace falta. */
+  columnas?: number;
+  className?: string;
+}) {
+  return (
+    <section
+      aria-label={etiqueta}
+      className={cn('ob-grupo-cifras', className)}
+      style={{ '--columnas': columnas ?? Children.count(children) } as CSSProperties}
     >
-      <path
-        d={d}
-        fill="none"
-        stroke={`var(--${tono})`}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {ultimo ? <circle cx={ultimo[0]} cy={ultimo[1]} r={2} fill={`var(--${tono})`} /> : null}
-    </svg>
+      {children}
+    </section>
   );
 }

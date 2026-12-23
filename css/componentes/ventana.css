@@ -3,13 +3,14 @@
  * alerta y panel lateral (cajón).
  *
  * Todas empiezan con [hidden] y se abren con <button data-ob-abrir="id">. El JS:
- *   · pone el velo (el único desenfoque de la herramienta, 6 px),
- *   · hace que la ventana nazca del punto pulsado (transform-origin),
+ *   · pone el velo y desenfoca lo que queda atrás (el único desenfoque de la herramienta),
+ *   · hace que la ventana nazca del botón que la abrió: toma su sitio y su tamaño, y crece hasta
+ *     el suyo (data-nace en la ventana mientras dura); al cerrar vuelve a él,
  *   · atrapa el foco, deja el resto del documento inerte, cierra con Escape o
- *     [data-ob-cerrar] y devuelve el foco al disparador,
- *   · anima la entrada (escala 0,98 → 1 + fundido, 220 ms) y la salida (140 ms).
+ *     [data-ob-cerrar] y devuelve el foco al disparador.
+ * Sin un botón de origen (un atajo de teclado, por código) entra con escala y fundido.
  * data-estado="abierta|cerrando" refleja la fase. Un diálogo de alerta no se cierra al pulsar el
- * velo: hay que elegir.
+ * velo: hay que elegir. En pantalla de celular todas suben desde el borde de abajo.
  */
 
 /* ------------------------------------------------------------------------------------------ */
@@ -20,16 +21,49 @@
   inset: 0;
   z-index: var(--z-modal);
   background: var(--oscurecer);
-  -webkit-backdrop-filter: blur(var(--desenfoque-modal));
-  backdrop-filter: blur(var(--desenfoque-modal));
+}
+/*
+ * Lo de atrás se desenfoca a sí mismo, y no el velo lo que tiene debajo (backdrop-filter). Se ve igual y
+ * cuesta otra cosa: lo de atrás está quieto, así que se calcula una vez; el velo volvía a desenfocar la
+ * pantalla entera con cada letra que se escribía en la ventana y con cada parpadeo del cursor.
+ */
+:where(body > *) {
+  transition: filter var(--t-vista) var(--curva-suave);
+}
+body > [inert]:not(.ob-lampara, .ob-saltar) {
+  filter: blur(var(--desenfoque-modal));
+}
+/* La paleta se abre y se cierra de una: su fondo también */
+body:has(> .ob-velo--paleta:not([hidden])) > [inert] {
+  transition: none;
+}
+/* Sin desenfoque en los equipos justos de gráfica (lo mide el guion) y para quien pide menos
+   transparencias en su sistema: el velo se pone más denso y hace el mismo trabajo */
+:root[data-efectos="ligeros"] .ob-velo {
+  background: var(--oscurecer-denso);
+}
+:root[data-efectos="ligeros"] body > [inert] {
+  filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ob-velo {
+    background: var(--oscurecer-denso);
+  }
+  body > [inert]:not(.ob-lampara, .ob-saltar) {
+    filter: none;
+  }
+}
+.ob-velo:not(.ob-velo--paleta) {
+  opacity: 0;
+  pointer-events: none; /* yéndose no se traga los clics */
+  transition: opacity var(--t-vista) var(--curva-suave);
 }
 .ob-velo[data-estado="abierta"] {
-  animation: ob-aparecer var(--t-ventana) var(--curva);
-}
-.ob-velo[data-estado="cerrando"] {
-  animation: ob-desaparecer var(--t-salida) ease-out forwards;
+  opacity: 1;
+  pointer-events: auto;
 }
 .ob-velo--paleta {
+  z-index: calc(var(--z-flotante) - 2); /* también tapa la ventana que haya abierta */
   /* la paleta se abre y se cierra sin animación: se usa decenas de veces al día */
   animation: none !important;
 }
@@ -39,39 +73,75 @@
 /* ------------------------------------------------------------------------------------------ */
 .ob-ventana,
 .ob-dialogo {
+  --cara: var(--sup-ventana);
+  --canto-p: var(--canto-flotante);
+  --piel-p: var(--piel-corta); /* termina en la cabecera: lo de abajo se desplaza sobre un color macizo */
+  --ob-superficie: var(--sup-ventana);
   position: fixed;
-  top: 50%;
-  left: 50%;
+  /* Se centra con márgenes y no con translate: así cae siempre en píxeles enteros del monitor */
+  inset: 0;
   z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
   border-radius: var(--r-ventana);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea-fuerte);
   box-shadow: var(--sombra-ventana);
   color: var(--texto-1);
   outline: none;
-  translate: -50% -50%;
   transform-origin: var(--ob-origen, center);
 }
-:is(.ob-ventana, .ob-dialogo)[data-estado="abierta"] {
-  animation: ob-entrar-ventana var(--t-ventana) var(--curva);
+/* Sin origen: entra y sale con transiciones, así se puede cambiar de idea a mitad */
+:is(.ob-ventana, .ob-dialogo):not([data-estatico], [data-nace]) {
+  opacity: 0;
+  scale: var(--escala-ventana);
+  transition: opacity var(--t-salida) var(--curva-suave), scale var(--t-salida) var(--curva-suave), filter var(--t-vista) var(--curva-suave);
+}
+:is(.ob-ventana, .ob-dialogo)[data-estado="abierta"]:not([data-nace]) {
+  opacity: 1;
+  scale: 1;
+  transition: opacity var(--t-vista) var(--curva), scale var(--t-vista) var(--curva), filter var(--t-vista) var(--curva-suave);
+}
+/* Al nacer del botón, primero llega la forma y enseguida lo que lleva dentro; al volver, al revés. Con transiciones:
+   si se cambia de idea a mitad, lo de adentro sigue desde como se ve */
+:is(.ob-ventana, .ob-dialogo, .ob-paleta)[data-nace=""]:not([data-estado], [data-estatico]) > *,
+:is(.ob-ventana, .ob-dialogo, .ob-paleta)[data-nace][data-estado="cerrando"] > * {
+  opacity: 0;
+  transition: opacity 90ms linear;
+}
+:is(.ob-ventana, .ob-dialogo, .ob-paleta)[data-nace=""][data-estado="abierta"]:not([data-estatico]) > * {
+  transition: opacity var(--t-vista) var(--curva-suave) calc(var(--t-ventana) * 0.3);
+}
+/* La muestra quieta llega ya abierta: esa sí va con fotogramas */
+:is(.ob-ventana, .ob-dialogo, .ob-paleta)[data-nace=""][data-estado="abierta"][data-estatico] > * {
+  animation: ob-aparecer var(--t-vista) var(--curva-suave) calc(var(--t-ventana) * 0.3) backwards;
 }
 :is(.ob-ventana, .ob-dialogo)[data-estado="cerrando"] {
-  animation: ob-salir-ventana var(--t-salida) ease-out forwards;
   pointer-events: none;
+}
+:is(.ob-ventana, .ob-dialogo)[data-estado="cerrando"]:not([data-nace]) {
+  scale: var(--escala-ventana-salida);
+}
+/* Si llega al documento ya abierta (el kit de React), entra desde aquí */
+@starting-style {
+  .ob-velo[data-estado="abierta"]:not(.ob-velo--paleta) {
+    opacity: 0;
+  }
+  :is(.ob-ventana, .ob-dialogo)[data-estado="abierta"]:not([data-nace], [data-estatico]) {
+    opacity: 0;
+    scale: var(--escala-ventana);
+  }
 }
 /* Muestra estática (catálogo): en el flujo, sin capa */
 :is(.ob-ventana, .ob-dialogo, .ob-cajon)[data-estatico] {
   position: relative;
   top: auto;
-  left: auto;
   right: auto;
+  bottom: auto;
+  left: auto;
   z-index: auto;
-  translate: none;
   max-height: none;
+  margin: 0;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -79,7 +149,7 @@
 /* ------------------------------------------------------------------------------------------ */
 .ob-ventana {
   width: min(var(--ancho-ventana), calc(100vw - 48px));
-  height: min(var(--alto-ventana), calc(100vh - 48px));
+  height: min(var(--alto-ventana), calc(100dvh - 48px));
 }
 .ob-ventana__encabezado {
   display: flex;
@@ -98,6 +168,7 @@
 }
 .ob-ventana__antetitulo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-2);
   font-size: var(--txt-etiqueta);
@@ -105,15 +176,22 @@
   color: var(--texto-3);
 }
 .ob-ventana__titulo,
-.ob-dialogo__titulo {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ob-dialogo__titulo,
+.ob-cajon__titulo {
   font-size: var(--txt-titulo-ventana);
   line-height: var(--txt-titulo-ventana-alto);
   font-weight: var(--txt-titulo-ventana-peso);
+  font-stretch: var(--ancho-titulo);
   letter-spacing: var(--txt-titulo-ventana-espacio);
   color: var(--texto-1);
+}
+.ob-ventana__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-dialogo__titulo {
+  text-wrap: balance;
 }
 .ob-ventana__acciones {
   display: flex;
@@ -140,6 +218,7 @@
   flex-direction: column;
   gap: 2px;
   padding: var(--esp-4) var(--esp-3) 0;
+  /* obsidiana-permitir: seis renglones: se desplaza solo si no caben */
   overflow: auto;
 }
 .ob-ventana__pestana {
@@ -148,13 +227,13 @@
   display: flex;
   align-items: center;
   gap: var(--esp-2-5);
-  height: 34px;
+  height: var(--alto-elemento-menu);
   padding: 0 var(--esp-2-5);
   border-radius: var(--r-control);
   text-align: left;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
-  transition: color var(--t-hover) ease;
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-ventana__pestana:hover,
 .ob-ventana__pestana[aria-selected="true"] {
@@ -165,10 +244,10 @@
 }
 .ob-ventana__pestana > :is(svg, [data-icono]) {
   color: var(--texto-3);
-  transition: color var(--t-hover) ease;
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-ventana__pestana[aria-selected="true"] > :is(svg, [data-icono]) {
-  color: var(--acento);
+  color: var(--texto-1);
 }
 .ob-ventana__cuenta {
   margin-left: auto;
@@ -177,27 +256,19 @@
   color: var(--texto-3);
   font-feature-settings: var(--rasgos-cifras);
 }
-/* Indicador del carril: fondo elevado + barra de acento de 2 px; se desliza */
+/* Indicador del carril: la misma tecla de la barra lateral, que se desliza entre pestañas */
 .ob-ventana__indicador {
+  --cara: var(--carril-indicador);
+  --canto-p: var(--canto-tecla);
+  --piel-p: var(--piel-tecla);
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
   border-radius: var(--r-control);
-  background: var(--carril-indicador);
-  box-shadow: var(--sombra-carril-indicador);
+  box-shadow: var(--sombra-tecla);
   pointer-events: none;
   transform-origin: 0 0;
-}
-.ob-ventana__indicador::after {
-  content: "";
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 2px;
-  border-radius: var(--r-pildora);
-  background: var(--filo-llama);
 }
 .ob-ventana__resumen {
   display: flex;
@@ -216,20 +287,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
   font-feature-settings: var(--rasgos-cifras);
 }
 .ob-ventana__contenido {
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  background-color: var(--ob-superficie);
 }
 .ob-ventana__panel {
   padding: 22px var(--esp-6) 26px;
   outline: none;
 }
 .ob-ventana__panel:not([hidden]) {
-  animation: ob-aparecer var(--t-vista) var(--curva);
+  animation: ob-entrar var(--t-vista) var(--curva);
+}
+
+/* Con poco alto (zoom del 150 o 200 %) el resumen cede: las pestañas son lo que se necesita */
+@media (max-height: 480px) {
+  .ob-ventana__resumen {
+    display: none;
+  }
+  .ob-ventana__pestana {
+    flex: none;
+  }
+  .ob-ventana:not([data-estatico]) :is(.ob-ventana__encabezado, .ob-ventana__pie) {
+    padding-block: var(--esp-2-5);
+  }
 }
 
 /* Pie compartido por ventana y diálogo */
@@ -241,7 +327,7 @@
   gap: var(--esp-2);
   padding: var(--esp-3-5) var(--esp-6);
   border-top: 1px solid var(--linea);
-  border-radius: 0 0 var(--r-ventana) var(--r-ventana);
+  border-radius: 0 0 calc(var(--r-ventana) - 1px) calc(var(--r-ventana) - 1px);
   background: var(--lavado);
 }
 .ob-ventana__nota,
@@ -249,6 +335,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
   color: var(--texto-3);
@@ -266,6 +353,7 @@
 /* ------------------------------------------------------------------------------------------ */
 .ob-dialogo {
   width: min(var(--ancho-dialogo), calc(100vw - 48px));
+  height: fit-content;
 }
 .ob-dialogo--ancho {
   width: min(640px, calc(100vw - 48px));
@@ -276,16 +364,21 @@
   gap: 6px;
   padding: var(--esp-6) 56px var(--esp-4) var(--esp-6);
 }
-.ob-dialogo__titulo {
-  white-space: normal;
-}
 .ob-dialogo__descripcion {
   color: var(--texto-2);
+  text-wrap: pretty;
 }
 .ob-dialogo__cuerpo {
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  background-color: var(--ob-superficie);
   padding: 0 var(--esp-6) var(--esp-5);
+}
+/* Sin pie debajo, lo que se desplaza llega hasta el borde. Es macizo: sigue la esquina de su caja, o la taparía */
+:is(.ob-dialogo__cuerpo, .ob-cajon__cuerpo):not(:has(~ :is(.ob-dialogo__pie, .ob-cajon__pie))),
+.ob-ventana:not(:has(> .ob-ventana__pie)) .ob-ventana__contenido {
+  border-radius: 0 0 calc(var(--r-ventana) - 1px) calc(var(--r-ventana) - 1px);
 }
 .ob-dialogo__cerrar {
   position: absolute;
@@ -293,24 +386,21 @@
   right: var(--esp-4);
 }
 
-/* Alerta: icono a la izquierda, título de tarjeta, botones a la derecha */
+/* Alerta: el icono habla con color, no necesita caja */
 .ob-dialogo--alerta .ob-dialogo__encabezado {
   flex-direction: row;
-  gap: var(--esp-4);
+  gap: var(--esp-3-5);
   padding: var(--esp-6) var(--esp-6) var(--esp-5);
 }
 .ob-dialogo__icono {
-  display: grid;
+  display: flex;
   flex: none;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: var(--r-interno);
-  background: var(--acento-suave);
+  align-items: center;
+  width: 20px;
+  height: var(--txt-titulo-ventana-alto);
   color: var(--acento-texto);
 }
 .ob-dialogo--peligro .ob-dialogo__icono {
-  background: var(--fondo-rojo);
   color: var(--rojo-texto);
 }
 .ob-dialogo__textos {
@@ -319,13 +409,6 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding-top: var(--esp-1);
-}
-.ob-dialogo--alerta .ob-dialogo__titulo {
-  font-size: var(--txt-titulo-tarjeta);
-  line-height: var(--txt-titulo-tarjeta-alto);
-  font-weight: var(--txt-titulo-tarjeta-peso);
-  letter-spacing: var(--txt-titulo-tarjeta-espacio);
 }
 .ob-dialogo--alerta .ob-dialogo__pie {
   justify-content: flex-end;
@@ -335,6 +418,10 @@
 /* Panel lateral (cajón): entra desde el borde derecho y sale por el mismo sitio                */
 /* ------------------------------------------------------------------------------------------ */
 .ob-cajon {
+  --cara: var(--sup-ventana);
+  --canto-p: var(--canto-flotante);
+  --piel-p: var(--piel-corta);
+  --ob-superficie: var(--sup-ventana);
   position: fixed;
   top: 8px;
   right: 8px;
@@ -344,26 +431,32 @@
   flex-direction: column;
   width: min(var(--ancho-cajon), calc(100vw - 16px));
   border-radius: var(--r-ventana);
-  background-color: var(--sup-3);
-  background-image: var(--sup-degradado);
-  border: 1px solid var(--linea-fuerte);
   box-shadow: var(--sombra-ventana);
   color: var(--texto-1);
   outline: none;
 }
-.ob-cajon[data-estado="abierta"] {
-  animation: ob-entrar-cajon var(--t-cajon) var(--curva);
-}
-.ob-cajon[data-estado="cerrando"] {
-  animation: ob-salir-cajon 180ms var(--curva-media) forwards;
+.ob-cajon:not([data-estatico]) {
+  opacity: var(--ob-opacidad-cajon, 0.6);
+  translate: calc(var(--ob-recorrido-cajon, calc(100% + 16px)) * var(--ob-lado, 1)) 0;
   pointer-events: none;
+  transition: opacity var(--t-vista) var(--curva-suave), translate var(--t-vista) var(--curva-suave);
+}
+.ob-cajon[data-estado="abierta"]:not([data-estatico]) {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition: opacity var(--t-cajon) var(--curva), translate var(--t-cajon) var(--curva);
+}
+@starting-style {
+  .ob-cajon[data-estado="abierta"]:not([data-estatico]) {
+    opacity: var(--ob-opacidad-cajon, 0.6);
+    translate: calc(var(--ob-recorrido-cajon, calc(100% + 16px)) * var(--ob-lado, 1)) 0;
+  }
 }
 .ob-cajon--izquierda {
+  --ob-lado: -1;
   right: auto;
   left: 8px;
-}
-.ob-cajon--izquierda[data-estado] {
-  animation-name: none;
 }
 .ob-cajon__encabezado {
   display: flex;
@@ -380,12 +473,6 @@
   gap: 2px;
   min-width: 0;
 }
-.ob-cajon__titulo {
-  font-size: var(--txt-titulo-ventana);
-  line-height: var(--txt-titulo-ventana-alto);
-  font-weight: var(--txt-titulo-ventana-peso);
-  letter-spacing: var(--txt-titulo-ventana-espacio);
-}
 .ob-cajon__descripcion {
   font-size: var(--txt-etiqueta);
   line-height: var(--txt-etiqueta-alto);
@@ -395,6 +482,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  background-color: var(--ob-superficie);
   padding: var(--esp-5);
 }
 .ob-cajon__pie {
@@ -404,6 +493,78 @@
   gap: var(--esp-2);
   padding: var(--esp-3-5) var(--esp-5);
   border-top: 1px solid var(--linea);
-  border-radius: 0 0 var(--r-ventana) var(--r-ventana);
+  border-radius: 0 0 calc(var(--r-ventana) - 1px) calc(var(--r-ventana) - 1px);
   background: var(--lavado);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Celular: ventanas y diálogos son una hoja que sube desde abajo                               */
+/* ------------------------------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  :is(.ob-ventana, .ob-dialogo):not([data-estatico]) {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    margin: 0;
+    border-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    opacity: 1;
+    scale: 1;
+    translate: 0 calc(100% + 24px);
+    transition: translate var(--t-vista) var(--curva-suave);
+  }
+  .ob-ventana:not([data-estatico]) {
+    height: calc(100dvh - 28px);
+  }
+  :is(.ob-ventana, .ob-dialogo):not([data-estatico])[data-estado="abierta"] {
+    translate: 0 0;
+    transition: translate var(--t-cajon) var(--curva);
+  }
+  /* Si llega al documento ya abierta (el kit de React), también sube desde abajo */
+  @starting-style {
+    :is(.ob-ventana, .ob-dialogo):not([data-estatico])[data-estado="abierta"] {
+      translate: 0 calc(100% + 24px);
+    }
+  }
+  :is(.ob-ventana, .ob-dialogo):not([data-estatico])[data-estado="cerrando"] {
+    scale: 1; /* no se despega de los bordes al irse */
+  }
+  :is(.ob-ventana__pie, .ob-dialogo__pie, .ob-cajon__pie) {
+    flex-wrap: wrap;
+    padding-bottom: max(var(--esp-3-5), env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+  :is(.ob-ventana__pie-acciones, .ob-dialogo__pie-acciones) {
+    flex: 1 1 100%;
+  }
+  :is(.ob-ventana__pie-acciones, .ob-dialogo__pie-acciones, .ob-dialogo__pie, .ob-cajon__pie) > .ob-boton:not(.ob-boton--icono) {
+    flex: 1;
+  }
+  /* El carril de pestañas pasa arriba, en una fila que se desliza */
+  .ob-ventana__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .ob-ventana__carril {
+    border-right: 0;
+    border-bottom: 1px solid var(--linea);
+  }
+  .ob-ventana__pestanas {
+    flex-direction: row;
+    padding: var(--esp-2) var(--esp-3);
+    scrollbar-width: none;
+  }
+  .ob-ventana__pestana {
+    flex: none;
+  }
+  .ob-ventana__resumen {
+    display: none;
+  }
+  .ob-ventana__panel {
+    padding-inline: var(--esp-4);
+  }
 }

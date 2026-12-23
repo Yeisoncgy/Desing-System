@@ -1,28 +1,38 @@
+import { Dialog } from 'radix-ui';
+import type { ReactNode } from 'react';
 import { IconoAlerta } from '../iconos';
 import { cn } from '../lib/cn';
-import { AlertDialog } from 'radix-ui';
-import { type ReactNode, useRef } from 'react';
+import type { OrigenCapa } from '../lib/nacer';
 import { Boton, type EstadoAccion } from './boton';
+import { Capa, CapaModal } from './capa';
 
 /*
- * Confirmación (alert dialog). No se cierra al pulsar fuera: hay que elegir.
- * El foco empieza en "Cancelar" para que Enter nunca confirme una acción destructiva por descuido.
+ * Alerta: una pregunta que no se puede saltar. Pulsar fuera no la cierra y el foco entra en
+ * «Cancelar», para que Enter nunca confirme por descuido. El botón dice lo que va a pasar.
+ *
+ *   <DialogoAlerta abierto={abierto} onAbiertoCambio={setAbierto} peligro
+ *     titulo="¿Eliminar el pedido PE-26014?"
+ *     descripcion="Se borra con sus 3 documentos. No se puede recuperar."
+ *     textoConfirmar="Eliminar pedido" textoCancelar="Dejarlo como está" onConfirmar={eliminar} />
+ *
+ * Al confirmar se cierra sola. Si `onConfirmar` devuelve una promesa, espera a que termine; si
+ * falla se queda abierta. Con `estado` la cierra quien la usa.
  */
-
 export interface PropsDialogoAlerta {
   abierto: boolean;
   onAbiertoCambio: (abierto: boolean) => void;
   titulo: ReactNode;
   descripcion?: ReactNode;
-  /** Contenido adicional entre la descripción y los botones. */
+  /** Debajo del texto: por ejemplo, un campo para escribir el motivo. */
   children?: ReactNode;
   textoConfirmar: string;
   textoCancelar?: string;
-  onConfirmar: () => void;
+  onConfirmar: () => void | Promise<unknown>;
+  /** Algo que se pierde o no se puede deshacer. */
   peligro?: boolean;
   estado?: EstadoAccion;
-  /** Desactiva el botón de confirmar (por ejemplo, mientras se valida). */
   confirmarDeshabilitado?: boolean;
+  origen?: OrigenCapa | null;
 }
 
 export function DialogoAlerta({
@@ -35,83 +45,57 @@ export function DialogoAlerta({
   textoCancelar = 'Cancelar',
   onConfirmar,
   peligro,
-  estado = 'reposo',
+  estado,
   confirmarDeshabilitado,
+  origen,
 }: PropsDialogoAlerta) {
-  // Sin disparador de Radix, al cerrar el foco caía en <body>: vuelve al control que lo abrió.
-  const anterior = useRef<HTMLElement | null>(null);
+  const confirmar = () => {
+    const trabajo = onConfirmar();
+    if (trabajo instanceof Promise) {
+      trabajo.then(
+        () => onAbiertoCambio(false),
+        () => {},
+      );
+    } else if (estado === undefined) onAbiertoCambio(false);
+  };
   return (
-    <AlertDialog.Root open={abierto} onOpenChange={onAbiertoCambio}>
-      <AlertDialog.Portal>
-        {/*
-         * Velo propio en lugar de AlertDialog.Overlay, como en la paleta de comandos: el de Radix
-         * monta react-remove-scroll, que inserta y retira una hoja de estilos al abrir y al cerrar
-         * y obliga a recalcular el estilo de toda la página (unos 80 ms cada vez con el Panel
-         * abierto). El cuerpo no se desplaza (lo hace <main>) y el diálogo no se cierra al pulsar
-         * fuera, así que no hace falta. `data-state` mantiene la animación de entrada y salida.
-         */}
-        <div
-          aria-hidden
-          data-state={abierto ? 'open' : 'closed'}
-          className="oscurecer-modal anim-oscurecer pointer-events-auto fixed inset-0 z-50"
-        />
-        <AlertDialog.Content
-          onOpenAutoFocus={() => {
-            anterior.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(e) => {
-            const el = anterior.current;
-            if (el?.isConnected) {
-              e.preventDefault();
-              el.focus({ preventScroll: true });
-            }
-          }}
-          className={cn(
-            'flotante shadow-ventana anim-ventana fixed top-1/2 left-1/2 z-50 flex w-(--ancho-dialogo) -translate-x-1/2 -translate-y-1/2',
-            'flex-col rounded-ventana outline-none',
-          )}
-        >
-          <div className="flex gap-4 px-6 pt-6 pb-5">
-            <span
-              className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-interno',
-                peligro ? 'bg-rojo/12 text-rojo-texto' : 'bg-acento-suave text-acento-texto',
-              )}
-            >
-              <IconoAlerta tamano={18} />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
-              <AlertDialog.Title className="text-titulo-tarjeta text-texto-1">
-                {titulo}
-              </AlertDialog.Title>
-              {descripcion ? (
-                <AlertDialog.Description className="text-cuerpo text-texto-2">
-                  {descripcion}
-                </AlertDialog.Description>
-              ) : (
-                <AlertDialog.Description className="solo-lector">{titulo}</AlertDialog.Description>
-              )}
-              {children ? <div className="pt-2">{children}</div> : null}
-            </div>
+    <Capa open={abierto} onOpenChange={onAbiertoCambio}>
+      <CapaModal
+        role="alertdialog"
+        fija
+        origen={origen}
+        className={cn('ob-dialogo ob-dialogo--alerta', peligro && 'ob-dialogo--peligro')}
+      >
+        <div className="ob-dialogo__encabezado">
+          <span className="ob-dialogo__icono" aria-hidden>
+            <IconoAlerta tamano={18} />
+          </span>
+          <div className="ob-dialogo__textos">
+            <Dialog.Title className="ob-dialogo__titulo">{titulo}</Dialog.Title>
+            {descripcion ? (
+              <Dialog.Description className="ob-dialogo__descripcion">
+                {descripcion}
+              </Dialog.Description>
+            ) : null}
           </div>
-          <div className="flex items-center justify-end gap-2 rounded-b-ventana border-t border-linea bg-lavado px-6 py-3.5">
-            <AlertDialog.Cancel asChild>
-              <Boton variante="secundario" disabled={estado === 'cargando'}>
-                {textoCancelar}
-              </Boton>
-            </AlertDialog.Cancel>
+        </div>
+        {children ? <div className="ob-dialogo__cuerpo">{children}</div> : null}
+        <div className="ob-dialogo__pie">
+          <div className="ob-dialogo__pie-acciones">
+            <Dialog.Close asChild>
+              <Boton data-ob-foco-inicial="">{textoCancelar}</Boton>
+            </Dialog.Close>
             <Boton
               variante={peligro ? 'destructivo' : 'primario'}
               estado={estado}
               disabled={confirmarDeshabilitado}
-              onClick={onConfirmar}
+              onClick={confirmar}
             >
               {textoConfirmar}
             </Boton>
           </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+        </div>
+      </CapaModal>
+    </Capa>
   );
 }

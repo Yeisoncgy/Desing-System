@@ -1,38 +1,70 @@
 /*
  * Obsidiana · tabla de datos.
  *
- *   <div class="ob-tabla-marco" data-ob-tabla>
+ *   <div class="ob-tabla-marco" data-ob-tabla id="pedidos">
  *     <div class="ob-tabla-desplazable">
  *       <table class="ob-tabla" aria-label="Pedidos">
  *         <colgroup><col style="width: 140px">…</colgroup>
  *         <thead><tr>
- *           <th data-fija scope="col"><button class="ob-tabla__orden">Pedido</button></th>
- *           <th scope="col" data-alineacion="derecha" aria-sort="descending"><button class="ob-tabla__orden">Valor</button></th>
- *         </tr></thead>
+ *           <th data-elegir scope="col"></th>
+ *           <th data-fija data-id="id" scope="col"><button class="ob-tabla__orden">Pedido</button></th>
+ *           <th data-id="valor" data-suma="USD" data-alineacion="derecha" scope="col"><button class="ob-tabla__orden">Valor USD</button></th>
+ *         </tr><tr class="ob-tabla__filtros"><td colspan="3"><div class="ob-fichas" id="fichas"></div></td></tr></thead>
  *         <tbody>
- *           <tr data-fila tabindex="0">
+ *           <tr data-fila data-id="PE-26014">
+ *             <td data-elegir></td>
  *             <td data-fija data-codigo><div class="ob-tabla__celda-fija">PE-26014</div></td>
- *             <td data-alineacion="derecha">1.284.500</td>
+ *             <td data-alineacion="derecha" data-editable="numero">1.284.500</td>
  *           </tr>
  *         </tbody>
+ *         <tfoot><tr><td data-elegir></td><td><b data-ob-cuantas>1</b> pedidos</td><td data-total data-alineacion="derecha"></td></tr></tfoot>
  *       </table>
  *     </div>
+ *     <div class="ob-lote" data-ob-lote hidden>…</div>
  *     <footer class="ob-tabla__pie">…conteo · por página · paginación…</footer>
  *   </div>
  *
- * - Encabezado fijo; etiquetas de columna en texto-3; cifras a la derecha con numerales tabulares.
+ * - Encabezado y renglón de totales fijos; cifras a la derecha con numerales tabulares.
+ * - Las fichas de los filtros pueden ir en un renglón del encabezado (.ob-tabla__filtros): se abre con la primera.
  * - Primera columna fija (data-fija) con sombra de borde al desplazar en horizontal.
- * - Fila: hover con lavado tenue y filo tenue; data-seleccionada con filo de luz y resplandor.
+ * - Varias filas: una columna con data-elegir en <th> y <td> (el JS pone las casillas). Mayús y clic elige
+ *   un tramo, igual que arrastrar por las casillas; Ctrl y clic suma una fila; Ctrl A, todas.
+ * - Sumas: data-suma="USD" en el <th>. El total cae en el <td data-total> de su columna y, al elegir filas,
+ *   rueda hasta la suma de lo elegido. Una fila con data-no-suma se ve pero no cuenta. Con páginas, el total
+ *   de todas lo dice la aplicación: data-suma-total="899933" en el <th>.
+ * - Ctrl C copia lo elegido en una forma que Excel entiende.
+ * - Edición en la celda: data-editable="texto|numero|lista|estado". En lista, data-opciones="A,B,C"; en estado,
+ *   data-opciones="pendiente:Pendiente,en-curso:En curso" (sale cada uno con su glifo, y ordenar la columna
+ *   sigue ese orden). Enter, F2 o doble clic entra; Enter guarda, Escape devuelve el valor, Tab pasa a la
+ *   siguiente, Suprimir borra y Ctrl Z deshace. En un número se puede escribir una cuenta: 1200+300.
+ *   Emite "ob:editar" con { fila, id, columna, celda, antes, valor, opcion, esperar(promesa), devolver() }.
  * - Celda vacía: el JS escribe "—" en texto-3 (o escríbelo tú con .ob-vacio-valor).
- * - Densidad compacta: data-densidad="compacta" en la tabla (36 px).
+ * - Con más de 200 filas solo están puestas las que se ven: diez mil pesan lo que cuarenta. Pide filas del
+ *   mismo alto, y que se cambien con Obsidiana.tabla.filtrar, poner y recibir.
+ * - Densidad compacta: data-densidad="compacta" en la tabla (36 px). Si las columnas son muchas, --aire-celda
+ *   (12 px) baja lo que las separa.
  * - Tonos de columna: data-tono="secundario|tenue" · códigos: data-codigo.
- * - El JS ordena (aria-sort), navega con el teclado (flechas, Inicio, Fin, Enter abre), marca la
- *   fila elegida, redimensiona columnas con el asa (.ob-tabla__asa) y muestra las sombras de borde.
  */
+/* Lo que miden el encabezado y los totales. Las escribe el JS y no se heredan: si no, cada cambio recalcularía el
+   estilo de todas las celdas */
+@property --ob-cabeza {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ob-totales {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 .ob-tabla-marco {
+  --ob-superficie: var(--sup-1);
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
 }
 .ob-tabla-ventana {
   position: relative;
@@ -43,51 +75,133 @@
 }
 .ob-tabla-desplazable {
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow: auto;
   overscroll-behavior-x: contain;
+  --ob-cabeza: inherit;
+  --ob-totales: inherit;
+  /* al ir de fila en fila con el teclado, ni el encabezado ni los totales la tapan */
+  scroll-padding-block: var(--ob-cabeza) var(--ob-totales);
+  background-color: var(--ob-superficie, var(--sup-1));
+}
+/* Quien ya se desplazó una vez conserva el sitio de la barra: al filtrar, las columnas no se corren */
+.ob-tabla-desplazable[data-corre] {
+  overflow-y: scroll;
+}
+/* El encabezado llega hasta el canto: sigue la curva de la tarjeta */
+.ob-tabla-marco > :is(.ob-tabla-ventana, .ob-tabla-desplazable):first-child,
+.ob-tabla-marco > .ob-tabla-ventana:first-child > .ob-tabla-desplazable {
+  border-top-left-radius: calc(var(--r-tarjeta) - 1px);
+  border-top-right-radius: calc(var(--r-tarjeta) - 1px);
+}
+/* Si nada va debajo (la barra de lote flota: no cuenta), la última fila sigue la curva de abajo. Con :has() sería más
+   corto, pero cada cifra que rueda en los totales obligaría a revisar todas las celdas */
+.ob-tabla-marco > :is(.ob-tabla-ventana, .ob-tabla-desplazable):nth-last-child(1 of :not(.ob-lote)),
+.ob-tabla-marco > .ob-tabla-ventana:nth-last-child(1 of :not(.ob-lote)) > .ob-tabla-desplazable {
+  border-bottom-left-radius: calc(var(--r-tarjeta) - 1px);
+  border-bottom-right-radius: calc(var(--r-tarjeta) - 1px);
+}
+/* La barra de desplazamiento es de las filas: empieza debajo del encabezado y termina sobre los totales. Los
+   dos pedazos que le sobran se cierran con el color de su renglón (el JS dice si la barra ocupa sitio) */
+.ob-tabla-desplazable::-webkit-scrollbar-track:vertical {
+  --ob-cabeza: inherit;
+  --ob-totales: inherit;
+  margin-block: var(--ob-cabeza) var(--ob-totales);
+}
+@supports selector(::-webkit-scrollbar) {
+  .ob-tabla-ventana[data-con-barra]::before,
+  .ob-tabla-ventana[data-con-barra]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    z-index: 4;
+    width: var(--ancho-barra-desplazamiento);
+    background: var(--tabla-cabecera);
+    pointer-events: none;
+  }
+  .ob-tabla-ventana[data-con-barra]::after {
+    --ob-cabeza: inherit;
+    top: 0;
+    height: var(--ob-cabeza);
+    border-top-right-radius: inherit;
+    box-shadow: inset 0 -1px 0 var(--linea-fuerte);
+  }
+  .ob-tabla-ventana[data-con-barra]::before {
+    --ob-totales: inherit;
+    bottom: 0;
+    height: var(--ob-totales);
+    border-bottom-right-radius: inherit;
+    box-shadow:
+      0 -1px 0 var(--linea-fuerte),
+      0 -1px 0 var(--tabla-cabecera);
+  }
+  /* Con otra barra debajo, los totales quedan encima de ella */
+  .ob-tabla-ventana[data-con-barra="dos"]::before {
+    bottom: var(--ancho-barra-desplazamiento);
+    border-radius: 0;
+  }
 }
 
 .ob-tabla {
   --fondo-tabla: var(--sup-1);
+  --aire-celda: var(--esp-3);
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  font-feature-settings: var(--rasgos-texto);
+}
+/* Fuera de su marco, su cabecera no se monta sobre lo que haya encima de la tabla */
+.ob-tabla:not(.ob-tabla-marco .ob-tabla) {
+  isolation: isolate;
 }
 .ob-tabla--auto {
   table-layout: auto;
 }
-.ob-tabla th {
+/* Con totales la tabla llena su sitio, y un último renglón vacío toma lo que sobre. En una de alto libre no cambia nada */
+.ob-tabla-marco[data-con-totales] .ob-tabla {
+  height: 100%;
+}
+/* Va pegado el renglón entero, no celda por celda: una sola capa para la tarjeta gráfica */
+.ob-tabla thead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 50;
+}
+.ob-tabla th {
+  position: relative;
   height: var(--alto-encabezado-tabla);
-  padding: 0 var(--esp-3);
+  padding: 0 var(--aire-celda);
   background: var(--tabla-cabecera);
-  border-bottom: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea-fuerte);
   font-size: var(--txt-columna);
   line-height: var(--txt-columna-alto);
   letter-spacing: var(--txt-columna-espacio);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-3);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* El navegador trae las celdas con "inherit": mientras una fila viaja, cada cuadro recalcularía también sus celdas */
+.ob-tabla :is(th, td) {
+  vertical-align: middle;
+}
 .ob-tabla td {
   height: var(--alto-fila);
-  padding: 0 var(--esp-3);
+  padding: 0 var(--aire-celda);
   background: var(--fondo-tabla);
   border-bottom: 1px solid var(--linea);
   color: var(--texto-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background-color var(--t-hover) ease;
+}
+/* Un número y el texto que le sigue: 32 px entre los dos, para que no se lean juntos */
+.ob-tabla :is(th, td)[data-alineacion="derecha"] + :is(th, td):not([data-alineacion="derecha"]) {
+  padding-left: calc(var(--esp-8) - var(--aire-celda));
 }
 .ob-tabla :is(th, td):first-child {
   padding-left: var(--esp-4-5);
@@ -95,8 +209,8 @@
 .ob-tabla :is(th, td):last-child {
   padding-right: var(--esp-4-5);
 }
-.ob-tabla[data-densidad="compacta"] td {
-  height: var(--alto-fila-compacta);
+.ob-tabla[data-densidad="compacta"] {
+  --alto-fila: var(--alto-fila-compacta);
 }
 .ob-tabla :is(td, th):is([data-alineacion="derecha"], [data-alineacion="centro"]) {
   font-feature-settings: var(--rasgos-cifras);
@@ -113,19 +227,24 @@
 .ob-tabla td[data-tono="tenue"] {
   color: var(--texto-3);
 }
+/* La letra de código asienta un píxel más arriba: con esto cae en la línea de las demás */
 .ob-tabla td[data-codigo] {
+  padding-top: 2px;
   font-family: var(--fuente-codigo);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-size: var(--txt-codigo);
+  font-weight: var(--txt-codigo-peso);
   font-feature-settings: normal;
 }
 .ob-tabla tbody tr:last-child td {
   border-bottom-color: transparent;
 }
-.ob-tabla td .ob-pildora,
-.ob-tabla td .ob-insignia {
-  vertical-align: middle;
+.ob-tabla td :is(.ob-estado, .ob-insignia) {
+  vertical-align: top;
+}
+/* Lo que se ve pero no cuenta en la suma (un pedido anulado): sus cifras van tachadas, como en un libro */
+.ob-tabla tr[data-no-suma] td[data-alineacion="derecha"] {
+  color: var(--texto-3);
+  text-decoration: line-through;
 }
 
 /* Encabezado ordenable: sin orden activo, la flecha no reserva sitio */
@@ -133,7 +252,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--esp-1);
-  max-width: 100%;
+  max-width: calc(100% + var(--esp-2));
   height: 24px;
   margin: 0 calc(var(--esp-1) * -1);
   padding: 0 var(--esp-1);
@@ -141,7 +260,7 @@
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
-  transition: color var(--t-hover) ease;
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-tabla__orden:hover,
 th[aria-sort] .ob-tabla__orden {
@@ -158,7 +277,7 @@ th[aria-sort] .ob-tabla__orden {
   width: 12px;
   height: 12px;
   opacity: 0.6;
-  transition: transform var(--t-estado) var(--curva);
+  transition: rotate var(--t-estado) var(--curva);
 }
 .ob-tabla__orden:is(:hover, :focus-visible) .ob-tabla__orden-flecha {
   display: block;
@@ -168,13 +287,13 @@ th[aria-sort] .ob-tabla__orden-flecha {
   opacity: 1;
 }
 th[aria-sort="descending"] .ob-tabla__orden-flecha {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 th[data-alineacion="derecha"] .ob-tabla__orden {
   flex-direction: row-reverse;
 }
 
-/* Filas: hover con lavado tenue y filo de acento */
+/* Filas: el resaltado va pegado a la mano, sin transición */
 .ob-tabla tbody tr[data-fila] {
   outline: none;
 }
@@ -184,63 +303,315 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
 .ob-tabla tbody tr[data-fila]:is(:hover, :focus-visible) td {
   background-image: linear-gradient(var(--lavado), var(--lavado));
 }
-.ob-tabla tbody tr[data-fila] td:first-child:not([data-fija]) {
+/* Mientras viajan a otro sitio, la que más camina pasa por encima (el JS le pone el orden) */
+.ob-tabla tbody[data-viajando] > tr {
   position: relative;
 }
-.ob-tabla tbody tr[data-fila] td:first-child::before {
+/* Marca a la izquierda: el bloque del cursor, en la fila enfocada y en las elegidas. Si van seguidas
+   forman una sola banda. Solo existe cuando se ve: en mil filas, mil marcas invisibles también pesan */
+.ob-tabla tbody tr[data-fila]:is(:focus-visible, [data-seleccionada], [aria-selected="true"]) td:first-child {
+  position: relative;
+}
+.ob-tabla tbody tr[data-fila]:is(:focus-visible, [data-seleccionada], [aria-selected="true"]) td:first-child::before {
   content: "";
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: 0;
+  bottom: -1px;
   left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--filo-hover);
-  opacity: 0;
-  transition: opacity var(--t-hover) ease;
+  z-index: 1;
+  width: 3px;
+  background: var(--cursor);
   pointer-events: none;
 }
-.ob-tabla tbody tr[data-fila]:hover td:first-child::before {
-  opacity: 1;
-}
-.ob-tabla tbody tr[data-fila]:focus-visible td:first-child::before {
-  opacity: 1;
-  background: var(--acento);
+.ob-tabla tbody tr[data-fila]:focus-visible td {
+  box-shadow:
+    inset 0 1px 0 var(--acento-fuerte),
+    inset 0 -1px 0 var(--acento-fuerte);
 }
 .ob-tabla tbody tr[data-fila]:is([data-seleccionada], [aria-selected="true"]) td {
-  background-image: linear-gradient(var(--acento-tenue), var(--acento-tenue));
+  background-image: linear-gradient(var(--fila-elegida), var(--fila-elegida));
 }
 .ob-tabla tbody tr[data-fila]:is([data-seleccionada], [aria-selected="true"]):hover td {
   background-image:
-    linear-gradient(var(--acento-tenue), var(--acento-tenue)),
+    linear-gradient(var(--fila-elegida), var(--fila-elegida)),
     linear-gradient(var(--lavado), var(--lavado));
 }
-/* Filo de luz a la izquierda de la fila seleccionada */
-.ob-tabla tbody tr[data-fila]:is([data-seleccionada], [aria-selected="true"]) td:first-child::before {
-  top: 6px;
-  bottom: 6px;
-  opacity: 1;
-  background: var(--filo-llama);
-  box-shadow: var(--resplandor-acento);
-  animation: ob-filo-encender var(--t-estado) var(--curva);
+/* La última que se abrió se escribe como el logo, «PE-26014_»: al volver se sabe cuál era */
+.ob-tabla tr[data-ultima] td[data-codigo]:not([data-fija])::after,
+.ob-tabla tr[data-ultima] td[data-codigo] .ob-tabla__celda-fija::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.14em;
+  background: var(--cursor);
+  vertical-align: baseline;
 }
 
-/* Primera columna fija con sombra de borde al desplazar */
-.ob-tabla :is(th, td)[data-fija] {
+/* Columna de casillas */
+.ob-tabla :is(th, td)[data-elegir] {
+  width: 46px;
+  padding-right: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+.ob-tabla td[data-elegir] {
+  cursor: default;
+  user-select: none;
+}
+.ob-tabla :is(th, td)[data-elegir] .ob-casilla {
+  display: grid;
+}
+
+/*
+ * La luz que pasa por una fila: al aplicar algo a varias sale de la tocada y recorre las demás; al llegar una
+ * nueva, la recibe. Es un velo encima que solo cambia de opacidad (Obsidiana.tabla.luz lo pone y lo quita).
+ */
+.ob-tabla__luz {
+  position: absolute;
+  left: 0;
+  z-index: 2;
+  background: var(--acento-suave);
+  opacity: 0;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Edición en la celda                                                                          */
+/* ------------------------------------------------------------------------------------------ */
+/* El hueco del campo asoma al pasar y se abre en el mismo sitio */
+.ob-tabla td[data-editable] {
+  cursor: text;
+}
+.ob-tabla td[data-editable]:is(:hover, :focus, [data-editando]) {
+  position: relative;
+}
+.ob-tabla td[data-editable]:not([data-editando]):is(:hover, :focus)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-elemento);
+  background: var(--canto-hundido) border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* El anillo de foco va por dentro: por fuera lo taparía la fila de abajo */
+.ob-tabla td[data-editable]:focus-visible {
+  outline: none;
+}
+.ob-tabla td[data-editable]:not([data-editando]):focus::after {
+  inset: 3px 2px;
+  border: var(--foco-grosor) solid var(--acento-fuerte);
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+}
+/* Eligiendo de una lista: la celda queda encendida mientras cuelga de ella */
+.ob-tabla td[data-editando="lista"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--acento);
+  border-radius: var(--r-elemento);
+  box-shadow: 0 0 0 var(--anillo-campo) var(--acento-suave);
+  pointer-events: none;
+}
+.ob-tabla td[data-editando] {
+  overflow: visible;
+  padding-block: 0;
+}
+.ob-tabla__editor {
+  height: calc(100% - 8px) !important;
+  margin: 0 -8px;
+  width: calc(100% + 16px) !important;
+  padding: 0 7px !important;
+  border-radius: var(--r-elemento) !important;
+}
+td[data-alineacion="derecha"] .ob-tabla__editor {
+  text-align: right;
+}
+.ob-tabla td > .ob-tabla__editor[aria-invalid="true"]:focus {
+  --canto-p: linear-gradient(var(--rojo), var(--rojo));
+  box-shadow: var(--sombra-campo-error);
+}
+
+/*
+ * Cuentas: «1200+300» en una celda de número o en un campo con data-ob-cuentas. El resultado asoma tenue al
+ * otro lado del hueco: todavía no es verdad. En una celda el campo crece hacia la izquierda para que quepa.
+ */
+[data-resultado]::after {
+  content: attr(data-resultado) !important;
+  position: absolute;
+  z-index: 3;
+  color: var(--texto-3);
+  font-feature-settings: var(--rasgos-cifras);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ob-tabla td[data-resultado] {
+  --ob-campo-cuenta: 212px;
+}
+.ob-tabla td[data-resultado]::after {
+  inset: 0 auto 0 min(13px, calc(100% - var(--ob-campo-cuenta) + 5px));
+  display: flex;
+  align-items: center;
+}
+.ob-tabla td[data-resultado] > .ob-tabla__editor {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: max(calc(100% - 8px), calc(var(--ob-campo-cuenta) - 4px)) !important;
+  margin: 0;
+  padding-left: 84px !important;
+  animation: ob-cuenta-abre var(--t-menu) var(--curva);
+}
+@keyframes ob-cuenta-abre {
+  from {
+    clip-path: inset(-4px -4px -4px 56%);
+  }
+}
+.ob-entrada-caja[data-resultado]::after {
+  right: calc(var(--esp-2-5) + 1px);
+  animation: ob-aparecer var(--t-hover) var(--curva-suave);
+}
+.ob-entrada-caja[data-resultado] > .ob-entrada {
+  padding-right: calc(var(--ob-resultado, 11) * 1ch + var(--esp-3-5));
+}
+.ob-entrada-caja[data-resultado]:has(> .ob-entrada-caja__sufijo)::after {
+  right: 44px;
+}
+.ob-entrada-caja[data-resultado]:has(> .ob-entrada-caja__sufijo) > .ob-entrada:not(.ob-entrada--cifras) {
+  padding-right: calc(var(--ob-resultado, 11) * 1ch + 47px);
+}
+.ob-entrada-caja[data-resultado]:has(> .ob-entrada--cifras)::after {
+  right: auto;
+  left: calc(var(--esp-2-5) + 1px);
+}
+.ob-entrada-caja[data-resultado] > .ob-entrada--cifras {
+  padding-right: var(--esp-2-5);
+  padding-left: calc(var(--ob-resultado, 11) * 1ch + var(--esp-3-5));
+}
+/* La moneda de un lado y la unidad del otro conservan su sitio */
+.ob-entrada-caja[data-resultado]:has(> .ob-entrada-caja__prefijo)::after {
+  left: 45px;
+}
+.ob-entrada-caja[data-resultado] > .ob-entrada-caja__prefijo ~ .ob-entrada--cifras {
+  padding-left: 146px;
+}
+.ob-entrada-caja[data-resultado]:has(> .ob-entrada-caja__sufijo) > .ob-entrada--cifras {
+  padding-right: var(--esp-10);
+}
+
+/*
+ * En qué va lo que se escribió. Siempre es el guion, debajo del valor:
+ *   data-subiendo    corto y parpadeando (espera 300 ms: lo rápido no destella)
+ *   data-guardada    se estira hasta el final y se va
+ *   data-por-subir   corto y hueco: no hay red, sube al volver
+ *   data-fallo       partido y en rojo: volvió el valor de antes
+ */
+.ob-tabla td:is([data-subiendo], [data-guardada], [data-por-subir], [data-fallo]) {
+  position: relative;
+}
+.ob-tabla td:is([data-subiendo], [data-guardada], [data-por-subir], [data-fallo])::before {
+  content: "";
+  position: absolute;
+  top: auto;
+  right: var(--aire-celda);
+  bottom: calc((var(--alto-fila) - var(--txt-cuerpo-alto)) / 2 - 2px);
+  left: var(--aire-celda);
+  width: auto;
+  height: 2px;
+  background: var(--cursor);
+  pointer-events: none;
+}
+.ob-tabla td[data-alineacion="derecha"] + td:not([data-alineacion="derecha"]):is([data-subiendo], [data-guardada], [data-por-subir], [data-fallo])::before {
+  left: calc(var(--esp-8) - var(--aire-celda));
+}
+.ob-tabla td:first-child:is([data-subiendo], [data-guardada], [data-por-subir], [data-fallo])::before {
+  left: var(--esp-4-5);
+}
+.ob-tabla td:last-child:is([data-subiendo], [data-guardada], [data-por-subir], [data-fallo])::before {
+  right: var(--esp-4-5);
+}
+.ob-tabla td:is([data-subiendo], [data-por-subir])::before {
+  right: auto;
+  width: 10px;
+}
+.ob-tabla td[data-alineacion="derecha"]:is([data-subiendo], [data-por-subir])::before {
+  right: var(--aire-celda);
+  left: auto;
+}
+.ob-tabla td[data-alineacion="derecha"]:last-child:is([data-subiendo], [data-por-subir])::before {
+  right: var(--esp-4-5);
+}
+.ob-tabla td[data-subiendo]::before {
+  animation:
+    ob-aparecer 1ms 300ms backwards,
+    ob-cursor var(--t-cursor) steps(1, end) 300ms infinite;
+}
+.ob-tabla td[data-guardada]::before {
+  transform-origin: 0 50%;
+  animation: ob-guardada 1100ms var(--curva) forwards;
+}
+.ob-tabla td[data-alineacion="derecha"][data-guardada]::before {
+  transform-origin: 100% 50%;
+}
+@keyframes ob-guardada {
+  0% {
+    transform: scaleX(0.1);
+  }
+  35%,
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.ob-tabla td[data-por-subir]::before {
+  height: 4px;
+  border: 1px solid var(--cursor);
+  background: none;
+}
+.ob-tabla td[data-fallo]::before {
+  background: linear-gradient(90deg, var(--rojo) calc(50% - 4px), transparent 0 calc(50% + 4px), var(--rojo) 0);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Primera columna fija, con sombra de borde al desplazar                                       */
+/* ------------------------------------------------------------------------------------------ */
+/* Solo cuando la tabla se desliza de lado (el JS marca data-cabe si no hace falta): cada celda pegada le
+   cuesta trabajo al navegador en cada cuadro */
+.ob-tabla-desplazable:not([data-cabe]) .ob-tabla tr > [data-fija] {
   position: sticky;
   left: 0;
   z-index: 1;
   overflow: visible;
 }
-.ob-tabla th[data-fija] {
-  z-index: 3;
+.ob-tabla-desplazable:not([data-cabe]) .ob-tabla tr > [data-elegir] + [data-fija] {
+  left: 46px;
+}
+.ob-tabla-desplazable:not([data-cabe]) .ob-tabla tr > [data-elegir]:has(+ [data-fija]) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
 }
 .ob-tabla__celda-fija {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ob-tabla :is(th, td)[data-fija]::after {
+.ob-tabla-desplazable:not([data-cabe]) .ob-tabla tr > [data-fija]::after {
   content: "";
   position: absolute;
   top: 0;
@@ -251,9 +622,9 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
   background: linear-gradient(90deg, var(--sombra-fija), transparent);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--t-estado) ease;
+  transition: opacity var(--t-estado) var(--curva-suave);
 }
-[data-desplazada] > .ob-tabla :is(th, td)[data-fija]::after {
+.ob-tabla-desplazable[data-desplazada] .ob-tabla tr > [data-fija]::after {
   opacity: 1;
 }
 /* Sombra de borde derecho cuando quedan columnas fuera de la vista */
@@ -264,19 +635,24 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
   bottom: 0;
   z-index: 5;
   width: 14px;
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
   background: linear-gradient(270deg, var(--sombra-fija), transparent);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--t-estado) ease;
+  transition: opacity var(--t-estado) var(--curva-suave);
 }
 .ob-tabla__sombra-derecha[data-visible] {
   opacity: 1;
 }
+@supports selector(::-webkit-scrollbar) {
+  .ob-tabla-ventana[data-con-barra] > .ob-tabla__sombra-derecha {
+    right: var(--ancho-barra-desplazamiento);
+    border-radius: 0;
+  }
+}
 
 /* Asa para redimensionar columnas */
-.ob-tabla th {
-  position: sticky;
-}
 .ob-tabla__asa {
   position: absolute;
   top: 0;
@@ -295,9 +671,9 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
   bottom: 9px;
   left: 3.5px;
   width: 1px;
-  background: var(--linea-fuerte);
+  background: var(--linea-hover);
   opacity: 0;
-  transition: opacity var(--t-hover) ease;
+  transition: opacity var(--t-hover) var(--curva-suave);
 }
 .ob-tabla th:hover .ob-tabla__asa::after {
   opacity: 1;
@@ -305,10 +681,103 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
 .ob-tabla__asa[data-activa]::after {
   top: 0;
   bottom: 0;
+  width: 2px;
   opacity: 1;
-  background: var(--acento);
+  background: var(--cursor);
 }
 
+/* ------------------------------------------------------------------------------------------ */
+/* Alrededor de las filas                                                                       */
+/* ------------------------------------------------------------------------------------------ */
+/* Lo que está filtrando la tabla: un renglón más del encabezado. El JS lo abre con la primera ficha y lo cierra con la
+   última (hidden), y marca data-filtrada en lo que se desplaza */
+.ob-tabla .ob-tabla__filtros > td {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  border-bottom: 1px solid var(--linea-fuerte);
+  background: var(--tabla-cabecera);
+}
+.ob-tabla-desplazable[data-filtrada] th {
+  border-bottom-color: var(--linea);
+}
+/* Al deslizar de lado se quedan a la vista, y si no caben bajan de renglón */
+.ob-tabla-desplazable[data-filtrada] {
+  container-type: inline-size;
+}
+.ob-tabla__filtros .ob-fichas {
+  position: sticky;
+  left: 0;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100cqi;
+  margin: 0;
+  padding: var(--esp-1-5) var(--esp-3);
+  overflow: visible;
+}
+
+/* Renglón de totales: cada suma cae debajo de su columna. Con filas elegidas, suma lo elegido */
+.ob-tabla tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+}
+/* La raya va por fuera y sobre fondo macizo: tapa la de la última fila y nunca se ven dos */
+.ob-tabla tfoot td {
+  border: 0;
+  box-shadow:
+    0 -1px 0 var(--linea-fuerte),
+    0 -1px 0 var(--tabla-cabecera);
+  background: var(--tabla-cabecera);
+  color: var(--texto-2);
+  font-feature-settings: var(--rasgos-cifras);
+}
+.ob-tabla tfoot td:not([data-total]) {
+  overflow: visible;
+}
+.ob-tabla tfoot :is(b, [data-total]) {
+  font-weight: var(--peso-fuerte);
+  color: var(--texto-1);
+}
+.ob-tabla tfoot[data-elegidas] [data-total] {
+  color: var(--acento-texto);
+}
+
+/* «3 nuevos»: filas que creó otra persona. Esperan bajo el encabezado para no mover lo que se está leyendo */
+.ob-tabla__llegaron {
+  --ob-cabeza: inherit;
+  position: absolute;
+  top: calc(var(--ob-cabeza) + var(--esp-2));
+  left: 50%;
+  z-index: 4;
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  box-shadow: var(--sombra-flotante);
+  translate: -50% 0;
+  animation: ob-llegaron var(--t-morfo) var(--curva-morfo);
+}
+.ob-tabla__llegaron:active:not(:disabled) {
+  translate: -50% 1px;
+}
+.ob-tabla__llegaron > .ob-cursor {
+  align-self: center;
+  width: 9px;
+  height: 3px;
+  margin: 7px 0 0;
+  animation: ob-cursor var(--t-cursor) steps(1, end) 3;
+}
+@keyframes ob-llegaron {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.94);
+  }
+}
+
+/* Con muchas filas, el sitio de las que no están puestas */
+.ob-tabla .ob-tabla__hueco td {
+  padding: 0;
+  border: 0;
+}
 /* Fila de estado (vacío, cargando) que ocupa toda la tabla */
 .ob-tabla td.ob-tabla__celda-completa {
   height: auto;
@@ -316,14 +785,24 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
   border: 0;
   white-space: normal;
 }
+/* El mensaje queda a la vista aunque la tabla sea más ancha que la pantalla */
+.ob-tabla-desplazable:has(.ob-tabla__celda-completa) {
+  container-type: inline-size;
+}
+.ob-tabla__celda-completa > .ob-vacio {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
 
 /* Pie: conteo, contenido extra, tamaño de página y paginación */
 .ob-tabla__pie {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-4);
-  height: var(--alto-pie-tabla);
+  gap: 0 var(--esp-4);
+  min-height: var(--alto-pie-tabla);
   padding: 0 var(--esp-3) 0 var(--esp-4-5);
   border-top: 1px solid var(--linea);
   font-size: var(--txt-etiqueta);
@@ -334,7 +813,7 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
   font-feature-settings: var(--rasgos-cifras);
 }
 .ob-tabla__conteo b {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-tabla__pie-derecha {
@@ -350,4 +829,236 @@ th[data-alineacion="derecha"] .ob-tabla__orden {
 }
 .ob-tabla__por-pagina .ob-selector-caja {
   width: 88px;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Barra de acciones en lote: sube desde el pie de la tabla cuando hay filas elegidas            */
+/* ------------------------------------------------------------------------------------------ */
+/*
+ *   <div class="ob-lote" data-ob-lote="#mi-tabla" hidden>
+ *     <button class="ob-boton ob-boton--fantasma ob-boton--sm">Marcar pagados</button> …
+ *   </div>
+ * El JS pone delante cuántas van y cuánto suman («4 elegidos · USD 38.120») y «Elegir los 447 que coinciden»,
+ * y detrás el botón de soltar. Se pueden escribir a mano con data-ob-lote-cuenta, -todos y -soltar.
+ */
+.ob-lote {
+  --cara: var(--sup-3);
+  --canto-p: var(--canto-flotante);
+  position: sticky;
+  bottom: 14px;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-1);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  height: 46px;
+  /* no ocupa sitio: flota sobre el pie de la tabla */
+  margin: -60px auto 14px;
+  padding: 0 var(--esp-1-5) 0 var(--esp-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-flotante);
+}
+.ob-lote[hidden] {
+  display: none;
+}
+/* Dentro de una pila se descuenta también el hueco que ella le abre */
+.ob-pila > .ob-lote {
+  margin-top: calc(-60px - var(--esp-4));
+}
+/* Con renglón de totales se encaja en él, a la izquierda: las sumas de lo elegido quedan a la vista, en su columna */
+@media (min-width: 761px) {
+  .ob-tabla-marco[data-con-totales] > .ob-lote {
+    bottom: 3px;
+    height: calc(var(--alto-fila) - 6px);
+    margin: calc(3px - var(--alto-fila)) auto 3px 3px;
+    padding: 0 1px 0 var(--esp-3-5);
+    border-radius: var(--r-interno);
+    box-shadow: var(--sombra-tecla);
+  }
+  .ob-tabla-marco[data-con-totales] > .ob-lote .ob-lote__suma {
+    display: none;
+  }
+}
+/* Con transiciones: marcar y desmarcar deprisa la devuelve desde donde se ve */
+.ob-lote {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  pointer-events: none;
+  transition: opacity var(--t-salida) var(--curva-suave), transform var(--t-salida) var(--curva-suave);
+}
+.ob-lote[data-estado="abierto"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity var(--t-morfo) var(--curva-morfo), transform var(--t-morfo) var(--curva-morfo);
+}
+@starting-style {
+  .ob-lote[data-estado="abierto"] {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+  }
+}
+@keyframes ob-lote-salir {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+.ob-lote__cuenta,
+.ob-lote__suma {
+  flex: none;
+  color: var(--texto-2);
+  white-space: nowrap;
+  font-feature-settings: var(--rasgos-cifras);
+}
+:is(.ob-lote__cuenta, .ob-lote__suma) b {
+  font-weight: var(--peso-fuerte);
+  color: var(--texto-1);
+}
+.ob-lote__suma {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--esp-1);
+  margin-left: var(--esp-3);
+}
+.ob-lote__unidad {
+  font-size: var(--txt-etiqueta);
+  color: var(--texto-3);
+}
+.ob-lote__todos {
+  flex: none;
+  margin-left: var(--esp-2);
+  padding: 0 var(--esp-1);
+  border-radius: var(--r-mini);
+  color: var(--acento-texto);
+  white-space: nowrap;
+}
+.ob-lote__todos:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ob-lote__division {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--esp-2);
+  background: var(--linea-fuerte);
+}
+@media (max-width: 760px) {
+  /* Ningún dato se recorta: las columnas toman lo que necesitan y la tabla se desliza */
+  .ob-tabla:not([data-redimensionable]) {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+  }
+  .ob-tabla__pie {
+    padding-block: var(--esp-2);
+  }
+  .ob-tabla__por-pagina {
+    display: none;
+  }
+  /* La barra de lote va pegada abajo de la pantalla, en dos renglones: qué hay elegido y qué se puede hacer */
+  .ob-lote,
+  .ob-pila > .ob-lote {
+    position: fixed;
+    inset: auto var(--esp-3) var(--esp-3);
+    flex-wrap: wrap;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding: var(--esp-1-5);
+  }
+  .ob-lote__cuenta {
+    margin-left: var(--esp-2);
+  }
+  .ob-lote > [data-ob-lote-soltar] {
+    order: 1;
+    margin-left: auto;
+  }
+  .ob-lote__todos {
+    order: 2;
+    flex: 1 1 100%;
+    height: 32px;
+    text-align: left;
+  }
+  .ob-lote__division {
+    order: 3;
+    flex: 1 1 100%;
+    height: 1px;
+    margin: 0;
+  }
+  .ob-lote > .ob-boton:not([data-ob-lote-soltar]) {
+    order: 4;
+    flex: 1 1 auto;
+  }
+}
+
+/* En papel el encabezado va en cada hoja y el total una vez, al final */
+@media print {
+  .ob-tabla :is(thead, tfoot) {
+    position: static;
+  }
+  .ob-tabla tfoot {
+    display: table-row-group;
+  }
+  .ob-tabla tfoot td {
+    border-top: 1px solid var(--linea-fuerte);
+    box-shadow: none;
+  }
+  /* El navegador no repite un botón en la segunda hoja: el título se escribe aparte */
+  .ob-tabla th[data-titulo]::before {
+    content: attr(data-titulo);
+  }
+  .ob-tabla th[data-titulo] > .ob-tabla__orden {
+    display: none;
+  }
+  .ob-tabla th[aria-sort] {
+    color: var(--texto-1);
+  }
+  .ob-tabla td[data-codigo] {
+    padding-top: 0;
+    font-size: 10.5px;
+  }
+  /* Lo que está filtrado se tiene que leer en la hoja: sin eso, el total engaña */
+  .ob-tabla__filtros .ob-ficha {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ob-tabla__filtros .ob-ficha__cerrar {
+    display: none;
+  }
+  .ob-tabla__filtros .ob-fichas {
+    gap: var(--esp-4);
+    padding: 0 6px;
+  }
+  .ob-tabla__llegaron,
+  .ob-tabla__hueco,
+  .ob-tabla-ventana::before,
+  .ob-tabla-ventana::after {
+    display: none !important;
+  }
+}
+
+/* Con los colores del sistema, lo que solo se dice con un fondo se vuelve a dibujar */
+@media (forced-colors: active) {
+  .ob-lote,
+  .ob-tabla__llegaron {
+    background: Canvas;
+  }
+  .ob-tabla tbody tr[data-fila]:focus-visible td {
+    border-block: 2px solid Highlight;
+  }
+  .ob-tabla tbody tr[data-fila] td::before,
+  .ob-tabla tr[data-ultima] td[data-codigo]::after,
+  .ob-tabla tr[data-ultima] .ob-tabla__celda-fija::after {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
 }

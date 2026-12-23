@@ -1,24 +1,17 @@
 <!doctype html>
-<html lang="es" data-theme="oscuro" data-marca="promigas">
+<html lang="es" data-theme="oscuro">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark light" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Obsidiana</title>
-    <link rel="icon" type="image/svg+xml" href="/simbolo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icono.svg" />
     <script>
-      // Tema antes del primer pintado (sin parpadeo): preferencia guardada en localStorage
-      // ("claro" u "oscuro"). La clave debe coincidir con CLAVES_PREFERENCIA.tema (lib/almacen.ts).
-      (() => {
-        let tema = 'oscuro';
-        try {
-          const guardado = localStorage.getItem('obsidiana-tema');
-          if (guardado === 'claro' || guardado === 'oscuro') tema = guardado;
-        } catch {
-          // Sin acceso a localStorage: se usa el tema oscuro.
-        }
-        document.documentElement.setAttribute('data-theme', tema);
-      })();
+      // El tema antes de pintar, para que no parpadee. La llave es la misma de lib/almacen.ts
+      try {
+        const tema = localStorage.getItem('obsidiana:tema');
+        if (tema === 'claro' || tema === 'oscuro') document.documentElement.dataset.theme = tema;
+      } catch {}
     </script>
   </head>
   <body>

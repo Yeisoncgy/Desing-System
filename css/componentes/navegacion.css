@@ -52,10 +52,10 @@
   gap: var(--esp-2);
   padding: 0 var(--esp-1);
   border-radius: var(--r-elemento);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-3);
   white-space: nowrap;
-  transition: color var(--t-hover) ease;
+  transition: color var(--t-hover) var(--curva-suave);
 }
 .ob-miga__enlace:hover {
   color: var(--texto-1);
@@ -68,18 +68,19 @@
   height: 14px;
 }
 .ob-miga__actual {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
+  display: block; /* con flex el texto se corta en seco, sin los puntos suspensivos */
   min-width: 0;
   padding: 0 var(--esp-1);
   overflow: hidden;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ob-miga__actual > :is(svg, [data-icono]) {
+  display: inline-block;
+  margin-right: var(--esp-2);
+  vertical-align: -3px;
   color: var(--texto-3);
 }
 
@@ -99,24 +100,34 @@
   padding: 0 var(--esp-1);
   border-radius: var(--r-elemento);
   font-size: var(--txt-etiqueta);
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
   font-feature-settings: var(--rasgos-cifras);
   transition:
-    background-color var(--t-hover) ease,
-    color var(--t-hover) ease;
+    background-color var(--t-hover) var(--curva-suave),
+    color var(--t-hover) var(--curva-suave);
 }
 .ob-paginacion__boton:hover:not(:disabled) {
   background: var(--lavado-2);
   color: var(--texto-1);
 }
+/* La página donde estás lleva el cursor debajo */
 .ob-paginacion__boton[aria-current="page"] {
-  background: var(--lavado-2);
+  position: relative;
   color: var(--texto-1);
-  box-shadow: inset 0 0 0 1px var(--linea-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+.ob-paginacion__boton[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 3px;
+  background: var(--cursor);
 }
 .ob-paginacion__boton:disabled {
-  opacity: 0.35;
+  opacity: 0.32;
   cursor: default;
 }
 .ob-paginacion__boton svg {
@@ -136,6 +147,7 @@
 /* ------------------------------------------------------------------------------------------ */
 .ob-pasos {
   display: flex;
+  width: 100%;
   align-items: flex-start;
   gap: var(--esp-3);
   counter-reset: ob-paso;
@@ -149,57 +161,73 @@
   min-width: 0;
   counter-increment: ob-paso;
 }
-/* Conector hasta el paso siguiente */
+/* Conector hasta el paso siguiente: un surco que se llena al completar */
 .ob-paso:not(:last-child)::after {
   content: "";
   flex: 1;
-  height: 1px;
+  height: 3px;
   min-width: 16px;
-  margin-top: 12px;
-  background: var(--linea-fuerte);
+  margin: 11px 0 0 var(--esp-1);
+  background:
+    linear-gradient(var(--cursor), var(--cursor)) 0 0 / 0% 100% no-repeat,
+    var(--interruptor-carril);
+  transition: background-size var(--t-cifra) var(--curva);
 }
 .ob-paso[data-estado="completado"]:not(:last-child)::after {
-  background: var(--acento);
+  background-size: 100% 100%, auto;
 }
 .ob-paso__marca {
   position: relative;
   display: grid;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 25px;
+  height: 25px;
   place-items: center;
-  border: 1px solid var(--linea-fuerte);
-  border-radius: 50%;
-  background: var(--sup-2);
-  font-size: var(--txt-mini);
-  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--r-elemento);
+  background:
+    linear-gradient(var(--campo), var(--campo)) padding-box,
+    var(--canto-hundido) border-box;
+  font-size: var(--txt-etiqueta);
+  font-weight: var(--peso-fuerte);
+  font-stretch: var(--ancho-cifra);
   color: var(--texto-3);
   font-feature-settings: var(--rasgos-cifras);
-  transition:
-    background-color var(--t-estado) var(--curva),
-    border-color var(--t-estado) var(--curva),
-    color var(--t-estado) var(--curva);
 }
 .ob-paso__marca:empty::before {
   content: counter(ob-paso);
 }
 .ob-paso[data-estado="actual"] .ob-paso__marca {
-  border-color: var(--acento);
-  color: var(--acento-texto);
-  box-shadow: 0 0 0 3px var(--acento-suave);
+  background:
+    var(--piel-tecla) padding-box,
+    linear-gradient(var(--boton-2), var(--boton-2)) padding-box,
+    var(--canto-tecla) border-box;
+  box-shadow: var(--sombra-tecla);
+  color: var(--texto-1);
+}
+/* El paso donde estás lleva el cursor bajo su nombre */
+.ob-paso[data-estado="actual"] .ob-paso__titulo::after {
+  content: "";
+  display: inline-block;
+  width: var(--cursor-ancho);
+  height: var(--cursor-alto);
+  margin-left: 0.09em;
+  background: var(--cursor);
+  vertical-align: baseline;
 }
 .ob-paso[data-estado="completado"] .ob-paso__marca {
-  border-color: var(--acento-relleno);
-  background: var(--acento-relleno);
+  background:
+    var(--boton-primario-fondo) padding-box,
+    var(--canto-acento) border-box;
   color: var(--sobre-acento);
 }
 .ob-paso[data-estado="completado"] .ob-paso__marca:empty::before {
   content: "";
-  width: 9px;
-  height: 5px;
-  margin-top: -2px;
-  border-bottom: 1.8px solid currentColor;
-  border-left: 1.8px solid currentColor;
+  width: 10px;
+  height: 6px;
+  margin-top: -3px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
   transform: rotate(-45deg);
 }
 .ob-paso__texto {
@@ -210,7 +238,7 @@
   white-space: nowrap;
 }
 .ob-paso__titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-2);
 }
 .ob-paso[data-estado="actual"] .ob-paso__titulo,
@@ -230,15 +258,22 @@
   width: 100%;
   padding-bottom: var(--esp-5);
 }
+.ob-pasos--vertical .ob-paso:last-child {
+  padding-bottom: 0;
+}
 .ob-pasos--vertical .ob-paso:not(:last-child)::after {
   position: absolute;
-  top: 28px;
+  top: 29px;
   bottom: 4px;
-  left: 11.5px;
-  width: 1px;
+  left: 11px;
+  width: 3px;
   height: auto;
   min-width: 0;
   margin: 0;
+  background-size: 100% 0%, auto;
+}
+.ob-pasos--vertical .ob-paso[data-estado="completado"]:not(:last-child)::after {
+  background-size: 100% 100%, auto;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -255,14 +290,16 @@
   gap: var(--esp-3);
   padding-bottom: var(--esp-4-5);
 }
+.ob-hito:last-child {
+  padding-bottom: 0;
+}
 .ob-hito:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: 18px;
+  top: 22px;
   bottom: 0;
-  left: 4.5px;
-  width: 1px;
-  background: var(--linea-fuerte);
+  left: 5.5px;
+  border-left: 1px solid var(--linea-fuerte);
 }
 .ob-hito[data-tono="acento"] {
   --ob-tono: var(--acento);
@@ -282,19 +319,31 @@
 .ob-hito__punto {
   position: relative;
   flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 5px;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
   border-radius: 50%;
-  background: var(--sup-1);
-  box-shadow: inset 0 0 0 1.5px var(--ob-tono);
+  box-shadow: inset 0 0 0 1.6px var(--ob-tono);
 }
-.ob-hito[data-tono]:not([data-tono="gris"]) .ob-hito__punto {
+/* Lo que ya pasó va lleno; lo que falta (data-previsto), en anillo, como un estado pendiente */
+.ob-hito:not([data-previsto], [data-vivo], [data-pulso], .ob-hito--plegado) .ob-hito__punto {
   background: var(--ob-tono);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ob-tono) 16%, transparent);
 }
-.ob-hito[data-pulso] .ob-hito__punto {
-  animation: ob-pulso var(--t-pulso) ease-in-out infinite;
+/* Lo que está pasando ahora: el cursor */
+.ob-hito:is([data-vivo], [data-pulso]) .ob-hito__punto {
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 0;
+  background: var(--cursor);
+  box-shadow: none;
+  animation: ob-cursor var(--t-cursor) steps(1, end) infinite;
+}
+/* Tramo automático plegado: «6 cambios automáticos» */
+.ob-hito--plegado .ob-hito__punto {
+  height: 12px;
+  border-radius: 0;
+  background: repeating-linear-gradient(var(--texto-4) 0 2px, transparent 2px 5px);
+  box-shadow: none;
 }
 .ob-hito__cuerpo {
   display: flex;
@@ -303,7 +352,7 @@
   min-width: 0;
 }
 .ob-hito__titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--texto-1);
 }
 .ob-hito__meta {
@@ -315,4 +364,24 @@
 .ob-hito__texto {
   margin-top: 2px;
   color: var(--texto-2);
+}
+/* En angosto los nombres se van solo si no caben: con cuatro pasos o más, o en un celular */
+@media (max-width: 760px) {
+  .ob-pasos:not(.ob-pasos--vertical) {
+    gap: var(--esp-2);
+  }
+  .ob-pasos:not(.ob-pasos--vertical) > .ob-paso {
+    flex: 1 1 auto;
+  }
+  .ob-pasos:not(.ob-pasos--vertical) > .ob-paso:last-child {
+    flex: none;
+  }
+  .ob-pasos:not(.ob-pasos--vertical):has(> :nth-child(4)) > .ob-paso:not([data-estado="actual"]) .ob-paso__texto {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .ob-pasos:not(.ob-pasos--vertical) > .ob-paso:not([data-estado="actual"]) .ob-paso__texto {
+    display: none;
+  }
 }

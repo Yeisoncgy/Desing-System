@@ -1,6 +1,6 @@
 import { Command } from 'cmdk';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, type RefObject, useDeferredValue, useEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import {
   type ComponenteIcono,
   IconoBuscar,
@@ -9,428 +9,414 @@ import {
   IconoLuna,
   IconoSol,
 } from '../iconos';
-import { cn } from '../lib/cn';
-import { LOCALE } from '../lib/formato';
+import { formatearNumero } from '../lib/formato';
+import { quienAbrio } from '../lib/nacer';
+import { PANTALLA_ANGOSTA, useMedia } from '../lib/pantalla';
 import { alternarTema, useTema } from '../lib/tema';
 import { normalizarTexto } from '../lib/texto';
-import { Tecla } from '../ui/tecla';
+import { motor } from '../motor';
+import { apartar, cerrarConAtras, regresar } from '../ui/capa';
+import { Tecla, Teclas } from '../ui/tecla';
 import { useArmazon } from './contexto';
 import {
   type ElementoIndexado,
   filtrarPaleta,
   indexarPaleta,
+  leerRecientes,
+  recordarReciente,
+  type ResultadoPaleta,
+  type TramoHallado,
   useAccionesPantalla,
 } from './registro';
 import type { DestinoNavegacion, ElementoPaleta, FuentePaleta } from './tipos';
 
 /*
- * Paleta de comandos (Ctrl K). Grande, centrada, con resultados agrupados y navegación por teclado.
- * Se abre y se cierra sin animación: se usa decenas de veces al día y debe sentirse instantánea.
- * Grupos: los de datos (`fuentes`, solo con un término), "Ir a" (la navegación) y "Acciones"
- * (las de la herramienta, las de la pantalla montada y las del armazón: tema y barra lateral).
+ * Paleta de comandos (Ctrl K). Perdona tildes, mayúsculas y letras salteadas; sin nada escrito
+ * enseña lo que se usó hace poco y lo que se puede hacer justo aquí: los botones de la cabecera de la
+ * página y los de la barra de lo elegido entran solos, con su icono y su tecla. Se abre y se cierra sin
+ * animación: se usa decenas de veces al día. <Armazon> ya la trae.
  *
- * La búsqueda la hace la paleta y no cmdk (shouldFilter={false}): los textos de cada fuente se
- * normalizan una vez por arreglo de elementos (indexarPaleta) y cada grupo de datos muestra como
- * mucho MAX_POR_GRUPO resultados, con «Ver las N coincidencias» hacia la lista. Así teclear no
- * vuelve a montar cientos de elementos. Coincidencia literal sin mayúsculas ni tildes.
+ * La búsqueda la hace el kit y no cmdk: así es la misma del catálogo y cada grupo pinta como mucho
+ * ocho. De cmdk son las flechas, el resaltado y los nombres para el lector de pantalla.
  */
 
 const MAX_POR_GRUPO = 8;
-const FORMATO = new Intl.NumberFormat(LOCALE);
+const MAX_RECIENTES = 4;
+const ACCIONES = 'Acciones';
+const IR_A = 'Ir a';
 
-/** Índices por arreglo de elementos: se rehacen solo cuando los datos cambian. */
-const cacheIndices = new WeakMap<readonly ElementoPaleta[], ElementoIndexado[]>();
-
-function indiceDe(elementos: readonly ElementoPaleta[]) {
-  let indice = cacheIndices.get(elementos);
+/** Los textos se preparan una vez por arreglo: mientras los datos no cambien, no se repite. */
+const indices = new WeakMap<readonly ElementoPaleta[], ElementoIndexado[]>();
+function indiceDe(elementos: readonly ElementoPaleta[]): ElementoIndexado[] {
+  let indice = indices.get(elementos);
   if (!indice) {
     indice = indexarPaleta(elementos);
-    cacheIndices.set(elementos, indice);
+    indices.set(elementos, indice);
   }
   return indice;
 }
 
-interface ElementoFijo {
-  clave: string;
-  valor: string;
-  claves?: string;
-  icono?: ComponenteIcono;
-  onSelect: () => void;
-  atajo?: readonly string[];
-  detalle?: ReactNode;
+/** Con qué nombre se recuerda y se resalta un elemento. Es el mismo que usa el catálogo. */
+const claveDe = (grupo: string, e: ElementoPaleta) => `${grupo}›${e.id}`;
+
+interface GrupoPaleta {
+  titulo: string;
+  elementos: readonly ElementoPaleta[];
+  /** Cuándo sale: solo al escribir, siempre, o solo mientras no hay nada escrito. */
+  cuando?: 'siempre' | 'sin-escribir';
+  /** Lleva una flecha a la derecha cuando está resaltado. */
+  lleva?: boolean;
+  verTodos?: (busqueda: string) => string;
 }
 
-const coincide = (termino: string, valor: string, claves?: string) =>
-  !termino || normalizarTexto(`${valor} ${claves ?? ''}`).includes(termino);
+interface GrupoVisible {
+  titulo: string;
+  filas: (ResultadoPaleta & { clave: string; lleva?: boolean })[];
+  total: number;
+  mejor: number;
+  verTodos?: (busqueda: string) => string;
+}
 
-/** El término empieza una palabra del nombre o de sus claves ("tema" en "Cambiar a tema"). */
-const alInicioDePalabra = (termino: string, valor: string, claves?: string) =>
-  !!termino && ` ${normalizarTexto(`${valor} ${claves ?? ''}`)}`.includes(` ${termino}`);
+/** Lo que se ve con lo que hay escrito. */
+function armarGrupos(grupos: readonly GrupoPaleta[], termino: string): GrupoVisible[] {
+  const recientes = leerRecientes();
+  const visibles: GrupoVisible[] = [];
+  const puestos = new Set<string>();
+
+  if (!termino && recientes.length) {
+    const todos = new Map(
+      grupos.flatMap((g) =>
+        g.elementos.map((elemento) => [claveDe(g.titulo, elemento), { elemento, lleva: g.lleva }] as const),
+      ),
+    );
+    const filas = recientes
+      .flatMap((clave) => {
+        const hallado = todos.get(clave);
+        return hallado ? [{ ...hallado, clave, puntos: 0, tramos: [] }] : [];
+      })
+      .slice(0, MAX_RECIENTES);
+    if (filas.length) visibles.push({ titulo: 'Reciente', filas, total: filas.length, mejor: 0 });
+    for (const f of filas) puestos.add(f.clave);
+  }
+
+  for (const g of grupos) {
+    if (termino ? g.cuando === 'sin-escribir' : !g.cuando) continue;
+    const indice = indiceDe(g.elementos).filter(
+      ({ elemento }) => !puestos.has(claveDe(g.titulo, elemento)),
+    );
+    const { resultados, total, mejor } = filtrarPaleta(indice, termino, MAX_POR_GRUPO, (e) =>
+      recientes.includes(claveDe(g.titulo, e)),
+    );
+    if (!total) continue;
+    const filas = resultados.map((r) => ({
+      ...r,
+      clave: claveDe(g.titulo, r.elemento),
+      lleva: g.lleva,
+    }));
+    visibles.push({ titulo: g.titulo, filas, total, mejor, verTodos: g.verTodos });
+  }
+  // El grupo que mejor coincide encabeza
+  return termino ? visibles.sort((a, b) => b.mejor - a.mejor) : visibles;
+}
 
 export interface PropsPaletaComandos {
   abierta: boolean;
   onAbiertaCambio: (abierta: boolean) => void;
-  /** Destinos del grupo "Ir a". */
+  /** El grupo «Ir a». */
   destinos: readonly DestinoNavegacion[];
-  /** Acciones de la herramienta (además de las de la pantalla y las del armazón). */
+  /** Acciones de la herramienta, además de las de la pantalla y las del armazón. */
   comandos?: readonly ElementoPaleta[];
-  /** Datos buscables (pedidos, clientes…). */
+  /** Datos que se buscan: pedidos, clientes. */
   fuentes?: readonly FuentePaleta[];
   marcador?: string;
-  /** Contenedor de la aplicación, que se oculta a los lectores de pantalla mientras está abierta. */
-  contenedor?: RefObject<HTMLElement | null>;
 }
 
-export function PaletaComandos({
-  abierta,
-  onAbiertaCambio,
-  destinos,
-  comandos = [],
-  fuentes = [],
-  marcador = 'Buscar o ir a…',
-  contenedor,
-}: PropsPaletaComandos) {
-  const armazon = useArmazon();
-  const tema = useTema();
-  const [busqueda, setBusqueda] = useState('');
-  // Los grupos de datos siguen a la búsqueda sin frenar la escritura.
-  const busquedaDiferida = useDeferredValue(busqueda);
-  const termino = normalizarTexto(busqueda.trim());
-  const terminoDatos = normalizarTexto(busquedaDiferida.trim());
-  const accionesPantalla = useAccionesPantalla();
+const NADA: readonly never[] = [];
 
-  // Sin el modo modal de Radix, la aplicación se oculta a mano a los lectores de pantalla mientras
-  // la paleta está abierta (un atributo en el contenedor: no recalcula estilos como pointer-events).
-  useEffect(() => {
-    const raiz = contenedor?.current;
-    if (!abierta || !raiz) return;
-    // Si otra ventana ya lo había ocultado, se deja como estaba al cerrar.
-    const previo = raiz.getAttribute('aria-hidden');
-    raiz.setAttribute('aria-hidden', 'true');
-    return () => {
-      if (previo === null) raiz.removeAttribute('aria-hidden');
-      else raiz.setAttribute('aria-hidden', previo);
-    };
-  }, [abierta, contenedor]);
-
-  const cerrar = () => {
-    onAbiertaCambio(false);
-    setBusqueda('');
-    // Al volver a abrir, el resaltado vuelve al primer elemento.
-    setAnterior((a) => ({ ...a, primero: '' }));
-  };
-  const ejecutar = (fn: () => void) => () => {
-    cerrar();
-    // La acción corre después de cerrar, para que el foco vuelva a su sitio primero.
-    requestAnimationFrame(fn);
-  };
-  const ir = (ruta: string) => ejecutar(() => armazon.navegar(ruta));
-  const alElegir = (e: ElementoPaleta) =>
-    e.ir !== undefined ? ir(e.ir) : e.accion ? ejecutar(e.accion) : () => {};
-
-  const irA: ElementoFijo[] = destinos.map((d) => ({
-    clave: d.ruta,
-    valor: `Ir a ${d.nombre}`,
-    claves: d.claves,
-    icono: d.icono,
-    onSelect: ir(d.ruta),
-    detalle: <IconoFlecha tamano={14} />,
-  }));
-  const nombreTema = tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro';
-  const nombreLateral = armazon.lateralPlegada ? 'Desplegar barra lateral' : 'Plegar barra lateral';
-  const acciones: ElementoFijo[] = [
-    ...[...accionesPantalla, ...comandos].map((a) => ({
-      clave: a.id,
-      valor: a.titulo,
-      claves: `${a.subtitulo ?? ''} ${a.claves ?? ''}`,
-      icono: a.icono ?? IconoFlecha,
-      onSelect: alElegir(a),
-      atajo: a.atajo,
-    })),
-    {
-      clave: 'tema',
-      valor: nombreTema,
-      claves: 'tema apariencia modo claro oscuro',
-      icono: tema === 'claro' ? IconoLuna : IconoSol,
-      onSelect: ejecutar(alternarTema),
-    },
-    {
-      clave: 'lateral',
-      valor: nombreLateral,
-      claves: 'barra lateral menú navegación',
-      icono: IconoLateral,
-      onSelect: ejecutar(armazon.alternarLateral),
-      atajo: ['Ctrl', 'B'],
-    },
-  ];
-
-  const irVisibles = irA.filter((e) => coincide(termino, e.valor, e.claves));
-  const accionesVisibles = acciones.filter((e) => coincide(termino, e.valor, e.claves));
-  // "Ir a" va antes que "Acciones" salvo que solo las acciones empiecen una palabra con el
-  // término: con "tema", "Cambiar a tema claro" gana a "Sistema".
-  const empiezaPalabra = (xs: ElementoFijo[]) =>
-    xs.some((e) => alInicioDePalabra(termino, e.valor, e.claves));
-  const accionesPrimero = empiezaPalabra(accionesVisibles) && !empiezaPalabra(irVisibles);
-  const grupos = fuentes
-    .map((fuente) => {
-      if (!terminoDatos) return null;
-      const { elementos, total, mejor } = filtrarPaleta(
-        indiceDe(fuente.elementos),
-        terminoDatos,
-        MAX_POR_GRUPO,
-      );
-      if (elementos.length === 0) return null;
-      return { fuente, elementos, total, mejor };
-    })
-    .filter((g) => g !== null)
-    // El grupo cuyo título coincide mejor va primero.
-    .sort((a, b) => a.mejor - b.mejor);
-
-  /*
-   * Primer elemento visible, en el orden en que se pinta. Los grupos de datos llegan un render
-   * después (búsqueda diferida) y cmdk elegía el primero cuando la lista aún estaba vacía: con
-   * "alta" no quedaba nada resaltado y Enter no hacía nada. La selección se fija aquí cada vez
-   * que cambia el término o lo que se ve, y el teclado la mueve como siempre.
-   */
-  const primerGrupo = grupos[0];
-  const primerDato = primerGrupo?.elementos[0];
-  const primeroDatos = primerDato ? `${primerGrupo.fuente.id}-${primerDato.id}` : undefined;
-  const primeroIr = irVisibles[0] ? `ir-${irVisibles[0].clave}` : undefined;
-  const primeroAccion = accionesVisibles[0] ? `accion-${accionesVisibles[0].clave}` : undefined;
-  const primero =
-    primeroDatos ??
-    (accionesPrimero ? (primeroAccion ?? primeroIr) : (primeroIr ?? primeroAccion)) ??
-    '';
-  const [seleccion, setSeleccion] = useState('');
-  const [anterior, setAnterior] = useState({ termino: '', terminoDatos: '', primero: '' });
-  if (
-    anterior.termino !== termino ||
-    anterior.terminoDatos !== terminoDatos ||
-    anterior.primero !== primero
-  ) {
-    // Ajuste durante el render (sin efecto): el resaltado ya está bien en el mismo pintado.
-    setAnterior({ termino, terminoDatos, primero });
-    setSeleccion(primero);
-  }
-
+export function PaletaComandos(props: PropsPaletaComandos) {
+  const { abierta, onAbiertaCambio } = props;
   return (
-    <Dialog.Root
-      open={abierta}
-      // No modal para Radix: en modo modal pone `pointer-events: none` en <body>, y ese cambio
-      // obliga a recalcular el estilo de toda la página al abrir y al cerrar. El velo ya bloquea
-      // los clics de fuera, Tab no sale de la paleta (abajo) y aria-modal mantiene el aviso de
-      // ventana modal para el lector de pantalla.
-      modal={false}
-      onOpenChange={(a) => {
-        onAbiertaCambio(a);
-        if (!a) {
-          setBusqueda('');
-          setAnterior((x) => ({ ...x, primero: '' }));
-        }
-      }}
-    >
+    // Sin el modo modal de Radix: cambia estilos en toda la página al abrir. Lo de atrás se aparta
+    // aquí mismo, como en las ventanas.
+    <Dialog.Root modal={false} open={abierta} onOpenChange={onAbiertaCambio}>
       <Dialog.Portal>
-        {/*
-         * Velo propio en lugar de Dialog.Overlay: el de Radix monta react-remove-scroll, que
-         * inserta y retira una hoja de estilos en cada apertura y obliga a recalcular el estilo de
-         * toda la página. Aquí no hace falta: el cuerpo no se desplaza (lo hace <main>). El velo
-         * cierra por sí mismo al pulsarlo; el teclado cierra con Esc.
-         */}
-        <div
-          aria-hidden
-          className="oscurecer-modal pointer-events-auto fixed inset-0 z-50"
-          onPointerDown={cerrar}
-        />
-        <Dialog.Content
-          aria-describedby={undefined}
-          aria-modal
-          onKeyDown={(e) => {
-            // La búsqueda es el único control con foco: Tab no lleva el foco detrás del velo.
-            if (e.key === 'Tab') e.preventDefault();
-          }}
-          className="flotante fixed top-[14vh] left-1/2 z-50 w-(--ancho-paleta) -translate-x-1/2 overflow-hidden rounded-ventana outline-none"
-        >
-          <Dialog.Title className="solo-lector">Paleta de comandos</Dialog.Title>
-          <Command
-            shouldFilter={false}
-            loop
-            label="Paleta de comandos"
-            value={seleccion}
-            onValueChange={setSeleccion}
-          >
-            <div className="flex items-center gap-3 border-b border-linea px-4.5">
-              <IconoBuscar tamano={18} className="text-texto-3" />
-              <Command.Input
-                value={busqueda}
-                onValueChange={setBusqueda}
-                placeholder={marcador}
-                className="h-14 w-full bg-transparent text-paleta text-texto-1 outline-none placeholder:text-texto-3"
-              />
-              <Tecla tamano="sm">Esc</Tecla>
-            </div>
-            <Command.List
-              label="Resultados"
-              className="max-h-[min(var(--alto-paleta-lista),60vh)] scroll-py-2 overflow-auto p-2"
-            >
-              <Command.Empty className="px-3 py-10 text-center text-texto-3">
-                Nada coincide con «{busqueda.trim()}»
-              </Command.Empty>
-
-              {/* Con un término, los datos van primero: es lo que se busca casi siempre. */}
-              {grupos.map(({ fuente, elementos, total }) => (
-                <Grupo key={fuente.id} titulo={fuente.grupo}>
-                  {elementos.map((e) => (
-                    <Elemento
-                      key={e.id}
-                      valor={`${fuente.id}-${e.id}`}
-                      icono={e.icono}
-                      onSelect={alElegir(e)}
-                      atajo={e.atajo}
-                      subtitulo={e.subtitulo}
-                    >
-                      {e.titulo}
-                    </Elemento>
-                  ))}
-                  {total > elementos.length && fuente.verTodos ? (
-                    <Elemento
-                      valor={`ver-todos-${fuente.id}`}
-                      icono={IconoBuscar}
-                      onSelect={ir(fuente.verTodos(busquedaDiferida.trim()))}
-                      detalle={<IconoFlecha tamano={14} />}
-                      tenue
-                    >
-                      {`Ver las ${FORMATO.format(total)} coincidencias en ${fuente.grupo.toLowerCase()}`}
-                    </Elemento>
-                  ) : null}
-                </Grupo>
-              ))}
-
-              {accionesPrimero ? grupoAcciones(accionesVisibles) : null}
-
-              {irVisibles.length > 0 ? (
-                <Grupo titulo="Ir a">
-                  {irVisibles.map((e) => (
-                    <Elemento
-                      key={e.clave}
-                      valor={`ir-${e.clave}`}
-                      icono={e.icono}
-                      onSelect={e.onSelect}
-                      detalle={e.detalle}
-                    >
-                      {e.valor.replace(/^Ir a /, '')}
-                    </Elemento>
-                  ))}
-                </Grupo>
-              ) : null}
-
-              {accionesPrimero ? null : grupoAcciones(accionesVisibles)}
-            </Command.List>
-            <div className="flex items-center gap-4 border-t border-linea bg-lavado px-4.5 py-2.5 text-etiqueta text-texto-3">
-              <span className="flex items-center gap-1.5">
-                <Tecla tamano="sm">↑</Tecla>
-                <Tecla tamano="sm">↓</Tecla>
-                para moverte
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Tecla tamano="sm">Enter</Tecla>
-                para elegir
-              </span>
-              <span className="ml-auto flex items-center gap-1.5">
-                <Tecla tamano="sm">Ctrl</Tecla>
-                <Tecla tamano="sm">K</Tecla>
-                abre y cierra
-              </span>
-            </div>
-          </Command>
-        </Dialog.Content>
+        <Contenido {...props} />
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function grupoAcciones(acciones: ElementoFijo[]) {
-  if (acciones.length === 0) return null;
+function Contenido({
+  onAbiertaCambio,
+  destinos,
+  comandos = NADA,
+  fuentes = NADA,
+  marcador = 'Buscar o ir a',
+}: PropsPaletaComandos) {
+  const { navegar, alternarLateral, lateralPlegada } = useArmazon();
+  const tema = useTema();
+  const celular = useMedia(PANTALLA_ANGOSTA);
+  const accionesPantalla = useAccionesPantalla();
+  const [busqueda, setBusqueda] = useState('');
+  // Se mira una vez, al abrir: la página se queda quieta detrás
+  const [deAqui] = useState(() =>
+    motor.atajos.deAqui().map(
+      (g): GrupoPaleta => ({
+        titulo: g.titulo,
+        cuando: 'siempre',
+        elementos: g.elementos.map(({ alElegir, ...e }) => ({ ...e, accion: alElegir })),
+      }),
+    ),
+  );
+  const velo = useRef<HTMLDivElement>(null);
+  const capa = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onAbiertaCambio);
+  useLayoutEffect(() => {
+    cerrar.current = onAbiertaCambio;
+  });
+  useLayoutEffect(() => {
+    const lanzador = quienAbrio();
+    const devolver = apartar(velo.current, capa.current);
+    const olvidar = cerrarConAtras(() => cerrar.current(false));
+    return () => {
+      olvidar();
+      devolver();
+      regresar(lanzador);
+    };
+  }, []);
+
+  const delArmazon: ElementoPaleta[] = [
+    {
+      id: 'tema',
+      titulo: tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro',
+      claves: 'tema apariencia modo claro oscuro',
+      icono: tema === 'claro' ? IconoLuna : IconoSol,
+      accion: alternarTema,
+    },
+  ];
+  if (!celular) {
+    delArmazon.push({
+      id: 'lateral',
+      titulo: lateralPlegada ? 'Desplegar barra lateral' : 'Plegar barra lateral',
+      claves: 'barra lateral menú navegación',
+      icono: IconoLateral,
+      atajo: ['Ctrl', 'B'],
+      accion: alternarLateral,
+    });
+  }
+  const yaEstan = new Set(deAqui.flatMap((g) => g.elementos.map((e) => e.titulo)));
+  const deFuentes = (sinEscribir: boolean) =>
+    fuentes
+      .filter((f) => Boolean(f.sinEscribir) === sinEscribir)
+      .map(
+        (f): GrupoPaleta => ({
+          titulo: f.grupo,
+          elementos: f.elementos,
+          verTodos: f.verTodos,
+          cuando: sinEscribir ? 'sin-escribir' : undefined,
+        }),
+      );
+  const grupos: GrupoPaleta[] = [
+    ...deAqui,
+    ...deFuentes(true),
+    {
+      titulo: IR_A,
+      cuando: 'siempre',
+      lleva: true,
+      elementos: destinos.map((d) => ({
+        id: d.nombre,
+        titulo: d.nombre,
+        claves: d.claves,
+        icono: d.icono,
+        ir: d.ruta,
+      })),
+    },
+    {
+      titulo: ACCIONES,
+      cuando: 'siempre',
+      // Lo que ya salió con los botones de la página no se repite
+      elementos: [...accionesPantalla, ...comandos, ...delArmazon].filter((e) => !yaEstan.has(e.titulo)),
+    },
+    ...deFuentes(false),
+  ];
+  const termino = normalizarTexto(busqueda);
+  const visibles = armarGrupos(grupos, termino);
+
+  // Siempre hay algo resaltado: lo primero que se ve cada vez que cambia lo escrito
+  const primera = visibles[0]?.filas[0]?.clave ?? '';
+  const [resaltada, setResaltada] = useState(primera);
+  const [antes, setAntes] = useState({ termino, primera });
+  if (antes.termino !== termino || antes.primera !== primera) {
+    setAntes({ termino, primera });
+    setResaltada(primera);
+  }
+
+  const ejecutar = (accion: () => void) => {
+    onAbiertaCambio(false);
+    // Después de cerrar, para que el foco vuelva antes a su sitio
+    requestAnimationFrame(accion);
+  };
+  const elegir = (clave: string, { ir, accion }: ElementoPaleta) => {
+    recordarReciente(clave);
+    ejecutar(() => (ir === undefined ? accion?.() : navegar(ir)));
+  };
+
   return (
-    <Grupo titulo="Acciones">
-      {acciones.map((e) => (
-        <Elemento
-          key={e.clave}
-          valor={`accion-${e.clave}`}
-          icono={e.icono}
-          onSelect={e.onSelect}
-          atajo={e.atajo}
+    <>
+      <div
+        ref={velo}
+        className="ob-velo ob-velo--paleta"
+        aria-hidden
+        onPointerDown={() => onAbiertaCambio(false)}
+      />
+      <Dialog.Content
+        ref={capa}
+        className="ob-paleta"
+        aria-modal="true"
+        aria-describedby={undefined}
+        // La búsqueda es el único control con foco
+        onKeyDown={(e) => {
+          if (e.key === 'Tab') e.preventDefault();
+        }}
+        onInteractOutside={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        <Dialog.Title className="ob-solo-lector">Paleta de comandos</Dialog.Title>
+        <Command
+          shouldFilter={false}
+          loop
+          vimBindings={false}
+          label="Paleta de comandos"
+          value={resaltada}
+          onValueChange={setResaltada}
         >
-          {e.valor}
-        </Elemento>
-      ))}
-    </Grupo>
+          <div className="ob-paleta__buscar">
+            <IconoBuscar tamano={18} />
+            <Command.Input
+              className="ob-paleta__entrada"
+              aria-label={marcador}
+              placeholder={marcador}
+              value={busqueda}
+              onValueChange={setBusqueda}
+            />
+            <Tecla tamano="sm">Esc</Tecla>
+          </div>
+          <Command.List className="ob-paleta__lista" label="Resultados">
+            {visibles.length === 0 ? (
+              <div className="ob-paleta__vacio" role="presentation">
+                {`Nada coincide con «${busqueda.trim()}»`}
+              </div>
+            ) : null}
+            {visibles.map((g) => (
+              <Command.Group
+                key={g.titulo}
+                className="ob-paleta__grupo"
+                heading={<div className="ob-paleta__grupo-titulo">{g.titulo}</div>}
+              >
+                {g.filas.map(({ elemento, clave, tramos, lleva }) => (
+                  <Fila
+                    key={clave}
+                    clave={clave}
+                    icono={elemento.icono}
+                    iconoHtml={elemento.iconoHtml}
+                    titulo={<Resaltado texto={elemento.titulo} tramos={tramos} />}
+                    subtitulo={elemento.subtitulo}
+                    atajo={elemento.atajo}
+                    lleva={lleva}
+                    onElegir={() => elegir(clave, elemento)}
+                  />
+                ))}
+                {g.total > g.filas.length && g.verTodos ? (
+                  <Fila
+                    clave={`ver-todos›${g.titulo}`}
+                    icono={IconoBuscar}
+                    titulo={`Ver las ${formatearNumero(g.total)} coincidencias en ${g.titulo.toLowerCase()}`}
+                    tenue
+                    lleva
+                    onElegir={() => {
+                      const ruta = g.verTodos?.(busqueda.trim());
+                      if (ruta !== undefined) ejecutar(() => navegar(ruta));
+                    }}
+                  />
+                ) : null}
+              </Command.Group>
+            ))}
+          </Command.List>
+          <div className="ob-paleta__pie" aria-hidden>
+            <span>
+              <Tecla tamano="sm">↑</Tecla>
+              <Tecla tamano="sm">↓</Tecla>
+              para moverte
+            </span>
+            <span>
+              <Tecla tamano="sm">Enter</Tecla>
+              para elegir
+            </span>
+            <span>
+              <Teclas teclas={['Ctrl', 'K']} />
+              abre y cierra
+            </span>
+          </div>
+        </Command>
+      </Dialog.Content>
+    </>
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <Command.Group
-      heading={titulo}
-      className={cn(
-        '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1.5',
-        '[&_[cmdk-group-heading]]:text-etiqueta [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-texto-3',
-        '[&+&]:mt-1',
-      )}
-    >
-      {children}
-    </Command.Group>
-  );
+/**
+ * Un texto con lo que coincide subrayado por el cursor. Con `coincidencia` sirve para una lista propia
+ * que busque igual que la paleta:
+ *
+ *   const h = coincidencia(cliente, busqueda);   // null si no coincide; h.puntos dice cuánto se parece
+ *   <span className="ob-paleta__titulo"><Resaltado texto={cliente} tramos={h.tramos} /></span>
+ */
+export function Resaltado({ texto, tramos }: { texto: string; tramos: readonly TramoHallado[] }) {
+  // Si al quitar las tildes cambió el largo, los tramos no caen en su sitio: se deja sin subrayar
+  if (!tramos.length || normalizarTexto(texto).length !== texto.length) return texto;
+  const partes: ReactNode[] = [];
+  let fin = 0;
+  for (const [a, b] of tramos) {
+    partes.push(texto.slice(fin, a), <mark key={a}>{texto.slice(a, b)}</mark>);
+    fin = b;
+  }
+  partes.push(texto.slice(fin));
+  return partes;
 }
 
-function Elemento({
-  valor,
+function Fila({
+  clave,
   icono: Icono,
-  onSelect,
-  atajo,
-  detalle,
+  iconoHtml,
+  titulo,
   subtitulo,
+  atajo,
+  lleva,
   tenue,
-  children,
+  onElegir,
 }: {
-  /** Identificador único dentro de la paleta (cmdk lo usa para la selección con teclado). */
-  valor: string;
+  clave: string;
   icono?: ComponenteIcono;
-  onSelect: () => void;
-  atajo?: readonly string[];
-  detalle?: ReactNode;
+  iconoHtml?: string;
+  titulo: ReactNode;
   subtitulo?: string;
+  atajo?: readonly string[];
+  lleva?: boolean;
   tenue?: boolean;
-  children: ReactNode;
+  onElegir: () => void;
 }) {
   return (
-    <Command.Item
-      value={valor}
-      onSelect={onSelect}
-      className={cn(
-        'group flex h-10 cursor-pointer items-center gap-3 rounded-control px-3',
-        tenue ? 'text-texto-2' : 'text-texto-1',
-        'data-[selected=true]:bg-lavado-2 data-[selected=true]:text-texto-1',
-      )}
-    >
+    <Command.Item value={clave} className="ob-paleta__elemento" onSelect={onElegir}>
       {Icono ? (
-        <span className="grid size-6 place-items-center rounded-elemento text-texto-3 group-data-[selected=true]:text-texto-1">
+        <span className="ob-paleta__icono">
           <Icono tamano={16} />
         </span>
+      ) : iconoHtml ? (
+        <span className="ob-paleta__icono" dangerouslySetInnerHTML={{ __html: iconoHtml }} />
       ) : null}
-      <span className="truncate font-medium">{children}</span>
-      {subtitulo ? <span className="truncate text-etiqueta text-texto-3">{subtitulo}</span> : null}
-      <span className="ml-auto flex items-center gap-1 text-texto-3 opacity-0 group-data-[selected=true]:opacity-100">
-        {detalle}
-      </span>
-      {atajo ? (
-        <span className="flex gap-0.5">
-          {atajo.map((t) => (
-            <Tecla key={t} tamano="sm">
-              {t}
-            </Tecla>
-          ))}
-        </span>
-      ) : null}
+      <span className={tenue ? 'ob-paleta__titulo ob-texto-2' : 'ob-paleta__titulo'}>{titulo}</span>
+      {subtitulo ? <span className="ob-paleta__subtitulo">{subtitulo}</span> : null}
+      <span className="ob-paleta__detalle">{lleva ? <IconoFlecha tamano={14} /> : null}</span>
+      {atajo ? <Teclas teclas={atajo} /> : null}
     </Command.Item>
   );
 }

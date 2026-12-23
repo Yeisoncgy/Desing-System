@@ -1,13 +1,17 @@
-import { type ComponentProps, createContext, type MouseEvent, use } from 'react';
+import { type ComponentProps, createContext, use } from 'react';
+import { clicNormal } from '../lib/enlace';
 
-/** Acciones globales del armazón, disponibles para cualquier pantalla dentro de él. */
+/** Lo que cualquier pantalla puede pedirle al armazón: `const { abrirPaleta } = useArmazon()`. */
 export interface AccionesArmazon {
   abrirPaleta: () => void;
+  /** Pliega o despliega la barra lateral; en un celular, la abre. */
   alternarLateral: () => void;
   lateralPlegada: boolean;
-  /** Navega a una ruta con el enrutador de la herramienta. */
+  /** En un celular la barra lateral es un panel: si está a la vista. */
+  panelAbierto: boolean;
+  /** Va a una ruta con el enrutador de la herramienta. */
   navegar: (ruta: string) => void;
-  /** Dirección real de una ruta, para el atributo href ('#/pedidos' con enrutado por hash). */
+  /** Dirección real de una ruta, para el atributo href: '#/pedidos' si se enruta con hash. */
   hrefDe: (ruta: string) => string;
   rutaActual: string;
 }
@@ -15,15 +19,14 @@ export interface AccionesArmazon {
 export const ContextoArmazon = createContext<AccionesArmazon | null>(null);
 
 export function useArmazon(): AccionesArmazon {
-  const ctx = use(ContextoArmazon);
-  if (!ctx) throw new Error('useArmazon debe usarse dentro de <Armazon>');
-  return ctx;
+  const contexto = use(ContextoArmazon);
+  if (!contexto) throw new Error('useArmazon se usa dentro de <Armazon>');
+  return contexto;
 }
 
 /**
- * Enlace interno: un <a href> real (abrir en otra pestaña, copiar dirección) que navega con el
- * enrutador de la herramienta en un clic normal. Sirve con cualquier enrutador: el armazón
- * recibe `navegar` y `hrefDe`.
+ * Enlace interno: un <a href> de verdad, que se puede abrir en otra pestaña o copiar, y que en un
+ * clic normal navega con el enrutador de la herramienta.
  */
 export function Enlace({
   ruta,
@@ -33,20 +36,19 @@ export function Enlace({
   const { navegar, hrefDe } = useArmazon();
   return (
     <a
+      {...props}
       href={hrefDe(ruta)}
-      onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+      onClick={(e) => {
         onClick?.(e);
-        if (e.defaultPrevented || e.button !== 0) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!clicNormal(e)) return;
         e.preventDefault();
         navegar(ruta);
       }}
-      {...props}
     />
   );
 }
 
-/** ¿La ruta actual pertenece a este destino? '/' solo con la ruta exacta. */
+/** Si la ruta actual pertenece a un destino. '/' solo con la ruta exacta. */
 export function rutaCoincide(destino: string, ruta: string): boolean {
   if (destino === '/') return ruta === '/' || ruta === '';
   return ruta === destino || ruta.startsWith(`${destino}/`);

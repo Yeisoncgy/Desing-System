@@ -1,0 +1,5 @@
+# Los finales de línea y las letras, iguales en Mac, Windows y Linux: lo que se genera sale idéntico
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary

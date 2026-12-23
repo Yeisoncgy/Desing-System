@@ -1,0 +1,114 @@
+<!--{ "id": "tablero", "titulo": "Tablero", "grupo": "Datos", "icono": "kanban", "claves": "kanban columnas arrastrar fichas tareas tope limite", "contexto": "Columnas hundidas y fichas que se levantan. Con el ratón, el teclado o su menú" }-->
+<muestra id="tablero-despachos" titulo="Despachos de la semana" texto="El hueco dice dónde va a caer. «Revisión» admite tres." escena="libre" ancha>
+<div class="ob-tablero" data-ob-tablero aria-label="Despachos">
+  <section class="ob-columna" data-columna="por-hacer">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">Por hacer</h4><span class="ob-columna__cuenta">3</span></header>
+    <ul class="ob-columna__lista" data-ob-escalonar data-vacio="Nada por hacer">
+      <li class="ob-ficha-kanban" data-id="D-201"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-201</span>Nordika</p><p class="ob-ficha-kanban__titulo">Reservar cupo del barco a Lima</p><div class="ob-ficha-kanban__pie"><span class="ob-insignia" data-tono="ambar">Vence hoy</span><span class="ob-avatar ob-avatar--sm" data-tono="2">BS</span></div></li>
+      <li class="ob-ficha-kanban" data-id="D-204"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-204</span>Monteverde Café</p><p class="ob-ficha-kanban__titulo">Pedir certificado de origen</p><div class="ob-ficha-kanban__pie"><span>mié 23</span><span class="ob-avatar ob-avatar--sm" data-tono="3">CR</span></div></li>
+      <li class="ob-ficha-kanban" data-id="D-206"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-206</span>Nordika</p><p class="ob-ficha-kanban__titulo">Cotizar flete a Medellín</p><div class="ob-ficha-kanban__pie"><span>sáb 26</span><span class="ob-avatar ob-avatar--sm" data-tono="2">BS</span></div></li>
+    </ul>
+  </section>
+  <section class="ob-columna" data-columna="en-curso">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">En curso</h4><span class="ob-columna__cuenta">2</span></header>
+    <ul class="ob-columna__lista" data-ob-escalonar data-vacio="Suelta aquí lo que empieces">
+      <li class="ob-ficha-kanban" data-id="D-198" style="--ob-avance: 0.6"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-198</span>Altamira</p><p class="ob-ficha-kanban__titulo">Cargar 412 paneles</p><div class="ob-ficha-kanban__pie"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En bodega</span><span class="ob-insignia" data-tono="ambar">Vence hoy</span><span class="ob-avatar ob-avatar--sm">AN</span></div></li>
+      <li class="ob-ficha-kanban" data-id="D-199" style="--ob-avance: 0.45"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-199</span>Lumen Andino</p><p class="ob-ficha-kanban__titulo">Empacar 710 estanterías</p><div class="ob-ficha-kanban__pie"><span class="ob-estado" data-estado="en-curso"><span class="ob-glifo"></span>En bodega</span><span>mié 23</span><span class="ob-avatar ob-avatar--sm" data-tono="2">BS</span></div></li>
+    </ul>
+  </section>
+  <section class="ob-columna" data-columna="revision" data-tope="3">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">Revisión</h4><span class="ob-columna__cuenta">2 de 3</span></header>
+    <ul class="ob-columna__lista" data-ob-escalonar data-vacio="Todo revisado">
+      <li class="ob-ficha-kanban" data-id="D-190"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-190</span>Monteverde Café</p><p class="ob-ficha-kanban__titulo">Aduana de Guadalajara</p><div class="ob-ficha-kanban__pie"><span>mié 23</span><span class="ob-avatar ob-avatar--sm" data-tono="4">DM</span></div></li>
+      <li class="ob-ficha-kanban" data-id="D-193"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-193</span>Corvel Industrial</p><p class="ob-ficha-kanban__titulo">Certificado de calidad</p><div class="ob-ficha-kanban__pie"><span>mié 23</span><span class="ob-avatar ob-avatar--sm" data-tono="4">DM</span></div></li>
+    </ul>
+  </section>
+  <section class="ob-columna" data-columna="despachado">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">Despachado</h4><span class="ob-columna__cuenta">1</span></header>
+    <ul class="ob-columna__lista" data-ob-escalonar data-vacio="Suelta aquí lo que ya salió">
+      <li class="ob-ficha-kanban" data-id="D-187"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">D-187</span>Tessera Diseño</p><p class="ob-ficha-kanban__titulo">Alfombra a Medellín</p><div class="ob-ficha-kanban__pie"><span class="ob-estado" data-estado="completado"><span class="ob-glifo"></span>Salió hoy</span><span class="ob-avatar ob-avatar--sm" data-tono="3">CR</span></div></li>
+    </ul>
+  </section>
+</div>
+  <guion>
+const tablero = document.querySelector("[data-ob-tablero]");
+const guardar = async () => true; // en su lugar contesta tu servidor
+tablero.addEventListener("ob:mover", async (e) => {
+  const { id, a, puesto, devolver } = e.detail;
+  if (!(await guardar(id, a, puesto))) devolver();
+});
+
+// Una ficha nueva sale del botón que la crea y cae en su columna:
+// Obsidiana.tablero.recibir(tablero, ficha, { columna: "por-hacer", desde: boton });
+  </guion>
+</muestra>
+<muestra titulo="Con tope" texto="Un guion por puesto: ocupado, libre o de más." escena="libre" media>
+<div class="ob-tablero" data-ob-tablero aria-label="Columnas con tope">
+  <section class="ob-columna" data-columna="taller" data-tope="4">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">En taller</h4><span class="ob-columna__cuenta">2 de 4</span></header>
+    <ul class="ob-columna__lista" data-vacio="Taller libre">
+      <li class="ob-ficha-kanban" data-id="T-31"><p class="ob-ficha-kanban__titulo">Cortar perfiles</p></li>
+      <li class="ob-ficha-kanban" data-id="T-32"><p class="ob-ficha-kanban__titulo">Lijar bordes</p></li>
+    </ul>
+  </section>
+  <section class="ob-columna" data-columna="pintura" data-tope="2">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">Pintura</h4><span class="ob-columna__cuenta">3 de 2</span></header>
+    <ul class="ob-columna__lista" data-vacio="Cabina libre">
+      <li class="ob-ficha-kanban" data-id="T-28"><p class="ob-ficha-kanban__titulo">Mesas de Altamira</p></li>
+      <li class="ob-ficha-kanban" data-id="T-29"><p class="ob-ficha-kanban__titulo">Sillas de Tessera</p></li>
+      <li class="ob-ficha-kanban" data-id="T-30"><p class="ob-ficha-kanban__titulo">Repisas de Corvel</p></li>
+    </ul>
+  </section>
+</div>
+</muestra>
+<muestra titulo="Vacía" texto="Deja ver el puesto de la primera ficha y dice qué va ahí." escena="libre" media>
+<div class="ob-tablero" data-ob-tablero aria-label="Una columna vacía">
+  <section class="ob-columna" data-columna="muelle">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">En el muelle</h4><span class="ob-columna__cuenta">2</span></header>
+    <ul class="ob-columna__lista" data-vacio="Muelle libre">
+      <li class="ob-ficha-kanban" data-id="C-11"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">C-11</span>Camión a Cali</p><p class="ob-ficha-kanban__titulo">Revisar sellos</p></li>
+      <li class="ob-ficha-kanban" data-id="C-12"><p class="ob-ficha-kanban__antetitulo"><span class="ob-codigo">C-12</span>Camión a Bogotá</p><p class="ob-ficha-kanban__titulo">Contar bultos</p></li>
+    </ul>
+  </section>
+  <section class="ob-columna" data-columna="salio">
+    <header class="ob-columna__cabeza"><h4 class="ob-columna__titulo">Ya salió</h4><span class="ob-columna__cuenta">0</span></header>
+    <ul class="ob-columna__lista" data-vacio="Suelta aquí lo que ya salió"></ul>
+  </section>
+</div>
+</muestra>
+<muestra id="tablero-cronograma" titulo="Del tablero al cronograma" texto="Lo mismo, visto de otra manera: con igual data-id, cada ficha se pliega hasta ser un guion, corre y se abre como su barra." escena="libre" codigo="js" ancha>
+<div class="ob-pila" data-cat-mudar>
+  <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Vista" data-ob-segmentado style="align-self: flex-start">
+    <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="tablero">{i:kanban}Tablero</button>
+    <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="cronograma">{i:calendario}Cronograma</button>
+  </div>
+  <div class="cat-mudar">
+    <div class="ob-tablero" data-ob-tablero aria-label="Montaje por etapa"></div>
+    <div class="ob-cronograma" role="group" aria-label="Montaje por fecha" hidden></div>
+  </div>
+</div>
+  <guion>
+vista.addEventListener("ob:cambio", ({ detail: { valor } }) => {
+  const [sale, entra] = valor === "cronograma" ? [tablero, cronograma] : [cronograma, tablero];
+  Obsidiana.movimiento.mudar(sale, entra, () => {
+    sale.hidden = true;
+    entra.hidden = false;
+  });
+});
+  </guion>
+</muestra>
+<div class="cat-apuntes">
+<uso>
+Sí | Columnas que cuentan un proceso, de izquierda a derecha
+Sí | Un tope en la columna donde se atasca el trabajo
+No | Más de cinco columnas
+No | Fichas con diez datos: con el título, la fecha y quién basta
+</uso>
+<teclas>
+→ | pasa a la ficha de al lado
+Espacio | levanta la ficha, y las flechas la llevan
+Espacio | la suelta
+Escape | la devuelve a donde estaba
+Enter | la abre
+</teclas>
+</div>

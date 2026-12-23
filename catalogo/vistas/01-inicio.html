@@ -1,0 +1,201 @@
+<!--{ "id": "inicio", "titulo": "Inicio", "grupo": "Empezar", "icono": "inicio", "libre": true, "claves": "portada despiece principios instalar empezar" }-->
+<section class="cat-despiece" data-cat-despiece aria-label="Despiece de una pantalla">
+  <div class="cat-despiece__textos">
+    <h1 class="cat-despiece__titulo">Obsidiana<span class="ob-cursor" aria-hidden="true"></span></h1>
+    <p class="cat-despiece__linea">Sistema de diseño para herramientas de trabajo. <span>Esta pantalla está hecha con él: sepárala, cámbiale la marca y mira de qué está hecha.</span></p>
+    <div class="cat-despiece__acciones">
+      <a class="ob-boton ob-boton--primario ob-boton--lg" href="#instalar">Usarlo en un proyecto</a>
+      <a class="ob-boton ob-boton--secundario ob-boton--lg" href="#pantalla-pedidos">Ver una pantalla real</a>
+    </div>
+  </div>
+
+  <div class="cat-despiece__escena" data-cat-escena aria-hidden="true">
+    <!-- Cada plano dice hasta dónde sube (data-alza, en px) y en qué parte del recorrido lo hace (data-sube) -->
+    <div class="cat-pieza3d" data-cat-modelo inert data-ob-sin-luz hidden>
+      <div class="cat-plano cat-plano--marco" data-pieza="marco" data-alza="-78" data-sube="0.2 0.86" data-grosor="9" data-sombra="piso 0.5 0 0">
+        <div class="cat-mini-marca"><img class="cat-logo__oscuro" src="marcas/subproceso/subproceso-nombre-para-fondo-oscuro.svg" alt="" width="132" height="20"><img class="cat-logo__claro" src="marcas/subproceso/subproceso-nombre-para-fondo-claro.svg" alt="" width="132" height="20"></div>
+        <div class="cat-mini-nav" data-pieza="navegacion" data-punto="0 25" data-alza="26" data-sube="0.4 0.94">
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:panel}</span><span class="ob-lateral__texto">Panel</span></span>
+          <span class="ob-lateral__enlace" aria-current="page"><span class="ob-lateral__icono">{i:inventario}</span><span class="ob-lateral__texto">Pedidos</span><span class="ob-lateral__contador" data-cat-dato="total"></span></span>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:camion}</span><span class="ob-lateral__texto">Despachos</span></span>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:clientes}</span><span class="ob-lateral__texto">Clientes</span></span>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:recibo}</span><span class="ob-lateral__texto">Facturas</span></span>
+          <span class="ob-lateral__enlace"><span class="ob-lateral__icono">{i:reportes}</span><span class="ob-lateral__texto">Informes</span></span>
+        </div>
+        <div class="cat-mini-pie"><span class="ob-avatar">AN</span>Ana Navarro</div>
+        <div class="cat-mini-superior">
+          <span class="ob-buscador">{i:buscar}<span class="ob-buscador__texto">Buscar o ir a…</span><span class="ob-buscador__atajo"><kbd class="ob-tecla ob-tecla--sm" data-ob-mod>Ctrl</kbd><kbd class="ob-tecla ob-tecla--sm">K</kbd></span></span>
+          <span class="ob-avatares"><span class="ob-avatar" data-tono="2">BS</span><span class="ob-avatar" data-tono="3">CR</span></span>
+        </div>
+      </div>
+
+      <div class="cat-plano cat-plano--hoja" data-pieza="hoja" data-punto="94 97" data-alza="0" data-sube="0 1" data-grosor="7" data-sombra="marco 0.7"></div>
+
+      <div class="cat-plano cat-plano--titulo" data-alza="74" data-sube="0.26 0.86">
+        <p class="ob-pagina__titulo">Pedidos<span class="ob-cursor"></span></p>
+        <p class="ob-pagina__contexto"><span data-cat-dato="total"></span> pedidos · <span data-cat-mes></span></p>
+      </div>
+      <div class="cat-plano cat-plano--acciones" data-alza="74" data-sube="0.3 0.9">
+        <span class="ob-boton ob-boton--secundario">{i:filtro}Filtros</span>
+        <span class="ob-boton ob-boton--primario" data-pieza="boton">{i:exportar}Exportar</span>
+      </div>
+      <div class="cat-plano cat-plano--tira" data-pieza="cifras" data-punto="0 60" data-alza="74" data-sube="0.28 0.88" data-sombra="hoja 0.4">
+        <div class="ob-tira" style="--columnas: 4">
+          <div class="ob-tira__elemento cat-tira-activa"><span class="ob-tira__etiqueta">Todos</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-cat-dato="total"></span><span class="ob-tira__secundario">pedidos</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="cursor" style="--ob-glifo: var(--cursor)"></span>En curso</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-cat-dato="porEstado.en-curso.n"></span><span class="ob-tira__secundario"><span data-cat-dato="porEstado.en-curso.unidades"></span> u</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta"><span class="ob-glifo" data-forma="anillo" style="--ob-glifo: var(--ambar)"></span>Pendientes</span><span class="ob-tira__valor"><span class="ob-tira__numero" data-ob-cifra data-cat-pendientes data-cat-dato="porEstado.pendiente.n"></span><span class="ob-tira__secundario"><span data-cat-pendientes-u data-cat-dato="porEstado.pendiente.unidades"></span> u</span></span></div>
+          <div class="ob-tira__elemento"><span class="ob-tira__etiqueta">Por cobrar</span><span class="ob-tira__valor"><span class="ob-tira__numero"><span class="ob-tira__prefijo">USD</span><span data-cat-dato="porCobrar.valor"></span></span></span></div>
+        </div>
+      </div>
+      <div class="cat-plano cat-plano--grafica" data-pieza="grafica" data-punto="0 30" data-alza="74" data-sube="0.32 0.92" data-grosor="4" data-sombra="hoja 0.62">
+        <div class="ob-tarjeta">
+          <div class="ob-tarjeta__encabezado"><span class="ob-tarjeta__titulo">Pedidos por semana</span></div>
+          <div class="ob-tarjeta__cuerpo"><div class="cat-mini-grafica" data-ob-grafica="barras" data-cat-semanas data-dato="ultimo"></div></div>
+        </div>
+      </div>
+      <div class="cat-plano cat-plano--tabla" data-pieza="tabla" data-punto="100 22" data-alza="74" data-sube="0.36 0.96" data-grosor="4" data-sombra="hoja 0.62">
+        <div class="ob-tabla-marco"><table class="ob-tabla">
+          <colgroup><col style="width: 108px"><col style="width: 140px"><col style="width: 136px"><col></colgroup>
+          <thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th data-alineacion="derecha">Valor USD</th></tr></thead>
+          <tbody data-cat-filas></tbody>
+        </table></div>
+      </div>
+
+      <div class="cat-plano cat-plano--flota cat-plano--menu" data-pieza="menu" data-punto="100 18" data-alza="196" data-sube="0.4 1" data-grosor="4" data-sombra="tarjetas 0.55 10 4">
+        <div class="ob-menu cat-fijo">
+          <div class="ob-menu__etiqueta">Exportar <span data-cat-dato="total"></span> pedidos</div>
+          <span class="ob-menu__elemento cat-menu-activo">{i:tabla}<span class="ob-menu__texto">Excel</span><span class="ob-menu__meta">E</span></span>
+          <span class="ob-menu__elemento">{i:documento}<span class="ob-menu__texto">PDF para imprimir</span><span class="ob-menu__meta">P</span></span>
+          <span class="ob-menu__elemento">{i:correo}<span class="ob-menu__texto">Enviar por correo</span></span>
+        </div>
+      </div>
+      <div class="cat-plano cat-plano--flota cat-plano--proceso" data-pieza="proceso" data-punto="98 88" data-alza="124" data-sube="0.44 1" data-grosor="4" data-sombra="marco 0.7 0 -40">
+        <div class="ob-proceso cat-fijo" style="--ob-valor: 0.6"><div class="ob-proceso__cabeza"><span class="ob-proceso__titulo"><span class="ob-proceso__texto"></span><span class="ob-cursor"></span></span><span class="ob-proceso__dato">29 de 48</span><span class="ob-proceso__icono">{i:exito}</span></div><div class="ob-proceso__avance"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <svg class="cat-despiece__guias" data-cat-guias aria-hidden="true">
+    <defs>
+      <marker id="cat-punta" viewBox="-6 -6 12 12" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse"><circle r="3.5"/></marker>
+      <marker id="cat-punta-activa" viewBox="-6 -6 12 12" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse"><circle r="4"/></marker>
+    </defs>
+  </svg>
+
+  <!-- data-corre: cuánto más arriba o más abajo que su pieza va el nombre, en px -->
+  <ol class="cat-despiece__lista" data-cat-lista>
+    <li><a href="#flotantes" data-de="menu" data-corre="-24"><b>1</b><span>Menú<small>nace del botón que lo abre</small></span></a></li>
+    <li><a href="#tablas" data-de="tabla" data-corre="-20"><b>2</b><span>Tabla<small>se edita en la misma celda</small></span></a></li>
+    <li data-abajo><a href="#medidas" data-de="hoja" data-corre="110"><b>3</b><span>Hoja<small>la losa donde se trabaja</small></span></a></li>
+    <li><a href="#avisos" data-de="proceso" data-corre="170"><b>4</b><span>Proceso<small>trabaja sin tapar la pantalla</small></span></a></li>
+  </ol>
+  <ol class="cat-despiece__lista cat-despiece__lista--izquierda" data-cat-lista start="5">
+    <li><a href="#cifras" data-de="cifras" data-corre="-86"><b>5</b><span>Cifras<small>una bandeja que filtra</small></span></a></li>
+    <li><a href="#graficas" data-de="grafica" data-corre="-92"><b>6</b><span>Gráfica<small>una serie, un color</small></span></a></li>
+    <li data-abajo><a href="#navegacion" data-de="navegacion" data-corre="80"><b>7</b><span>Navegación<small>el guion dice dónde estás</small></span></a></li>
+  </ol>
+
+  <div class="cat-mandos" role="group" aria-label="Mandos del despiece">
+    <label class="cat-mando cat-mando--ancho"><span>Separar</span><input type="range" class="ob-deslizador" min="0" max="100" value="0" data-ob-deslizador data-cat-separar aria-label="Separar los planos"></label>
+    <div class="cat-mando"><span>Densidad</span>
+      <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Densidad" data-ob-segmentado data-cat-densidad>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="compacta">Compacta</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="normal">Normal</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="amplia">Amplia</button>
+      </div>
+    </div>
+    <div class="cat-mando"><span>Tema</span>
+      <div class="ob-segmentado ob-segmentado--sm" role="radiogroup" aria-label="Tema de la página" data-ob-segmentado data-cat-tema>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="oscuro">Oscuro</button>
+        <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="claro">Claro</button>
+      </div>
+    </div>
+    <div class="cat-mando"><span>Marca</span><div class="cat-puntos" role="radiogroup" aria-label="Marca" data-cat-puntos></div></div>
+  </div>
+</section>
+
+<section class="cat-idea" id="una-luz">
+  <div class="cat-idea__textos">
+    <h2 class="cat-idea__titulo">Una sola luz</h2>
+    <p class="cat-idea__texto">Viene de arriba. Lo que sobresale brilla en el canto de arriba; lo que se hunde, en el labio de abajo. Así se sabe qué se pulsa y qué se llena sin tener que leerlo. <span class="cat-con-raton">Pasa el cursor: la luz va contigo, y en el corte se ve a qué paredes les da.</span><span class="cat-con-dedo">Toca la muestra: la luz baja, y en el corte se ve a qué paredes les da.</span></p>
+  </div>
+  <div class="cat-idea__escena cat-bandeja cat-corte" data-cat-corte>
+    <div class="cat-corte__fila" data-relieve="alto"><button type="button" class="ob-boton ob-boton--secundario ob-boton--lg">Guardar</button><span class="cat-corte__losa"></span><p class="cat-corte__nota"><b>Sobresale</b>se pulsa</p></div>
+    <div class="cat-corte__fila" data-relieve="hondo"><div class="ob-entrada-caja"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" placeholder="Buscar cliente" aria-label="Buscar cliente"></div><span></span><p class="cat-corte__nota"><b>Se hunde</b>se llena</p></div>
+    <div class="cat-corte__fila" data-relieve="carril"><div class="ob-segmentado" role="radiogroup" aria-label="Periodo de ejemplo" data-ob-segmentado><button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Día</button><button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true">Semana</button><button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false">Mes</button></div><span></span><p class="cat-corte__nota"><b>Las dos cosas</b>se elige</p></div>
+    <svg class="cat-corte__perfil" data-cat-perfil aria-hidden="true"></svg>
+  </div>
+</section>
+
+<section class="cat-idea" id="el-cursor" data-invertida>
+  <div class="cat-idea__textos">
+    <h2 class="cat-idea__titulo">El cursor<span class="ob-cursor" aria-hidden="true"></span></h2>
+    <p class="cat-idea__texto">El guion bajo del logo es la única señal del sistema. Quieto, dice dónde estás. Si parpadea, algo está trabajando y, cuando termina, se detiene. Nada más parpadea.</p>
+    <button type="button" class="ob-boton ob-boton--secundario" data-cat-trabajar>{i:reproducir}Ponerlo a trabajar</button>
+  </div>
+  <div class="cat-idea__escena cat-oficio" role="radiogroup" aria-label="Lo que dice el guion" data-cat-oficio>
+    <button type="button" class="cat-oficio__fila" role="radio" aria-checked="true"><span class="cat-oficio__palabra">Pedidos</span><span class="cat-oficio__dice">la página abierta</span></button>
+    <button type="button" class="cat-oficio__fila" role="radio" aria-checked="false"><span class="cat-oficio__palabra" data-cat-dia></span><span class="cat-oficio__dice">el día de hoy</span></button>
+    <button type="button" class="cat-oficio__fila" role="radio" aria-checked="false" data-fin="Exportado"><span class="cat-oficio__palabra">Exportando</span><span class="cat-oficio__dice">un trabajo en marcha</span></button>
+    <button type="button" class="cat-oficio__fila" role="radio" aria-checked="false" data-fin="Respondió"><span class="cat-oficio__palabra">Respondiendo</span><span class="cat-oficio__dice">el asistente, al escribir</span></button>
+    <span class="cat-oficio__fila cat-oficio__guion" aria-hidden="true"><span class="cat-oficio__palabra">&#8203;<i class="ob-cursor"></i></span></span>
+  </div>
+</section>
+
+<section class="cat-idea" id="todo-nace">
+  <div class="cat-idea__textos">
+    <h2 class="cat-idea__titulo">Todo nace de algo</h2>
+    <p class="cat-idea__texto">Un subproceso es un proceso que otro lanza. Aquí igual: la ventana sale del botón que la abre y vuelve a él, y nunca hay que preguntarse de dónde salió algo. <span class="cat-con-raton">Lleva el cursor del botón a la ventana: la forma va contigo.</span><span class="cat-con-dedo">Toca la ventana para verla nacer otra vez.</span></p>
+  </div>
+  <div class="cat-idea__escena cat-bandeja cat-nacer" data-cat-nacer>
+    <svg class="cat-nacer__huellas" aria-hidden="true"></svg>
+    <!-- Se arma después de la portada: letrero(), en catalogo/guion/22-ideas.js -->
+    <template>
+      <button type="button" class="ob-boton ob-boton--primario ob-boton--lg" data-ob-abrir="inicio-nuevo">{i:nuevo}Nuevo pedido</button>
+      <div class="cat-estampa cat-estampa--dialogo cat-nacer__ventana" data-cat-estampa="inicio-nuevo"></div>
+      <div class="ob-dialogo" id="inicio-nuevo" hidden>
+        <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nuevo pedido</h2></div>
+        <div class="ob-dialogo__cuerpo"><div class="ob-formulario" style="--columnas: 2">
+          <div class="ob-campo ob-formulario__ancho"><label class="ob-etiqueta" for="in-cliente">Cliente</label><div class="ob-selector-caja"><select class="ob-selector" id="in-cliente" data-ob-selector><option>Nordika</option><option>Altamira</option><option>Brisa Textil</option><option>Lumen Andino</option></select></div></div>
+          <div class="ob-campo"><label class="ob-etiqueta" for="in-cantidad">Cantidad</label><div class="ob-numero" data-ob-numero><input class="ob-entrada" id="in-cantidad" type="number" value="260" min="1" step="10"></div></div>
+          <div class="ob-campo"><label class="ob-etiqueta" for="in-entrega">Entrega</label><div class="ob-fecha" data-ob-fecha data-valor="2026-12-29"><input class="ob-entrada" id="in-entrega" placeholder="dd/mm/aaaa"></div></div>
+        </div></div>
+        <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="button" class="ob-boton ob-boton--primario" data-ob-cerrar data-cat-crear>Crear pedido</button></div></div>
+      </div>
+    </template>
+  </div>
+</section>
+
+<section class="cat-idea" id="una-marca" data-ancha>
+  <div class="cat-idea__textos">
+    <h2 class="cat-idea__titulo">Una marca es un color</h2>
+    <p class="cat-idea__texto">Se cambia una línea y todo sigue leyéndose bien: botones, foco, luz, gráficas y selección salen de ahí, en claro y en oscuro. Toca una franja y el catálogo entero se la pone.</p>
+  </div>
+  <div class="cat-linea">
+    <code class="cat-linea__codigo">--marca: <b data-cat-hex data-marca="subproceso"></b>;</code>
+    <div class="cat-idea__acciones">
+      <div class="cat-puntos" role="radiogroup" aria-label="Marca del catálogo" data-cat-linea-puntos></div>
+      <a class="ob-boton ob-boton--secundario" href="#taller">Abrir el taller de marca</a>
+    </div>
+  </div>
+  <div class="cat-idea__escena cat-franjas" data-cat-franjas aria-hidden="true"></div>
+</section>
+
+<section class="cat-idea" id="empezar">
+  <div class="cat-idea__textos">
+    <h2 class="cat-idea__titulo">Las mismas piezas, otra pantalla</h2>
+    <p class="cat-idea__texto">Seis pedidos son barras en el panel, filas en la lista, fichas en el tablero y una respuesta del asistente. Abre la de verdad, o empieza la tuya con dos líneas.</p>
+    <div class="cat-idea__acciones">
+      <a class="ob-boton ob-boton--primario ob-boton--lg" href="#pantalla-pedidos" data-cat-abrir>Abrir Pedidos</a>
+      <a class="ob-boton ob-boton--secundario ob-boton--lg" href="#instalar">Usarlo en un proyecto</a>
+    </div>
+  </div>
+  <div class="cat-idea__escena cat-bandeja cat-cierre" data-cat-cierre>
+    <div class="ob-segmentado" role="radiogroup" aria-label="Pantalla" data-ob-segmentado>
+      <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="panel">Panel</button>
+      <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="true" data-valor="pedidos">Pedidos</button>
+      <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="despachos">Despachos</button>
+      <button type="button" class="ob-segmentado__opcion" role="radio" aria-checked="false" data-valor="asistente">Asistente</button>
+    </div>
+  </div>
+</section>

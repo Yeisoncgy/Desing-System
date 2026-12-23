@@ -1,66 +1,59 @@
 /*
  * Obsidiana · movimiento.
  *
+ * La idea: TODO NACE DE LO QUE LO LLAMÓ. Una ventana sale del botón que la abrió y vuelve a él, un
+ * menú crece desde su disparador, un proceso se desprende del botón y viaja a la cápsula. Así nadie
+ * se pregunta de dónde salió algo ni a dónde se fue.
+ *
  * Principios
  *   1. Cada animación responde a una acción y dice qué cambió. Sin acción no hay movimiento.
  *   2. Lo que se usa cientos de veces al día (paleta, hover de filas, teclas) responde al instante.
  *   3. Las entradas frenan (--curva); las salidas son más rápidas (--t-salida) y más pequeñas.
- *   4. Nada rebota ni se pasa de su sitio. Los únicos bucles: pulso "en curso", esqueletos, carga.
- *   5. Solo transform, opacity, trazos SVG y, en piezas pequeñas, un desenfoque de hasta 4 px.
- *      Nunca propiedades de layout (width, height, top, margin) ni `transition: all`.
- *   6. Estados con transiciones (se pueden interrumpir); fotogramas solo para lo que corre una vez.
+ *   4. Las formas se transforman con --curva-morfo: un resorte con peso, que no rebota.
+ *   5. Bucles, solo de lo que está vivo: el cursor que parpadea, el esqueleto y la carga.
+ *   6. Solo transform, opacity, clip-path, trazos SVG y, en piezas pequeñas, un desenfoque de hasta
+ *      4 px. Ancho y alto, solo en piezas sueltas que no empujan a nadie: el indicador que se
+ *      estira y la cápsula que se abre. Nunca `transition: all`.
+ *   7. Estados con transiciones (se pueden interrumpir); fotogramas solo para lo que corre una vez.
  *
  * Curvas
  *   --curva          cubic-bezier(0.16, 1, 0.3, 1)   entradas y casi todo: arranca rápido y frena
  *   --curva-suave    cubic-bezier(0.2, 0, 0, 1)      salidas, cambios de color y de foco
  *   --curva-media    cubic-bezier(0.65, 0, 0.35, 1)  lo que se mueve sin entrar ni salir; bucles
- *   --curva-resorte  linear(…)                       indicadores que se deslizan (resorte 560/48,
- *                                                    amortiguamiento crítico: llega y no se pasa)
+ *   --curva-resorte  linear(…)                       indicadores que se deslizan (resorte crítico
+ *                                                    560/48: llega y no se pasa)
+ *   --curva-morfo    linear(…)                       una forma que se convierte en otra
  *
- * Tiempos (todo lo de interfaz queda por debajo de 300 ms)
- *   --t-pulsar 100        respuesta al pulsar: escala --escala-pulsar (0,97)
- *   --t-hover 120         hover y cambios de color
- *   --t-salida 120        cualquier salida (menú, ventana, aviso)
- *   --t-menu 160          menús, popovers y pistas: escala --escala-flotante desde su origen
- *   --t-foco 160          el anillo de foco se posa
- *   --t-vista 220         cambio de vista completo = --t-vista-salida 70 + --t-vista-entrada 150
- *   --t-estado 240        filo de luz, sombras de borde, estados que aparecen
- *   --t-aviso 240         avisos
- *   --t-ventana 260       ventanas y diálogos: escala --escala-ventana + fundido
- *   --t-cajon 260         panel lateral, entra y sale por el mismo borde
- *   --t-tema 260          fundido cruzado al cambiar de tema
- *   --t-resorte 320       indicadores que se deslizan (navegación, pestañas, segmentado)
- *   --t-cifra 600 · --t-trazo 700 · --t-ruta 900    datos que se dibujan una vez (no son interfaz)
- *   --t-brillo 1400 · --t-pulso 2400                bucles permitidos
- *
- * Tabla de uso
- *   Cambio de vista          la saliente se funde en 70 ms (sin moverse); después la entrante sube
- *                            --desplazamiento-vista (8 px) con fundido en 150 ms. Navegación seguida
- *                            (otra vista antes de 220 ms): sin salida.         [data-ob-vista]
- *   Bloque que aparece       fundido + 8 px, 220 ms                           .ob-entrar
- *   Entrada de listas        fundido + 4 px; 24 ms entre elementos, 8 pasos como máximo; solo la
- *                            primera vez que la lista aparece                 .ob-escalonar
- *   Indicadores deslizantes  --curva-resorte, 320 ms                          JS (FLIP)
- *   Ventana / diálogo        escala 0,98 → 1 + fundido, 260 ms; sale a 0,99 en 120 ms
- *   Menús y popovers         escala 0,97 → 1 desde su disparador, 160 ms; salen a 0,985 en 120 ms
- *   Foco                     anillo de 2 px que llega desde 3 px más afuera, 160 ms   :focus-visible
- *   Cifras                   rodillo de dígitos, 600 ms                       [data-ob-cifra]
- *   Trazos                   de 0 a 1 en 700–900 ms, una vez                  .ob-trazar
- *   Pulso "en curso"         opacidad 0,5 → 1, 2,4 s                          .ob-pulso
- *   Sin animación            abrir la paleta, hover de filas de tabla, escribir, ordenar, paginar
+ * Tabla de uso (los valores viven en tokens.css)
+ *   Pulsar                   la tecla se hunde: baja 1 px y pierde la sombra, --t-pulsar
+ *   Hover y color            --t-hover
+ *   Cambio de vista          la saliente se funde (--t-vista-salida); la entrante sube
+ *                            --desplazamiento-vista en --t-vista-entrada          [data-ob-vista]
+ *   Bloque que aparece       fundido + --desplazamiento-vista, --t-vista          .ob-entrar
+ *   Entrada de listas        fundido + --desplazamiento-corto, --escalonado entre elementos, solo la
+ *                            primera vez que la lista aparece                     .ob-escalonar
+ *   Indicadores              --curva-resorte, --t-resorte                          JS (FLIP)
+ *   Ventana / diálogo        nace del botón: --curva-morfo, --t-ventana; vuelve en --t-salida
+ *   Menús y popovers         escala --escala-flotante → 1 desde su disparador, --t-menu
+ *   Foco                     anillo que llega desde --foco-vuelo más afuera, --t-foco
+ *   Cifras                   rodillo de dígitos, --t-cifra                        [data-ob-cifra]
+ *   Trazos                   de 0 a 1, una vez, --t-trazo                         .ob-trazar
+ *   Tema                     la luz barre la pantalla en diagonal, --t-tema
+ *   Sin animación            abrir la paleta, hover de filas de tabla, escribir, paginar
  *
  * Movimiento reducido (sistema o data-movimiento="reducido" en <html>): los recorridos, escalas y
- * desenfoques valen cero, así que las entradas del sistema quedan como fundidos de --t-reducido
- * (120 ms); todo lo demás (trazos, rodillos, microanimaciones de iconos, bucles) no se anima.
+ * desenfoques valen cero, así que las entradas quedan como fundidos de --t-reducido (120 ms); lo
+ * demás (trazos, rodillos, transformaciones, microanimaciones de iconos, bucles) no se anima.
  */
 
 /* ------------------------------------------------------------------------------------------ */
 /* Fotogramas                                                                                   */
 /* ------------------------------------------------------------------------------------------ */
+/* --ob-dx y --ob-dy dicen de qué lado viene (1, 0 o -1): las escribe el JS. Sin ellas, sube */
 @keyframes ob-entrar {
   from {
     opacity: 0;
-    translate: 0 var(--desplazamiento-vista);
+    translate: calc(var(--desplazamiento-vista) * var(--ob-dx, 0)) calc(var(--desplazamiento-vista) * var(--ob-dy, 1));
   }
 }
 @keyframes ob-entrar-corto {
@@ -72,7 +65,6 @@
 /* El anillo de foco llega desde un poco más afuera y se posa en su sitio */
 @keyframes ob-foco-posar {
   from {
-    outline-color: transparent;
     outline-offset: calc(var(--foco-separacion) + var(--foco-vuelo));
   }
 }
@@ -98,31 +90,6 @@
     scale: var(--escala-flotante-salida);
   }
 }
-@keyframes ob-entrar-ventana {
-  from {
-    opacity: 0;
-    scale: var(--escala-ventana);
-  }
-}
-@keyframes ob-salir-ventana {
-  to {
-    opacity: 0;
-    scale: var(--escala-ventana-salida);
-  }
-}
-/* El panel recorre su propio ancho; con movimiento reducido (--ob-recorrido-cajon: 0%) se funde */
-@keyframes ob-entrar-cajon {
-  from {
-    opacity: var(--ob-opacidad-cajon, 0.6);
-    translate: var(--ob-recorrido-cajon, 100%) 0;
-  }
-}
-@keyframes ob-salir-cajon {
-  to {
-    opacity: var(--ob-opacidad-cajon, 0.6);
-    translate: var(--ob-recorrido-cajon, 100%) 0;
-  }
-}
 @keyframes ob-brillo {
   to {
     transform: translateX(100%);
@@ -135,11 +102,6 @@
   }
   50% {
     opacity: 1;
-  }
-}
-@keyframes ob-girar {
-  to {
-    transform: rotate(360deg);
   }
 }
 @keyframes ob-trazar {
@@ -168,11 +130,6 @@
     transform: translateX(250%);
   }
 }
-@keyframes ob-filo-encender {
-  from {
-    opacity: 0;
-  }
-}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Clases de animación                                                                          */
@@ -180,10 +137,10 @@
 
 /* Entrada de un bloque: fundido + 8 px (--desplazamiento-vista), 220 ms */
 .ob-entrar {
-  animation: ob-entrar var(--t-vista) var(--curva) both;
+  animation: ob-entrar var(--t-vista) var(--curva) backwards;
 }
 .ob-aparecer {
-  animation: ob-aparecer var(--t-vista) var(--curva) both;
+  animation: ob-aparecer var(--t-vista) var(--curva) backwards;
 }
 
 /*
@@ -194,7 +151,7 @@
  * El JS fija --ob-i en cada hijo; sin JS, los 8 primeros llevan su índice por :nth-child.
  */
 .ob-escalonar > * {
-  animation: ob-entrar-corto var(--t-vista) var(--curva) both;
+  animation: ob-entrar-corto var(--t-vista) var(--curva) backwards;
   animation-delay: calc(min(var(--ob-i, 0), var(--escalonado-pasos) - 1) * var(--escalonado));
 }
 .ob-escalonar > :nth-child(2) {
@@ -219,7 +176,33 @@
   --ob-i: 7;
 }
 
-/* Pulso mínimo de algo en curso: la única animación en bucle permitida */
+/* Una cara lisa que va de un sitio a otro y cambia de forma y de color (viajar y mudar, en el guion).
+   Sin texto adentro, así que estirarla no deforma nada. Son dos caras encimadas, la del color con que sale y
+   la del color con que llega. Una pieza dice de qué color viaja con --ob-viaje. */
+.ob-viajero {
+  position: fixed;
+  z-index: var(--z-flotante);
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.ob-viajero::before,
+.ob-viajero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ob-viajero::before {
+  border-radius: var(--ob-radio-de, 8px);
+  background: var(--ob-de);
+}
+.ob-viajero::after {
+  border-radius: var(--ob-radio, 8px);
+  background: var(--ob-a);
+  opacity: 0;
+}
+
+/* Pulso suave para una marca que no es el cursor (un anillo, un icono) mientras algo está vivo */
 .ob-pulso {
   animation: ob-pulso var(--t-pulso) ease-in-out infinite;
 }
@@ -227,7 +210,7 @@
 /* Trazo SVG que se dibuja una vez: pathLength="1" en el elemento */
 .ob-trazar {
   stroke-dasharray: 1;
-  animation: ob-trazar var(--t-trazo) var(--curva) both;
+  animation: ob-trazar var(--t-trazo) var(--curva) backwards;
   animation-delay: var(--ob-retraso, 0ms);
 }
 
@@ -240,10 +223,10 @@
  */
 [data-ob-vista="sale"] {
   pointer-events: none;
-  animation: ob-desaparecer var(--t-vista-salida) var(--curva-suave) both;
+  animation: ob-desaparecer var(--t-vista-salida) cubic-bezier(0.4, 0, 1, 1) forwards; /* se va acelerando: la hoja queda vacía un cuadro, no cuatro */
 }
 [data-ob-vista="entra"] {
-  animation: ob-entrar var(--t-vista-entrada) var(--curva) both;
+  animation: ob-entrar var(--t-vista-entrada) var(--curva) backwards;
 }
 [data-ob-vista][hidden] {
   animation: none;
@@ -258,221 +241,73 @@
   animation: ob-foco-posar var(--t-foco) var(--curva);
 }
 
-/* ------------------------------------------------------------------------------------------ */
-/* Iconos: microanimaciones al pasar el cursor (heredadas de la app).                           */
-/* Las partes de un icono leen estas variables (animation: var(--ia-caer, none)); se activan    */
-/* sobre botones, enlaces, opciones y cualquier elemento con .ob-icono-vivo.                    */
-/* ------------------------------------------------------------------------------------------ */
-@keyframes ic-caer {
-  0% {
-    transform: none;
-    opacity: 1;
-  }
-  38% {
-    transform: translateY(5px);
-    opacity: 0;
-  }
-  39% {
-    transform: translateY(-6px);
-    opacity: 0;
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes ic-subir {
-  0% {
-    transform: none;
-    opacity: 1;
-  }
-  38% {
-    transform: translateY(-5px);
-    opacity: 0;
-  }
-  39% {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes ic-trazar {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes ic-girar-cuarto {
-  from {
-    transform: rotate(0);
-  }
-  to {
-    transform: rotate(90deg);
-  }
-}
-@keyframes ic-rayos {
-  from {
-    transform: rotate(0);
-  }
-  to {
-    transform: rotate(45deg);
-  }
-}
-@keyframes ic-inclinar {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  45% {
-    transform: rotate(-16deg);
-  }
-}
-@keyframes ic-empujar {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: translateX(3px);
-  }
-}
-@keyframes ic-asomar {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: translate(-1.5px, -1.5px);
-  }
-}
-@keyframes ic-navegar {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: translateX(2.5px);
-  }
-}
-@keyframes ic-reloj {
-  from {
-    transform: rotate(0);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ic-barras {
-  from {
-    transform: scaleY(0.35);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes ic-salir {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: translate(2px, -2px);
-  }
-}
-@keyframes ic-ruta {
-  from {
-    stroke-dashoffset: 9.6;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes ic-encoger {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: scaleX(0.6);
-  }
-}
-@keyframes ic-encender {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: translateY(-1.5px);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(button, a, [role="menuitem"], [role="option"], [role="tab"], .ob-icono-vivo):hover {
-    --ia-caer: ic-caer 560ms var(--curva) both;
-    --ia-subir: ic-subir 560ms var(--curva) both;
-    --ia-trazo-1: ic-trazar 420ms var(--curva) both;
-    --ia-trazo-2: ic-trazar 420ms var(--curva) 90ms both;
-    --ia-girar: ic-girar-cuarto 320ms var(--curva) both;
-    --ia-rayos: ic-rayos 420ms var(--curva) both;
-    --ia-inclinar: ic-inclinar 480ms var(--curva) both;
-    --ia-empujar: ic-empujar 420ms var(--curva) both;
-    --ia-asomar: ic-asomar 380ms var(--curva) both;
-    --ia-navegar: ic-navegar 520ms var(--curva) both;
-    --ia-reloj: ic-reloj 700ms var(--curva) both;
-    --ia-barras: ic-barras 420ms var(--curva) both;
-    --ia-salir: ic-salir 400ms var(--curva) both;
-    --ia-ruta: ic-ruta 600ms linear both;
-    --ia-encoger-1: ic-encoger 420ms var(--curva) both;
-    --ia-encoger-2: ic-encoger 420ms var(--curva) 60ms both;
-    --ia-encender: ic-encender 380ms var(--curva) both;
-  }
-}
-
-/* Reproducción manual (catálogo): la clase fuerza la microanimación una vez */
-.ob-icono-reproducir {
-  --ia-caer: ic-caer 560ms var(--curva) both;
-  --ia-subir: ic-subir 560ms var(--curva) both;
-  --ia-trazo-1: ic-trazar 420ms var(--curva) both;
-  --ia-trazo-2: ic-trazar 420ms var(--curva) 90ms both;
-  --ia-girar: ic-girar-cuarto 320ms var(--curva) both;
-  --ia-rayos: ic-rayos 420ms var(--curva) both;
-  --ia-inclinar: ic-inclinar 480ms var(--curva) both;
-  --ia-empujar: ic-empujar 420ms var(--curva) both;
-  --ia-asomar: ic-asomar 380ms var(--curva) both;
-  --ia-navegar: ic-navegar 520ms var(--curva) both;
-  --ia-reloj: ic-reloj 700ms var(--curva) both;
-  --ia-barras: ic-barras 420ms var(--curva) both;
-  --ia-salir: ic-salir 400ms var(--curva) both;
-  --ia-ruta: ic-ruta 600ms linear both;
-  --ia-encoger-1: ic-encoger 420ms var(--curva) both;
-  --ia-encoger-2: ic-encoger 420ms var(--curva) 60ms both;
-  --ia-encender: ic-encender 380ms var(--curva) both;
+/* Mientras cambia el tema nada se funde por su cuenta: el barrido ya lo cuenta todo */
+[data-ob-tema-cambia] *,
+[data-ob-tema-cambia] *::before,
+[data-ob-tema-cambia] *::after {
+  transition: none !important;
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Transición de tema (View Transitions): fundido cruzado de 260 ms con la curva del sistema    */
+/* Transición de tema (View Transitions): la luz entra por arriba a la izquierda y barre la     */
+/* pantalla en diagonal. El JS pone data-ob-barrido en <html> mientras dura.                    */
 /* ------------------------------------------------------------------------------------------ */
+@property --barrido {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 130%;
+}
+@keyframes ob-barrido {
+  from {
+    --barrido: 0%;
+  }
+  to {
+    --barrido: 130%;
+  }
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: var(--t-tema);
+  animation-duration: var(--t-vista);
   animation-timing-function: var(--curva);
+}
+:root[data-ob-barrido]::view-transition-old(root) {
+  z-index: 0;
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-ob-barrido]::view-transition-new(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(118deg, #000 calc(var(--barrido) - 30%), transparent var(--barrido));
+  mask-image: linear-gradient(118deg, #000 calc(var(--barrido) - 30%), transparent var(--barrido));
+  animation: ob-barrido var(--t-tema) var(--curva-media) forwards;
+}
+
+/* El conmutador que se tocó va aparte: cambia de una, sin esperar a que le llegue la luz */
+:root[data-ob-barrido]::view-transition-group(ob-tema) {
+  z-index: 2;
+  animation: none;
+}
+:root[data-ob-barrido]::view-transition-old(ob-tema) {
+  display: none;
+}
+:root[data-ob-barrido]::view-transition-new(ob-tema) {
+  animation: none;
 }
 
 /* ------------------------------------------------------------------------------------------ */
 /* Movimiento reducido: menos y más suave, nunca desplazamientos                                */
 /*                                                                                              */
 /* Se activa con la preferencia del sistema o con data-movimiento="reducido" en <html>.         */
+/* data-movimiento="pleno" le gana a la preferencia del sistema: Windows apaga las animaciones  */
+/* de todo el equipo con un solo interruptor, y quien quiera verlas aquí tiene cómo pedirlo.    */
 /* Tres capas:                                                                                  */
 /*   1. Los tokens de recorrido, escala, desenfoque y escalonado pasan a su valor neutro: las   */
 /*      entradas del sistema (vista, bloque, lista, menú, ventana, panel) quedan en un fundido. */
 /*   2. Todo lo que anima dura 1 ms (llega a su estado final sin moverse) salvo lo que declara  */
 /*      --ob-reducido: los fundidos que se conservan, de --t-reducido (120 ms).                 */
-/*   3. Los bucles se apagan y los cambios de estado (color, sombra) duran 60 ms.               */
+/*   3. Los bucles se apagan. De las transiciones quedan solo las de color, sombra y opacidad,  */
+/*      en 60 ms: lo que cambia de sitio o de tamaño llega de una.                               */
 /*                                                                                              */
 /* Para conservar el fundido de una pieza nueva basta con declarar en ella                      */
 /*   --ob-reducido: var(--t-reducido);                                                          */
@@ -487,7 +322,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-movimiento="pleno"]) {
     --desplazamiento-vista: 0px;
     --desplazamiento-corto: 0px;
     --escala-pulsar: 1;
@@ -501,38 +336,43 @@
     --ob-recorrido-cajon: 0%;
     --ob-opacidad-cajon: 0;
   }
-  *,
-  *::before,
-  *::after {
+  :root:not([data-movimiento="pleno"]) *,
+  :root:not([data-movimiento="pleno"]) *::before,
+  :root:not([data-movimiento="pleno"]) *::after {
     animation-duration: var(--ob-reducido, 1ms) !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke, --cara !important;
     transition-duration: var(--t-reducido-estado) !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
-  .ob-entrar,
-  .ob-aparecer,
-  .ob-escalonar > *,
-  [data-ob-vista="entra"],
-  .ob-panel-pestana,
-  .ob-ventana__panel,
-  .ob-campo__error,
-  :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-ficha)[data-estado],
-  :is(.ob-velo, .ob-ventana, .ob-dialogo, .ob-cajon)[data-estado] {
+  :root:not([data-movimiento="pleno"])
+    :is(
+      .ob-entrar,
+      .ob-aparecer,
+      .ob-escalonar > *,
+      [data-ob-vista="entra"],
+      .ob-panel-pestana,
+      .ob-ventana__panel,
+      .ob-campo__error,
+      :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-ficha, .ob-tarjeta-emergente, .ob-lote, .ob-proceso)[data-estado],
+      :is(.ob-velo, .ob-ventana, .ob-dialogo, .ob-cajon)[data-estado]
+    ) {
     --ob-reducido: var(--t-reducido);
   }
-  .ob-pulso,
-  .ob-esqueleto::after,
-  .ob-indicador,
-  .ob-progreso[data-estado="indeterminado"] .ob-progreso__barra {
+  :root:not([data-movimiento="pleno"]) .ob-pulso,
+  :root:not([data-movimiento="pleno"]) .ob-esqueleto::after,
+  :root:not([data-movimiento="pleno"]) .ob-indicador,
+  :root:not([data-movimiento="pleno"]) .ob-progreso[data-estado="indeterminado"] .ob-progreso__barra,
+  :root:not([data-movimiento="pleno"]) .ob-cursor[data-vivo] {
     animation: none !important;
   }
-  .ob-pulso {
+  :root:not([data-movimiento="pleno"]) .ob-pulso {
     opacity: 1;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  :root:not([data-movimiento="pleno"])::view-transition-old(root),
+  :root:not([data-movimiento="pleno"])::view-transition-new(root) {
     animation: none !important;
   }
 }
@@ -558,6 +398,7 @@
   animation-duration: var(--ob-reducido, 1ms) !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
+  transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke, --cara !important;
   transition-duration: var(--t-reducido-estado) !important;
   transition-delay: 0ms !important;
   scroll-behavior: auto !important;
@@ -571,7 +412,7 @@
     .ob-panel-pestana,
     .ob-ventana__panel,
     .ob-campo__error,
-    :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-ficha)[data-estado],
+    :is(.ob-menu, .ob-popover, .ob-lista-flotante, .ob-calendario-flotante, .ob-pista, .ob-ficha, .ob-tarjeta-emergente, .ob-lote, .ob-proceso)[data-estado],
     :is(.ob-velo, .ob-ventana, .ob-dialogo, .ob-cajon)[data-estado]
   ) {
   --ob-reducido: var(--t-reducido);
@@ -580,6 +421,9 @@
 [data-movimiento="reducido"] .ob-esqueleto::after,
 [data-movimiento="reducido"] .ob-indicador,
 [data-movimiento="reducido"] .ob-progreso[data-estado="indeterminado"] .ob-progreso__barra {
+  animation: none !important;
+}
+[data-movimiento="reducido"] .ob-cursor[data-vivo] {
   animation: none !important;
 }
 [data-movimiento="reducido"] .ob-pulso {

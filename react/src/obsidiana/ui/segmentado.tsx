@@ -1,17 +1,24 @@
+import type { KeyboardEvent, ReactNode } from 'react';
 import { cn } from '../lib/cn';
-import { RESORTE_INDICADOR } from '../lib/movimiento';
-import { motion } from 'motion/react';
-import { ToggleGroup } from 'radix-ui';
-import { type ReactNode, useId } from 'react';
+import { useIndicador } from '../lib/indicador';
+import { Pista } from './pista';
 
-/* Control segmentado con píldora que se desliza entre opciones. */
-
+/*
+ * Control segmentado: de dos a cinco opciones que se ven todas. La elegida es una tecla que se
+ * desliza. Las flechas eligen.
+ *
+ *   <Segmentado aria-label="Periodo" valor={periodo} onCambio={setPeriodo}
+ *     opciones={[{ valor: 'semana', etiqueta: 'Semana' }, { valor: 'mes', etiqueta: 'Mes' }]} />
+ */
 export interface OpcionSegmentado<T extends string> {
   valor: T;
-  etiqueta: ReactNode;
+  etiqueta?: ReactNode;
   icono?: ReactNode;
-  /** Nombre accesible cuando la opción solo muestra un icono. */
+  /** Nombre accesible cuando la opción es solo un icono. También sale como pista. */
   nombre?: string;
+  /** Su tecla: «T». La elige y sale al dejar Ctrl pulsado. */
+  atajo?: string;
+  deshabilitada?: boolean;
 }
 
 export interface PropsSegmentado<T extends string> {
@@ -23,6 +30,8 @@ export interface PropsSegmentado<T extends string> {
   'aria-label': string;
 }
 
+const PASOS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
 export function Segmentado<T extends string>({
   valor,
   onCambio,
@@ -31,52 +40,59 @@ export function Segmentado<T extends string>({
   className,
   'aria-label': etiqueta,
 }: PropsSegmentado<T>) {
-  const grupo = useId();
+  const { caja, pieza } = useIndicador<HTMLDivElement>('[aria-checked="true"]', valor);
+
+  const mover = (e: KeyboardEvent) => {
+    const activas = opciones.filter((o) => !o.deshabilitada);
+    const actual = activas.findIndex((o) => o.valor === valor);
+    const paso = PASOS[e.key];
+    const destino =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? activas.length - 1
+          : paso !== undefined
+            ? (actual + paso + activas.length) % activas.length
+            : -1;
+    const opcion = activas[destino];
+    if (!opcion) return;
+    e.preventDefault();
+    onCambio(opcion.valor);
+    const indice = opciones.indexOf(opcion);
+    caja.current?.querySelectorAll<HTMLElement>('[role="radio"]')[indice]?.focus();
+  };
+
   return (
-    <ToggleGroup.Root
-      type="single"
-      value={valor}
-      onValueChange={(v) => {
-        // Un control segmentado siempre tiene una opción elegida.
-        if (v) onCambio(v as T);
-      }}
+    <div
+      ref={caja}
+      role="radiogroup"
       aria-label={etiqueta}
-      className={cn(
-        'relative inline-flex items-stretch rounded-control border border-linea bg-carril p-0.5',
-        tamano === 'md' ? 'h-control' : 'h-control-compacto',
-        className,
-      )}
+      className={cn('ob-segmentado', tamano === 'sm' && 'ob-segmentado--sm', className)}
+      data-ob-listo=""
+      onKeyDown={mover}
     >
+      <span ref={pieza} className="ob-segmentado__indicador" aria-hidden />
       {opciones.map((o) => {
-        const activa = o.valor === valor;
+        const soloIcono = Boolean(o.icono) && !o.etiqueta;
         return (
-          <ToggleGroup.Item
-            key={o.valor}
-            value={o.valor}
-            aria-label={o.nombre}
-            className={cn(
-              'relative inline-flex items-center justify-center gap-1.5 rounded-elemento font-medium whitespace-nowrap',
-              'text-texto-2 transition-colors duration-(--t-hover) hover:text-texto-1',
-              'data-[state=on]:text-texto-1 focus-visible:outline-offset-0',
-              tamano === 'md' ? 'px-3 text-cuerpo' : 'px-2.5 text-etiqueta',
-              o.icono && !o.etiqueta ? 'aspect-square px-0' : null,
-            )}
-          >
-            {activa ? (
-              <motion.span
-                layoutId={`segmento-${grupo}`}
-                transition={RESORTE_INDICADOR}
-                aria-hidden
-                className="absolute inset-0 rounded-elemento bg-carril-indicador shadow-carril-indicador"
-              />
-            ) : null}
-            <span className="relative inline-flex items-center gap-1.5">
+          <Pista key={o.valor} contenido={o.nombre} activa={soloIcono}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={o.valor === valor}
+              aria-label={o.nombre}
+              tabIndex={o.valor === valor ? 0 : -1}
+              disabled={o.deshabilitada}
+              data-ob-atajo={o.atajo}
+              className={cn('ob-segmentado__opcion', soloIcono && 'ob-segmentado__opcion--icono')}
+              onClick={() => onCambio(o.valor)}
+            >
               {o.icono}
               {o.etiqueta}
-            </span>
-          </ToggleGroup.Item>
+            </button>
+          </Pista>
         );
       })}
-    </ToggleGroup.Root>
+    </div>
   );
 }

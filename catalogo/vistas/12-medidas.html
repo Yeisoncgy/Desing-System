@@ -1,0 +1,68 @@
+<!--{ "id": "medidas", "titulo": "Medidas", "grupo": "Base", "icono": "cuadricula", "claves": "radios esquinas espacio separacion sombras altura densidad orden tokens hoja", "contexto": "Esquinas que encajan y espacio de 4 en 4. Toca una fila para copiar su token" }-->
+<parte titulo="Esquinas" texto="El radio de adentro es el de afuera menos el espacio que los separa. Así todas las curvas tienen el mismo centro."/>
+<div class="cat-encaje" data-cat-encaje>
+  <div class="cat-encaje__escena cat-bandeja" aria-hidden="true"></div>
+  <div class="cat-tokens"></div>
+</div>
+
+<parte titulo="Espacio y orden" texto="Una pantalla se lee siempre en el mismo orden, y lo que separa una cosa de otra sale de la misma escala."/>
+<div class="cat-medida" data-cat-medida style="min-height: 572px"><template>
+  <div class="cat-medida__pantalla" aria-hidden="true">
+    <div class="cat-medida__hoja" inert>
+      <div class="cat-medida__cabeza">
+        <div data-paso="titulo"><p class="ob-pagina__titulo">Pedidos</p><div class="cat-medida__acciones"><span class="ob-boton ob-boton--secundario">{i:exportar}Exportar</span><span class="ob-boton ob-boton--primario">{i:nuevo}Nuevo pedido</span></div></div>
+        <p class="ob-pagina__contexto" data-paso="contexto"></p>
+      </div>
+      <div class="ob-tira" data-paso="tira" style="--columnas: 4"></div>
+      <div class="ob-barra-herramientas" data-paso="barra">
+        <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" placeholder="Pedido o cliente"></div>
+        <span class="ob-boton ob-boton--secundario">{i:filtro}Filtros</span>
+        <div class="ob-barra-herramientas__derecha"><span class="ob-barra-herramientas__texto"></span></div>
+      </div>
+      <div class="ob-tabla-marco" data-paso="tabla"><table class="ob-tabla"><thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th data-alineacion="derecha">Valor USD</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="cat-medida__bandas"></div>
+  </div>
+  <div class="cat-medida__listas">
+    <h3 class="cat-medida__titulo">De arriba abajo</h3>
+    <div class="cat-pasos"></div>
+    <h3 class="cat-medida__titulo">Lo que separa</h3>
+    <div class="cat-tokens cat-tokens--espacio"></div>
+  </div>
+</template></div>
+
+<parte titulo="Altura" texto="Cinco alturas bajo la misma luz. Cuanto más arriba está una pieza, más ancha y más suave es su sombra."/>
+<div class="cat-alturas" data-cat-alturas style="min-height: 258px"><template>
+  <button type="button" class="cat-altura" data-cat-token="--sombra-hundido" data-sube="hundido">
+    <span class="cat-altura__pieza" aria-hidden="true"><span class="ob-selector__disparador cat-altura__campo" data-vacio><span class="ob-selector__valor">Buscar cliente</span></span></span>
+    <span class="cat-altura__perfil" aria-hidden="true"><i></i></span><b>Hundido</b><code>--sombra-hundido</code>
+  </button>
+  <button type="button" class="cat-altura" data-cat-token="--sombra-tecla" data-sube="tecla">
+    <span class="cat-altura__pieza" aria-hidden="true"><span class="ob-boton ob-boton--secundario">{i:exportar}Exportar</span></span>
+    <span class="cat-altura__perfil" aria-hidden="true"><i></i></span><b>Tecla</b><code>--sombra-tecla</code>
+  </button>
+  <button type="button" class="cat-altura" data-cat-token="--sombra-tarjeta" data-sube="tarjeta">
+    <span class="cat-altura__pieza" aria-hidden="true"><span class="ob-tarjeta cat-altura__tarjeta"><span class="ob-tarjeta__subtitulo">Entregado a tiempo</span><span class="ob-t-cifra-2"><span data-cat-dato="aTiempo"></span> %</span></span></span>
+    <span class="cat-altura__perfil" aria-hidden="true"><i></i></span><b>Tarjeta</b><code>--sombra-tarjeta</code>
+  </button>
+  <button type="button" class="cat-altura" data-cat-token="--sombra-flotante" data-sube="flotante">
+    <span class="cat-altura__pieza" aria-hidden="true"><span class="ob-menu" data-estatico><span class="ob-menu__elemento">{i:tabla}<span class="ob-menu__texto">Excel</span></span><span class="ob-menu__elemento" data-activo>{i:documento}<span class="ob-menu__texto">PDF para imprimir</span></span></span></span>
+    <span class="cat-altura__perfil" aria-hidden="true"><i></i></span><b>Flotante</b><code>--sombra-flotante</code>
+  </button>
+  <button type="button" class="cat-altura" data-cat-token="--sombra-ventana" data-sube="ventana">
+    <span class="cat-altura__pieza" aria-hidden="true"><span class="ob-dialogo cat-altura__dialogo" data-estatico><span class="ob-dialogo__titulo">¿Eliminar el pedido?</span><span class="cat-altura__botones"><span class="ob-boton ob-boton--secundario ob-boton--sm">Cancelar</span><span class="ob-boton ob-boton--destructivo ob-boton--sm">Eliminar</span></span></span></span>
+    <span class="cat-altura__perfil" aria-hidden="true"><i></i></span><b>Ventana</b><code>--sombra-ventana</code>
+  </button>
+</template></div>
+
+<parte titulo="Densidad" texto="La misma pantalla para trabajar ocho horas o para mostrarla en una reunión. Se cambia con un atributo y todo se ajusta a la vez."/>
+<div class="cat-densidades" data-cat-densidades style="min-height: 242px"></div>
+<codigo-html>
+<main data-densidad="compacta">…</main>
+</codigo-html>
+<uso>
+Sí | Separar con espacio o con una línea. La tarjeta, para lo que se mueve o se elige
+Sí | Una raya «—» donde no hay dato
+No | Tarjetas dentro de tarjetas
+No | Medidas a ojo: si no está en la escala, no va
+</uso>

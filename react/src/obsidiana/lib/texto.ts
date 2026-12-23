@@ -43,3 +43,29 @@ export function coincideBusquedaEnCampos(
   if (!t) return true;
   return valores.some((v) => v != null && normalizarTexto(String(v)).includes(t));
 }
+
+/**
+ * Un buscador para una lista larga. Lo que dice cada fila se normaliza una sola vez y se guarda con ella:
+ * cada tecla cuesta casi lo mismo con cuarenta filas que con cinco mil. Va fuera del componente.
+ *
+ *   const busca = crearBuscador((p: Pedido) => [p.id, p.cliente, p.ciudad]);
+ *
+ *   const texto = useDeferredValue(busqueda);   // escribir no espera a la tabla
+ *   const visibles = useMemo(() => pedidos.filter(busca(texto)), [pedidos, texto]);
+ */
+export function crearBuscador<T extends object>(
+  textos: (fila: T) => readonly (string | number | null | undefined)[],
+): (termino: string) => (fila: T) => boolean {
+  const dichos = new WeakMap<T, string>();
+  const loQueDice = (fila: T): string => {
+    const guardado = dichos.get(fila);
+    if (guardado !== undefined) return guardado;
+    const dicho = normalizarTexto(textos(fila).join(' '));
+    dichos.set(fila, dicho);
+    return dicho;
+  };
+  return (termino) => {
+    const buscado = normalizarTexto(termino);
+    return (fila) => !buscado || loQueDice(fila).includes(buscado);
+  };
+}

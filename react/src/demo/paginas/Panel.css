@@ -1,0 +1,200 @@
+/*
+ * Pantalla Panel. Lo único suyo es cómo se acomoda y las filas de «Hay que mirar»; son las reglas de
+ * catalogo/estilo/53-panel.css. Va en la capa de las piezas: Tailwind sigue pudiendo encima.
+ */
+@layer components {
+  /* Dos columnas parejas de arriba abajo: a la izquierda el tiempo (las semanas y, debajo, sus días, cada
+     semana en la misma vertical) y a la derecha lo que pide hacer algo */
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(368px, 35%, 460px);
+    gap: var(--esp-4);
+  }
+  .panel__periodo {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .panel__periodo > .ob-fecha {
+    width: 206px;
+  }
+
+  /* Lo que se vino a ver cabe sin desplazar desde 600 px de alto: la gráfica es la que cede */
+  .panel__semanas .ob-tarjeta__cuerpo {
+    padding-block: var(--esp-3-5) var(--esp-2-5);
+  }
+  @media screen {
+    .panel__semanas :is(.ob-grafica, .ob-grafica-tabla) {
+      height: clamp(168px, calc(100dvh - 432px), 300px) !important;
+    }
+  }
+
+  /* El mapa llena su tarjeta: las filas se reparten el alto que pide la meta de al lado */
+  .panel > .ob-tarjeta:has(.ob-calor) {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel > .ob-tarjeta:has(.ob-calor) > .ob-tarjeta__cuerpo {
+    display: grid;
+    flex: 1;
+  }
+  .panel .ob-calor {
+    grid-template-rows: auto repeat(6, minmax(26px, 1fr)) auto;
+  }
+
+  /* Hay que mirar: las filas se reparten el alto que deja la gráfica de al lado */
+  .mirar {
+    display: flex;
+    flex-direction: column;
+  }
+  .mirar__lista {
+    flex: 1;
+    gap: 0;
+    padding: var(--esp-1-5) var(--esp-1-5) 0;
+  }
+  .mirar__fila {
+    flex: 1;
+    min-height: 32px;
+    max-height: 46px;
+    padding-block: 0;
+  }
+  .mirar__fila:hover {
+    background: var(--lavado-2);
+  }
+  /* El nombre es el botón y cubre la fila entera: se abre tocando en cualquier parte */
+  .mirar__abrir {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--texto-2);
+  }
+  .mirar__abrir > b {
+    font-weight: var(--peso-medio);
+    color: var(--texto-1);
+  }
+  .mirar__abrir::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .mirar__abrir:focus-visible {
+    outline: none;
+  }
+  .mirar__fila:has(> .mirar__abrir:focus-visible) {
+    outline: var(--foco-grosor) solid var(--acento-fuerte);
+    outline-offset: -2px;
+  }
+  .mirar__plazo {
+    color: var(--texto-3);
+    font-size: var(--txt-etiqueta);
+    white-space: nowrap;
+    font-feature-settings: var(--rasgos-cifras);
+    transition: opacity var(--t-hover) var(--curva-suave);
+  }
+  .mirar__plazo[data-tarde] {
+    color: var(--rojo-texto);
+  }
+  /* La acción ocupa el sitio del plazo cuando la fila tiene la mano o el teclado encima */
+  .mirar__accion {
+    position: absolute;
+    right: var(--esp-1);
+    z-index: 1;
+    opacity: 0;
+  }
+  .mirar__fila:is(:hover, :has(:focus-visible)) > .mirar__accion {
+    opacity: 1;
+  }
+  .mirar__fila:is(:hover, :has(:focus-visible), [data-resuelta]) > .mirar__plazo {
+    opacity: 0;
+  }
+  .mirar__fila[data-resuelta] > .mirar__accion {
+    opacity: 0;
+  }
+  .mirar__vacia {
+    flex: 1;
+    padding: var(--esp-2);
+  }
+  .mirar__pie {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--esp-3);
+    height: 34px;
+    padding: 0 var(--esp-4-5);
+    font-size: var(--txt-etiqueta);
+    color: var(--texto-3);
+    font-feature-settings: var(--rasgos-cifras);
+  }
+
+  @media (max-width: 1060px) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Con el dedo no hay «pasar por encima»: la acción está siempre y el plazo va bajo el nombre */
+  @media (hover: none) {
+    .mirar__fila {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      row-gap: 0;
+      max-height: none;
+      padding-block: var(--esp-2);
+    }
+    .mirar__abrir {
+      white-space: normal;
+    }
+    .mirar__plazo,
+    .mirar__fila:is(:hover, :has(:focus-visible)) > .mirar__plazo {
+      grid-area: 2 / 2;
+      opacity: 1;
+    }
+    .mirar__accion {
+      position: relative;
+      right: 0;
+      grid-area: 1 / 3 / 3;
+      opacity: 1;
+    }
+  }
+  @media (max-width: 760px) {
+    .panel .ob-tarjeta__encabezado {
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding-block: var(--esp-2-5);
+    }
+    .panel__calor .ob-tarjeta__meta {
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+    .ob-pagina__acciones:has(> .panel__periodo) {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+    }
+    .panel__periodo {
+      flex: 1;
+      min-width: 0;
+    }
+    .panel__periodo > .ob-fecha {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+  }
+  /* Entre sus dos flechas ya se sabe que es el periodo: el icono le quitaba el sitio al año */
+  @media (max-width: 430px) {
+    .panel__periodo .ob-fecha__boton {
+      display: none;
+    }
+    .panel__periodo > .ob-fecha > .ob-entrada {
+      padding-inline: var(--esp-1);
+      text-align: center;
+    }
+  }
+  @media (max-width: 380px) {
+    .ob-pagina__acciones:has(> .panel__periodo) > .ob-boton > svg {
+      display: none;
+    }
+  }
+}

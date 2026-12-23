@@ -1004,43 +1004,39 @@ i('progreso', ['avance', 'porcentaje', 'carga', 'progress'], `
   <circle cx="12" cy="12" r="8.5" transform="rotate(-90 12 12)" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset: calc(100 - var(--progreso, 0)); transition: stroke-dashoffset 240ms ${CURVA}"/>`);
 
 /* ------------------------------------------------------------------------------------------ */
-/* Glifos de estado (10 × 10): una forma distinta por estado, legible sin color                */
+/* Glifos de estado (12 × 12): los mismos de .ob-glifo. Una forma por estado, legible sin color */
 /* ------------------------------------------------------------------------------------------ */
 
 export const GLIFOS = {
+  punto: {
+    etiquetas: ['neutro', 'informativo'],
+    cuerpo: '<circle cx="6" cy="6" r="3" fill="currentColor"/>',
+  },
   anillo: {
     etiquetas: ['pendiente', 'por iniciar'],
-    cuerpo: '<circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    cuerpo: '<circle cx="6" cy="6" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   },
   medio: {
     etiquetas: ['en proceso', 'parcial'],
     cuerpo:
-      '<circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 1.6a3.4 3.4 0 0 1 0 6.8Z" fill="currentColor"/>',
+      '<circle cx="6" cy="6" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 3a3 3 0 0 1 0 6Z" fill="currentColor"/>',
   },
-  rombo: {
-    etiquetas: ['en tránsito', 'en movimiento'],
-    cuerpo: '<path d="M5 .9 9.1 5 5 9.1.9 5Z" fill="currentColor"/>',
+  cursor: {
+    etiquetas: ['en curso', 'vivo'],
+    cuerpo: '<path d="M1 7.8h10v3H1z" fill="currentColor"/>',
   },
   lleno: {
     etiquetas: ['completado', 'entregado'],
-    cuerpo: '<circle cx="5" cy="5" r="4.1" fill="currentColor"/>',
+    cuerpo:
+      '<path fill="currentColor" fill-rule="evenodd" d="M6 .5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm-1.87 5.17-1.06 1.06 2.29 2.29 3.71-4.33-1.14-.98-2.63 3.07Z"/>',
+  },
+  rombo: {
+    etiquetas: ['vencido', 'urgente'],
+    cuerpo: '<path d="M6 .7 11.3 6 6 11.3.7 6Z" fill="currentColor"/>',
   },
   guion: {
     etiquetas: ['anulado', 'sin dato'],
     cuerpo:
-      '<path d="M1.6 5h6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  },
-  triangulo: {
-    etiquetas: ['alerta', 'vencido'],
-    cuerpo:
-      '<path d="M5 1.7 8.6 8H1.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>',
-  },
-  cuadrado: {
-    etiquetas: ['detenido', 'en pausa'],
-    cuerpo: '<rect x="1.4" y="1.4" width="7.2" height="7.2" rx="1.3" fill="currentColor"/>',
-  },
-  punto: {
-    etiquetas: ['neutro', 'informativo'],
-    cuerpo: '<circle cx="5" cy="5" r="2.6" fill="currentColor"/>',
+      '<circle cx="6" cy="6" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.7 9.3 9.3 2.7" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   },
 };

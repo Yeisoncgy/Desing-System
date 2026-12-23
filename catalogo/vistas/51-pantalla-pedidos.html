@@ -1,0 +1,80 @@
+<!--{ "id": "pantalla-pedidos", "titulo": "Pedidos", "grupo": "Pantallas", "icono": "inventario", "libre": true, "claves": "lista tabla ejemplo pantalla trabajo detalle" }-->
+<div class="ob-pagina ob-pagina--llena" data-cat-pedidos data-cat-tabla="pedidos">
+  <header class="ob-pagina__encabezado">
+    <div class="ob-pagina__titulos"><h1 class="ob-pagina__titulo">Pedidos</h1><p class="ob-pagina__contexto" data-t-contexto aria-live="polite">Diciembre de 2026</p></div>
+    <div class="ob-pagina__acciones">
+      <div class="ob-entrada-caja ob-barra-herramientas__busqueda"><span class="ob-entrada-caja__icono">{i:buscar}</span><input class="ob-entrada" type="search" placeholder="Pedido, cliente o ciudad" aria-label="Buscar pedidos" data-t-buscar data-ob-atajo="/"></div>
+      <button type="button" class="ob-boton ob-boton--secundario" id="pp-boton-filtros" data-ob-popover="pp-filtros">{i:filtro}Filtros<span class="ob-boton__contador" hidden>0</span></button>
+      <button type="button" class="ob-boton ob-boton--secundario" data-ob-menu="pp-exportar" data-ob-atajo="E">{i:exportar}Exportar<span class="ob-boton__chevron" data-icono="chevron-abajo" data-tamano="14"></span></button>
+      <button type="button" class="ob-boton ob-boton--primario" data-ob-abrir="pp-nuevo" data-ob-atajo="N">{i:nuevo}Nuevo pedido</button>
+    </div>
+  </header>
+  <div class="ob-menu" id="pp-exportar" data-alinear="end" hidden>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-t-exportar="excel">{i:archivo-excel}<span class="ob-menu__texto">Excel</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-t-exportar="papel">{i:imprimir}<span class="ob-menu__texto">PDF para imprimir</span></button>
+  </div>
+  <div class="ob-popover ob-popover--sin-relleno ob-filtros" id="pp-filtros" aria-label="Filtros" data-ob-filtros data-fichas="#pp-fichas" data-contador="#pp-boton-filtros .ob-boton__contador" hidden>
+    <div class="ob-filtros__cuerpo">
+      <div class="ob-filtros__categorias">
+        <button type="button" class="ob-filtros__categoria" data-categoria="cliente" aria-selected="true">{i:clientes}<span class="ob-filtros__categoria-texto">Cliente</span></button>
+        <button type="button" class="ob-filtros__categoria" data-categoria="producto">{i:inventario}<span class="ob-filtros__categoria-texto">Producto</span></button>
+        <button type="button" class="ob-filtros__categoria" data-categoria="ciudad">{i:ubicacion}<span class="ob-filtros__categoria-texto">Ciudad</span></button>
+        <button type="button" class="ob-filtros__categoria" data-categoria="responsable">{i:usuario}<span class="ob-filtros__categoria-texto">Responsable</span></button>
+        <button type="button" class="ob-filtros__categoria" data-categoria="semana">{i:calendario}<span class="ob-filtros__categoria-texto">Semana</span></button>
+      </div>
+      <div class="ob-filtros__panel" data-categoria="cliente" data-t-opciones="cliente"></div>
+      <div class="ob-filtros__panel" data-categoria="producto" data-t-opciones="producto"></div>
+      <div class="ob-filtros__panel" data-categoria="ciudad" data-t-opciones="ciudad"></div>
+      <div class="ob-filtros__panel" data-categoria="responsable" data-t-opciones="responsable"></div>
+      <div class="ob-filtros__panel" data-categoria="semana" data-t-opciones="semana"></div>
+    </div>
+    <div class="ob-filtros__pie"><span class="ob-filtros__resumen">Sin filtros activos</span><button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-ob-filtros-limpiar>Limpiar</button><button type="button" class="ob-boton ob-boton--primario ob-boton--sm" data-ob-cerrar>Listo</button></div>
+  </div>
+  <div class="ob-pila">
+    <div class="ob-tira" role="group" aria-label="Filtrar por estado" data-t-tira style="--columnas: 7"></div>
+    <div class="ob-tabla-marco" data-ob-tabla data-seleccionable id="pp-marco">
+      <div class="ob-tabla-desplazable">
+        <table class="ob-tabla" aria-label="Pedidos" data-redimensionable style="--aire-celda: var(--esp-2-5)">
+          <colgroup><col style="width: 46px"><col style="width: 92px"><col style="width: 128px"><col style="width: 118px"><col style="width: 154px"><col style="width: 89px"><col style="width: 95px"><col style="width: 121px"><col style="width: 103px"></colgroup>
+          <thead><tr>
+            <th scope="col" data-elegir></th>
+            <th scope="col" data-fija data-id="id"><button type="button" class="ob-tabla__orden">Pedido</button></th>
+            <th scope="col" data-id="cliente"><button type="button" class="ob-tabla__orden">Cliente</button></th>
+            <th scope="col" data-id="estado" aria-sort="ascending"><button type="button" class="ob-tabla__orden">Estado</button></th>
+            <th scope="col" data-id="producto"><button type="button" class="ob-tabla__orden">Producto</button></th>
+            <th scope="col" data-id="cantidad" data-suma="u" data-alineacion="derecha"><button type="button" class="ob-tabla__orden">Cantidad</button></th>
+            <th scope="col" data-id="valor" data-suma="USD" data-alineacion="derecha"><button type="button" class="ob-tabla__orden">Valor USD</button></th>
+            <th scope="col" data-id="responsable"><button type="button" class="ob-tabla__orden">Responsable</button></th>
+            <th scope="col" data-id="fecha"><button type="button" class="ob-tabla__orden">Entrega</button></th>
+          </tr><tr class="ob-tabla__filtros" hidden><td colspan="9"><div class="ob-fichas" id="pp-fichas"></div></td></tr></thead>
+          <tbody data-ob-menu-contextual="pp-menu-fila"></tbody>
+          <tfoot><tr><td data-elegir></td><td data-fija data-t-pie aria-live="polite"></td><td colspan="3"></td><td data-alineacion="derecha" data-total></td><td data-alineacion="derecha" data-total></td><td colspan="2"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="ob-lote" data-ob-lote hidden>
+        <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="completado">{i:check}Completar</button>
+        <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="exportar">{i:exportar}Exportar</button>
+        <button type="button" class="ob-boton ob-boton--fantasma ob-boton--sm" data-t-lote="anulado">{i:eliminar}Anular</button>
+      </div>
+    </div>
+  </div>
+  <div class="ob-menu" id="pp-menu-fila" hidden>
+    <div role="group" data-ob-filtrar="pp-filtros"></div>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-t-menu="abrir">{i:ver}<span class="ob-menu__texto">Abrir</span><span class="ob-menu__meta">Enter</span></button>
+    <button type="button" class="ob-menu__elemento" role="menuitem" data-t-menu="copiar">{i:copiar}<span class="ob-menu__texto">Copiar referencia</span></button>
+    <div class="ob-menu__separador" role="separator"></div>
+    <button type="button" class="ob-menu__elemento ob-menu__elemento--peligro" role="menuitem" data-t-menu="anular">{i:eliminar}<span class="ob-menu__texto">Anular</span></button>
+  </div>
+  <form class="ob-dialogo" id="pp-nuevo" novalidate hidden>
+    <div class="ob-dialogo__encabezado"><h2 class="ob-dialogo__titulo">Nuevo pedido</h2><p class="ob-dialogo__descripcion">Lo demás se llena después, en la tabla o abriendo el pedido.</p></div>
+    <div class="ob-dialogo__cuerpo"><div class="ob-formulario" style="--columnas: 2">
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-cliente">Cliente</label><div class="ob-selector-caja"><select class="ob-selector" id="ppn-cliente" name="cliente" required data-error="Elige para quién es" data-ob-selector="buscar" data-t-lista="CLIENTES"><option value="">Elegir cliente</option></select></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-producto">Producto</label><div class="ob-selector-caja"><select class="ob-selector" id="ppn-producto" name="producto" data-ob-selector data-t-lista="PRODUCTOS"><option value="">Elegir producto</option></select></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-cantidad">Cantidad</label><div class="ob-numero" data-ob-numero><input class="ob-entrada" id="ppn-cantidad" name="cantidad" type="number" value="100" min="1" step="10"></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-valor">Valor USD</label><input class="ob-entrada" id="ppn-valor" name="valor" placeholder="100 x 32,5" autocomplete="off" data-ob-cuentas></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-entrega">Entrega</label><div class="ob-fecha" data-ob-fecha data-valor="2027-01-15"><input class="ob-entrada" id="ppn-entrega" required data-error="Ponle una fecha de entrega" placeholder="dd/mm/aaaa"></div></div>
+      <div class="ob-campo"><label class="ob-etiqueta" for="ppn-responsable">Responsable</label><div class="ob-selector-caja"><select class="ob-selector" id="ppn-responsable" name="responsable" data-ob-selector data-t-lista="PERSONAS"><option value="">Sin responsable</option></select></div></div>
+    </div></div>
+    <div class="ob-dialogo__pie"><div class="ob-dialogo__pie-acciones"><button type="button" class="ob-boton ob-boton--secundario" data-ob-cerrar>Cancelar</button><button type="submit" class="ob-boton ob-boton--primario">Crear pedido</button></div></div>
+  </form>
+</div>
